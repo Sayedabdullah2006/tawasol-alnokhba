@@ -1,3 +1,4 @@
+import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION } from './studio-design-guidelines'
 import https from 'https'
 import sharp from 'sharp'
 
@@ -25,6 +26,10 @@ interface OpenAIImageResponse {
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2'
 const OPENAI_IMAGE_QUALITY = (process.env.OPENAI_IMAGE_QUALITY || 'medium') as OpenAIImageOptions['quality']
 const OA_AGENT = new https.Agent({ keepAlive: false })
+
+// Shared print boundary for studio, requests, newsletters, and campaign imagery.
+// Directional metadata belongs to the prompt, never to the artwork itself.
+const PRINT_BOUNDARY = '\n\nFINAL ARTWORK TEXT RULE: Render only text explicitly designated as visible copy. Never render field names, analysis labels, prompt instructions, source-image descriptions, layout notes, or explanatory metadata. Do not introduce headings to explain quoted copy.'
 
 function imageSizeFor(opts: OpenAIImageOptions): string {
   if (opts.size) return opts.size
@@ -136,15 +141,19 @@ function isModerationBlocked(err: unknown): boolean {
 
 const SAFE_EDITORIAL_FALLBACK_PROMPT = [
   'Create a polished vertical 4:5 editorial social-media graphic about learning, scientific curiosity, global collaboration, and achievement.',
-  'Use only abstract geometric science motifs, elegant light trails, a deep teal and turquoise palette with restrained gold accents, and a rich full-bleed composition.',
-  'Use a concise Arabic headline and no more than two short factual callouts. Add a compact footer with the recognizable icons for X, Instagram, LinkedIn, Facebook, and TikTok, followed by the exact handle @First1Saudi.',
+  'Use only abstract geometric science motifs, elegant light trails, deep emerald #0A3A2A and luxurious gold #D4AF37, and a rich full-bleed composition.',
+    STUDIO_BRAND_RULES,
+    STUDIO_LOGO_RESERVATION,
+    'Use a concise Arabic headline and no more than four short verified factual callouts.',
   'Do not include logos, brand names, flags, weapons, dangerous materials, medical imagery, politics, military content, or violence.',
 ].join(' ')
 
 const SAFE_EDITORIAL_REFERENCE_FALLBACK_PROMPT = [
   'Create a polished vertical 4:5 editorial social-media graphic about learning, innovation, and achievement.',
   'Keep the supplied image as one intact documentary photograph. Do not redraw or transform people; place the editorial typography and graphics only around the photo.',
-  'Use a refined deep teal, turquoise, and restrained gold editorial treatment. Use very little Arabic text and a compact social footer with X, Instagram, LinkedIn, Facebook, and TikTok plus @First1Saudi.',
+    STUDIO_BRAND_RULES,
+    STUDIO_LOGO_RESERVATION,
+    'Use a concise Arabic headline and no more than four short verified factual callouts.',
   'Keep the artwork full-bleed and neutral, with no logos, flags, weapons, danger symbols, politics, military content, or violence.',
 ].join(' ')
 
@@ -248,7 +257,7 @@ async function createImageViaImageApi(
 
   const commonFields: Record<string, string> = {
     model: OPENAI_IMAGE_MODEL,
-    prompt: promptText,
+    prompt: `${promptText}${PRINT_BOUNDARY}`,
     size: imageSizeFor(opts),
     quality: opts.quality ?? OPENAI_IMAGE_QUALITY ?? 'medium',
   }
