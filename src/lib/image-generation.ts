@@ -41,6 +41,7 @@ export const PROFESSIONAL_EDITORIAL_DESIGN_BASELINE = [
   STUDIO_BRAND_RULES,
   FACE_LOCK,
   STUDIO_EXCLUDED_EMBLEM_RULE,
+  'FULL-BLEED COMPOSITION: extend the actual designed background to all canvas edges. No blurred, mirrored, duplicated or solid side padding to fake the target aspect ratio. Never stretch the photograph; adapt the composition to the requested ratio with safe insets for faces and complete text.',
   'Use the route-specific dimensions and content structure. Keep copy outside faces, hands and important clothing; never blend bodies or invent anatomy. Integrate the supplied photo within the complete generated composition, preserving the actual person.',
   'For reports and newsletters preserve route-specific dimensions, exact copy, image/name pairing and video-space requirements. Keep the reserved footer empty for original digital logo and social branding.',
 ].join('\n')
@@ -65,7 +66,7 @@ function imageSizeFor(opts: OpenAIImageOptions): string {
       return '1024x1024'
     case '4:5':
     default:
-      return '1024x1536'
+      return '1024x1280'
   }
 }
 
