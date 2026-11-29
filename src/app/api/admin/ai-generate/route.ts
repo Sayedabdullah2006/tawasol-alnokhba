@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
 import { getOpenAI, chatComplete, SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, buildConceptDirectives, buildTweetDirectives } from '@/lib/openai'
+import { parseTweetOptions } from '@/lib/studio-tweet-options'
 import { logGeneratedDesign } from '@/lib/newsletter'
 import { generateImageWithOpenAI, imageGenerationErrorMessage } from '@/lib/image-generation'
 import { buildCompactImagePrompt, buildStudioSafetyFallbackPrompt, prepareConceptImagePrompts } from '@/lib/ai-studio'
@@ -299,6 +300,7 @@ export async function POST(req: Request) {
       })
 
       const rawText = completion.choices[0]?.message?.content ?? ''
+      parseTweetOptions(rawText)
       await saveStep({ tweets: { raw: rawText } })
 
       return success({ tweets: rawText })

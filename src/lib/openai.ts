@@ -1,6 +1,7 @@
 import OpenAI from 'openai'
 import https from 'https'
 import { STUDIO_DESIGN_DIRECTIONS } from './studio-design-guidelines'
+import { STUDIO_TWEET_COPY_RULES } from './studio-reference-prompts'
 export { SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, SYS_IMAGE } from './studio-reference-prompts'
 export { STUDIO_EDITORIAL_DESIGN_RULES } from './studio-design-guidelines'
 
@@ -133,12 +134,7 @@ export const TWEET_OPENER_STYLES: string[] = [
 ]
 
 export function buildTweetDirectives(): string {
-  const pool = [...TWEET_OPENER_STYLES].sort(() => Math.random() - 0.5).slice(0, 3)
-  return [
-    'أنتج التغريدة الرئيسية وردًا أول منفصلًا بالرابط وثلاثة بدائل للخطاف والحسابات المتحققة والموعد المقترح؛ لا تدمج أقسام المراجعة في نص النشر.',
-    'نوّع الافتتاحية وفق الحقائق الفعلية: ' + pool.join(' · '),
-    'اذكر الاسم والتفاصيل التي تضيف معنى جديدًا، دون تكرار معنى الخطاف. البنية حسب الحكاية؛ النقاط اختيارية وليست عددًا مفروضًا. اختم بسؤال رأي واضح مرتبط بالقصة يستطيع القارئ العام الإجابة عنه، ونوّع الأسئلة بدل فرض «ما سؤالك الأول؟». وسمان ذوا صلة كحد أقصى في النهاية. لا تفرض وسم هوية؛ عند الطول سلسلة مرقمة بجمل كاملة. لا تختلق رقمًا أو حساب @. النشر المقترح 20:00–23:00 الرياض في اليوم التالي للحزمة المستقلة؛ الخطة تتبع يومها وموعدها المعتمد.',
-  ].join('\n')
+  return STUDIO_TWEET_COPY_RULES
 }
 
 /** Export retained for older callers; these are fallback hints, not fixed families. */

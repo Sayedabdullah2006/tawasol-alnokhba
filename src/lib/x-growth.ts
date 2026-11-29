@@ -1,4 +1,6 @@
 import 'server-only'
+import { STUDIO_TWEET_COPY_RULES } from './studio-reference-prompts'
+import { validateTweetOptions } from './studio-tweet-options'
 
 import { chatComplete, getOpenAI } from '@/lib/openai'
 import { createServiceRoleClient } from '@/lib/supabase-server'
@@ -246,25 +248,6 @@ export async function getXGrowthDashboard(insights: XInsights): Promise<XGrowthD
   }
 }
 
-function heuristicDraftAnalysis(draft: string): DraftAnalysis {
-  const trimmed = draft.trim()
-  const hasQuestion = /[؟?]/.test(trimmed)
-  const hasLink = /https?:\/\//i.test(trimmed)
-  const originalScore = Math.max(30, Math.min(85, 55 + (hasQuestion ? 12 : 0) - (hasLink ? 5 : 0) + (trimmed.length <= 240 ? 8 : -10)))
-  const base = trimmed.replace(/\s+/g, ' ')
-  return {
-    analyzedAt: new Date().toISOString(),
-    originalScore,
-    strengths: [trimmed.length <= 280 ? 'طول مناسب لمنشور مركز' : 'الفكرة الأساسية واضحة ويمكن اختصارها', hasQuestion ? 'يتضمن مدخلًا للحوار' : 'يحمل فكرة قابلة لإعادة الصياغة'],
-    risks: [!hasQuestion ? 'لا يوجد سؤال محدد يحفّز ردًا نوعيًا' : 'يجب أن يبقى السؤال مرتبطًا بالموضوع', hasLink ? 'وجود الرابط قد يسحب الانتباه من الفكرة' : 'يحتاج سببًا أوضح للمشاركة أو الحفظ'],
-    variants: [
-      { objective: 'replies', label: 'لزيادة الردود', text: `${base}\n\nما الجانب الذي ترون أنه يصنع الأثر الأكبر في هذا الإنجاز؟`, score: Math.min(96, originalScore + 10), rationale: 'سؤال محدد يفتح نقاشًا مرتبطًا بالمحتوى.' },
-      { objective: 'shares', label: 'لزيادة المشاركة', text: `${base}\n\nخلاصة تستحق الاحتفاظ بها ومشاركتها مع المهتمين بهذا المجال.`, score: Math.min(94, originalScore + 8), rationale: 'يوضح القيمة العملية للمشاركة دون طلب مباشر للتفاعل.' },
-      { objective: 'follows', label: 'لزيادة المتابعة', text: `${base}\n\nنواصل توثيق الإنجازات السعودية وما تفتحه من فرص للمستقبل.`, score: Math.min(92, originalScore + 7), rationale: 'يمنح القارئ سببًا واضحًا لمتابعة الحساب.' },
-    ],
-  }
-}
-
 export async function optimizeXDraft(draft: string, userId: string): Promise<DraftAnalysis> {
   if (draft.trim().length < 12) throw new Error('اكتب مسودة من 12 حرفًا على الأقل')
   let analysis: DraftAnalysis
@@ -272,17 +255,18 @@ export async function optimizeXDraft(draft: string, userId: string): Promise<Dra
     const completion = await chatComplete(getOpenAI(), {
       model: process.env.OPENAI_TEXT_MODEL || 'gpt-5.2',
       messages: [
-        { role: 'system', content: 'أنت محرر نمو لحساب First1Saudi على X. حلل المسودة دون اختلاق حقائق. أخرج JSON فقط: originalScore رقم 0-100، strengths مصفوفة قصيرة، risks مصفوفة قصيرة، variants ثلاث عناصر objectives بالترتيب replies/shares/follows ولكل منها label وtext وscore وrationale. اجعل كل نسخة عربية رسمية دافئة، أقل من 280 حرفًا، لا تطلب إعجابًا أو إعادة نشر، ولا تستخدم تلاعبًا أو وعودًا غير موثقة. نسخة الردود تسأل سؤالًا نوعيًا، نسخة المشاركة تقدم قيمة مرجعية، ونسخة المتابعة توضح وعد الحساب التحريري.' },
+        { role: 'system', content: `${STUDIO_TWEET_COPY_RULES}\nعقد JSON للواجهة فقط: أخرج JSON واحدًا يحوي originalScore تقديرًا تحريريًا لا قياس أداء، strengths وrisks كملاحظات موجزة، وvariants بثلاثة عناصر objectives بالترتيب replies/shares/follows ولكل عنصر label وtext وscore وrationale. جميع حقول text تخضع للقواعد نفسها: هوك وجسم وسؤال ونهاية #أول_سعودي. هذه ثلاث زوايا مستقلة وليست وعود نمو أو ثريدًا. الملاحظات خارج النص.` },
         { role: 'user', content: draft.trim() },
       ],
       response_format: { type: 'json_object' },
       temperature: 0.55,
     })
     const parsed = JSON.parse(completion.choices[0]?.message?.content ?? '{}') as Omit<DraftAnalysis, 'analyzedAt'>
-    if (!Array.isArray(parsed.variants) || parsed.variants.length !== 3) throw new Error('invalid variants')
+    if (!Array.isArray(parsed.variants)) throw new Error('invalid variants')
+    validateTweetOptions(parsed.variants.map(v => v.text))
     analysis = { ...parsed, analyzedAt: new Date().toISOString() }
   } catch {
-    analysis = heuristicDraftAnalysis(draft)
+    throw new Error('تعذّر تجهيز ثلاثة خيارات وفق السياسة الجديدة؛ أعد المحاولة. لم تُنشأ نصوص احتياطية غير معتمدة.')
   }
   const service = await createServiceRoleClient()
   const { error } = await service.from('x_growth_workspace').upsert({

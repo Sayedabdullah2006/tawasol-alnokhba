@@ -1,15 +1,18 @@
 import {chatComplete,getOpenAI,SYS_TWEETS} from './openai'
+import {parseTweetOptions} from './studio-tweet-options'
 import {OPENAI_MODEL} from './ai-studio'
 import {EDITORIAL_POLICY_VERSION,type EditorialKind,type StoryAngle} from './publication-plan-editorial-policy'
 import type {EditorialSource} from './publication-plan-sources'
 
-/** Latest owner preference overrides layout only; the shared v3 prompt stays byte-for-byte intact. */
+/** Every plan uses the latest shared tweet policy. */
 export async function generateNarrativeTweets(args:{analysis:unknown;newsText:string;extra:string}):Promise<string>{
  const completion=await chatComplete(getOpenAI(),{model:OPENAI_MODEL,messages:[
-  {role:'system',content:`${SYS_TWEETS}\n\nتحديث صاحب الخطة المعتمد 10 نوفمبر 2026، وله الأولوية في بنية النص: لا تستخدم شكلًا موحدًا لجميع التغريدات. اختر سردًا قصيرًا متصلًا أو مشكلة وحلًا أو تحوّلًا في المسيرة أو نقاطًا حين تفيد فقط، بحسب المادة. لا تفرض 3–4 نقاط 🔹 أو عددًا ثابتًا للأسطر ولا تكرر صيغة الأمثلة. حافظ على منطق القراءة والترابط والاسم والحقائق والسؤال الخاص بالقصة. تبقى أقسام التسليم نفسها للمراجعة: التغريدة الرئيسية، الرد الأول بالرابط، ثلاثة بدائل للخطاف، الحسابات المتحققة، الموعد. المنشور الرئيسي بلا رابط الموقع؛ الرد الأول مستقل. لا تتصدر بجائزة أو مركز قديم؛ اذكر التكريم وسنته كمعلومة لاحقة إن أفاد. أخرج النص العام فقط داخل قسم التغريدة دون ملاحظات المحرر أو شرح حساب الطول. لا تختلق أرقامًا لاستيفاء الشكل. ضمن 280 محرفًا للمنشور الفردي بجمل مكتملة، ووسمان مناسبان كحد أقصى. وقت اليوم المحدد في الخطة، لا تنقله تلقائيًا إلى اليوم التالي.`},
+  {role:'system',content:SYS_TWEETS},
   {role:'user',content:`${JSON.stringify(args.analysis)}\n\n${args.newsText}\n\n${args.extra}`},
  ]})
- return completion.choices[0]?.message?.content||''
+ const raw=completion.choices[0]?.message?.content||''
+ parseTweetOptions(raw)
+ return raw
 }
 
 export async function assessStoryAngle(source:EditorialSource,kind:EditorialKind,day:string):Promise<StoryAngle>{

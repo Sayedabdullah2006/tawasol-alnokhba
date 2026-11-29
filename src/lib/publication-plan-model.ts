@@ -1,4 +1,5 @@
 /** Pure calendar rules; news and image prompts remain in studio-reference-prompts.ts. */
+import { parseTweetOptions } from './studio-tweet-options'
 export const PLAN_TIMEZONE = 'Asia/Riyadh'
 export const DEFAULT_PLAN_TIMES = ['20:30', '22:30']
 export const POST_TYPES = ['story', 'thread', 'carousel', 'number-card', 'discussion', 'quote'] as const
@@ -87,6 +88,12 @@ export function eligibleSourceDate(lastUse: string|undefined,target: string,type
 
 export type TweetBundle={main:string;firstReply:string;hooks:string[];handles:string[];proposedTime:string;raw:string}
 export function parseTweetBundle(raw: string,articleUrl: string):TweetBundle {
+  // New generations are three full alternatives. Keep the legacy parser below
+  // only for stored older review bundles; never generate that format again.
+  if (!/التغريدة الرئيسية\s*[:：]/u.test(raw)) {
+    const options=parseTweetOptions(raw)
+    return {main:options[0],firstReply:'',hooks:options,handles:[],proposedTime:'',raw}
+  }
   const clean=raw.replace(/^#{1,4}[ \t]+/gm,'').replace(/\*\*/g,'')
   const pick=(from:string,to:string)=>clean.match(new RegExp(from+'\\s*[:：]?\\s*([\\s\\S]*?)(?='+to+'|$)','u'))?.[1]?.trim()||''
   const main=pick('التغريدة الرئيسية','الرد الأول|3 بدائل|ثلاثة بدائل|الحسابات المقترح|وقت النشر').replace(/^[ \t]*(?:الطول الموزون|عدد المحارف|طول التغريدة|عدد الأحرف)[^\n]*$/gm,'').trim()

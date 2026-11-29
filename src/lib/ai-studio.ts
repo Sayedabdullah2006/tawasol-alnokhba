@@ -8,6 +8,7 @@
  * نفس البرومبتات (SYS_*) ونفس النماذج — لا يوجد سلوك مختلف عن الواجهة.
  */
 import OpenAI from 'openai'
+import { parseTweetOptions } from './studio-tweet-options'
 import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION, STUDIO_DESIGN_DIRECTIONS, STUDIO_EXCLUDED_EMBLEM_RULE } from './studio-design-guidelines'
 import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
@@ -143,7 +144,9 @@ export async function generateTweets(
       { role: 'user', content: user },
     ],
   })
-  return completion.choices[0]?.message?.content ?? ''
+  const raw = completion.choices[0]?.message?.content ?? ''
+  parseTweetOptions(raw)
+  return raw
 }
 
 /** الخطوة 3 — اقتراح 3 اتجاهات تصميم. */
