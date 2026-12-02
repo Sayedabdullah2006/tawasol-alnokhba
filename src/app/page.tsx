@@ -1,140 +1,250 @@
+import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
+import { FIRST1SAUDI_SERVICES_URL } from '@/lib/first1saudi-links'
+import companyLogo from '../../public/logo.png'
+import HomeHero from './HomeHero'
+import styles from './home.module.css'
 
-const stats = [
-  { value: '+500K', label: 'وصول شهري' },
-  { value: '4', label: 'منصات نشر' },
-  { value: '24 ساعة', label: 'متوسط التنفيذ' },
-  { value: '98%', label: 'رضا العملاء' },
+export const metadata: Metadata = {
+  title: 'تواصل النخبة | منتجات رقمية واستشارات تقنية',
+  description: 'تواصل النخبة شركة سعودية تطوّر المنصات الرقمية وتقدّم الاستشارات التقنية وحلول الذكاء الاصطناعي والتسويق الرقمي. تعرّف على منتجاتنا وأعمالنا.',
+}
+
+type Product = {
+  id: string
+  name: string
+  category: string
+  description: string
+  features: string[]
+  logo: string
+  href?: string
+}
+
+const products: Product[] = [
+  {
+    id: 'munjaz',
+    name: 'منجز',
+    category: 'إدارة المشاريع والحوكمة',
+    description: 'مساحة عمل لمكاتب إدارة المشاريع والفرق التنفيذية تربط المستهدفات بالمشاريع والقرارات وأدلة الإنجاز.',
+    features: ['خرائط طريق ومتابعة المحافظ والمستهدفات', 'اللجان والاجتماعات وأوامر التغيير', 'لوحات تنفيذية تعرض التقدّم والأدلة'],
+    logo: '/brands/portfolio/munjaz.png',
+    href: 'https://monjez.app/',
+  },
+  {
+    id: 'mutaba',
+    name: 'متابع',
+    category: 'إدارة طلبات الخدمات',
+    description: 'بوابة تحمل هوية منشأتك لإدارة طلبات العملاء ومتابعتها مع فريقك من التقديم إلى التسليم.',
+    features: ['نماذج تقديم قابلة للتخصيص', 'مراحل عمل واعتمادات وصلاحيات للفرق', 'متابعة الطلبات وتنبيهات فورية للعملاء'],
+    logo: '/brands/portfolio/mutaba.png',
+    href: 'https://mutaba.app/ar',
+  },
+  {
+    id: 'hamza',
+    name: 'همزة',
+    category: 'تشغيل الوكالات الإبداعية',
+    description: 'مساحة تجمع إدارة العملاء والفريق وإنتاج المحتوى في سير عمل واحد لوكالات الإعلان والتسويق.',
+    features: ['إدارة العملاء والطلبات', 'الحضور وإدارة شؤون الفريق', 'استوديو إبداعي وتقويم للنشر'],
+    logo: '/brands/portfolio/hamza.png',
+  },
+  {
+    id: 'wateera',
+    name: 'وتيرة',
+    category: 'متابعة التزامات المنشآت',
+    description: 'تنظّم التزامات المنشآت ذات الاستثمار الأجنبي في السعودية ومواعيدها ومستنداتها.',
+    features: ['متابعة المسح الربعي والقوائم المالية', 'أرشفة المستندات وتنبيهات انتهاء الصلاحية', 'عرض الالتزامات القادمة والمتأخرة'],
+    logo: '/brands/portfolio/wateera.png',
+  },
+  {
+    id: 'student',
+    name: 'ذاكرة الطالب',
+    category: 'التعلّم بالذكاء الاصطناعي',
+    description: 'مساحة دراسة تحوّل مواد المقررات الجامعية إلى مسارات تعليمية وتساعد الطالب على مراجعة تقدّمه.',
+    features: ['مسارات تعلّم من ملفات المقرر', 'شرح تفاعلي واختبارات متدرّجة', 'دفتر للمقرر وسجل لنتائج التعلّم'],
+    logo: '/brands/portfolio/student-memory.png',
+  },
+  {
+    id: 'manasik',
+    name: 'نَسَق المناسك',
+    category: 'منصة مخصّصة لشركة الهجرة العربية',
+    description: 'منصة لإدارة عمليات الحج تساعد المشرفين والفرق الميدانية على توزيع المهام ومتابعة العمل خلال الموسم.',
+    features: ['إسناد المهام ومتابعة تنفيذها', 'تسجيل الملاحظات الميدانية ومتابعتها', 'تقارير تشغيلية وتنبيهات للفرق'],
+    logo: '/brands/portfolio/manasik.webp',
+  },
+  {
+    id: 'miyar',
+    name: 'مِعيار',
+    category: 'الجاهزية للمؤشرات الوطنية',
+    description: 'منصة قيد التطوير تساعد الجهات على الاستعداد لمؤشرات التحول الرقمي وتقدير جاهزيتها قبل التقييم.',
+    features: ['مكتبة موحّدة للمعايير والأدلة وفحصها', 'محاكاة الدرجة المتوقعة لمؤشر قياس', 'خطة لإغلاق الفجوات ولوحة لمتابعة الجاهزية'],
+    logo: '/brands/portfolio/miyar.webp',
+  },
 ]
 
-const values = [
-  { icon: '◎', title: 'وصول واسع', desc: 'حضور قوي عبر X وLinkedIn وInstagram وTikTok يصل بخبرك للجمهور المناسب.' },
-  { icon: '✦', title: 'صياغة وتصميم راقيان', desc: 'محتوى مصمم بعناية يليق بالإنجاز، لا قالب جاهز يتكرر على الجميع.' },
-  { icon: '✓', title: 'اعتمادك قبل النشر', desc: 'لا يُنشر شيء إلا بعد مراجعتك واعتمادك الكامل للمحتوى والتصميم.' },
-  { icon: '↗', title: 'تنفيذ واضح وسريع', desc: 'يتحول خبرك إلى خطة نشر جاهزة خلال 24 إلى 48 ساعة من تأكيد الدفع.' },
+const services = [
+  { icon: 'platform', name: 'تطوير المنتجات الرقمية', description: 'نصمّم ونبني منصات الويب وبوابات العملاء ولوحات العمل بما يناسب احتياجات المستخدمين وطريقة عمل الفريق.' },
+  { icon: 'consulting', name: 'الاستشارات التقنية', description: 'نحلّل احتياجك، ونساعدك على اختيار التقنية المناسبة، ونضع خارطة طريق واضحة لتطوير الحل وإطلاقه.' },
+  { icon: 'ai', name: 'حلول الذكاء الاصطناعي', description: 'نطوّر مساعدين أذكياء ونؤتمت الأعمال المتكررة، مع ربط الحل بمصادر المعرفة والأدوات التي يستخدمها فريقك.' },
+  { icon: 'marketing', name: 'التسويق الرقمي', description: 'نخطّط للمحتوى والحملات، ونصمّم المواد الإبداعية ونقيس أداء النشر لتطوير حضور علامتك.' },
+] as const
+
+const navigation = [
+  { href: '#about', label: 'عن الشركة' },
+  { href: '#products', label: 'المنتجات' },
+  { href: '#expertise', label: 'الخدمات' },
+  { href: '#work', label: 'أعمالنا' },
 ]
 
-const testimonials = [
-  { name: 'أحمد', role: 'رائد أعمال', quote: 'وصل خبري لآلاف خلال يوم واحد، وكنت متابعاً لكل تفصيلة حتى لحظة النشر.' },
-  { name: 'نورة', role: 'أكاديمية', quote: 'التصميم فاق توقعاتي والتعامل كان منظماً وواضحاً من البداية.' },
-  { name: 'خالد', role: 'مهندس', quote: 'فكرة أن أعتمد المحتوى قبل النشر أعطتني ثقة كاملة في التجربة.' },
-]
+const email = 'support@nukhba.media'
+const phone = '+966543278747'
+const whatsappUrl = `https://wa.me/${phone.slice(1)}`
 
-const faqs = [
-  { q: 'كم يستغرق تنفيذ الطلب؟', a: 'عادة خلال 24 إلى 48 ساعة من تأكيد الدفع، بحسب نوع المحتوى وحجم الحملة.' },
-  { q: 'هل أراجع المحتوى قبل النشر؟', a: 'نعم، لا يُنشر أي محتوى قبل اعتمادك النهائي.' },
-  { q: 'كيف يمكنني الدفع؟', a: 'يمكنك الدفع بالبطاقة أو عبر تمارا أو بالتحويل البنكي.' },
-]
+function Arrow({ diagonal = false }: { diagonal?: boolean }) {
+  return <span aria-hidden="true" className={styles.arrow}>{diagonal ? '↖' : '←'}</span>
+}
+
+function ServiceIcon({ name }: { name: (typeof services)[number]['icon'] }) {
+  const paths = {
+    platform: 'M4 5h16v14H4z M4 9h16 M8 14h2m3 0h3',
+    consulting: 'M3 19h18 M6 16v-4m6 4V8m6 8V4 M5 8l5-4',
+    ai: 'M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z M19 2v4m-2-2h4',
+    marketing: 'M4 10v5h4l3 5h3l-2-5h2l6 3V6l-6 4H4Z M17 8v8',
+  }
+
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
+}
+
+function ProductCard({ product }: { product: Product }) {
+  return (
+    <article className={styles.product} data-product={product.id}>
+      <div className={styles.productArt}>
+        <span className={styles.productCategory}>{product.category}</span>
+        <div className={styles.productLogo}>
+          <Image src={product.logo} alt="" fill sizes={product.id === 'hamza' ? '132px' : '82px'} />
+        </div>
+      </div>
+      <div className={styles.productBody}>
+        <h3>{product.name}</h3>
+        <p>{product.description}</p>
+        <ul>{product.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
+        {product.href && (
+          <a className={styles.productLink} href={product.href}>
+            زيارة منصة {product.name} <Arrow diagonal />
+          </a>
+        )}
+      </div>
+    </article>
+  )
+}
 
 export default function HomePage() {
   return (
-    <div className="screen-home relative overflow-hidden pb-12">
-      <section className="mx-auto max-w-6xl px-4 pb-8 pt-12 md:pb-14 md:pt-20">
-        <div className="screen-hero glass-panel relative min-h-[590px] overflow-hidden rounded-xl md:min-h-[480px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/landing-media-story.png"
-            alt="صانعة محتوى سعودية تعمل على إعداد قصة إعلامية لإنجاز مهني"
-            className="absolute inset-x-0 top-0 h-[270px] w-full object-cover object-[center_38%] md:inset-y-0 md:right-auto md:left-0 md:h-full md:w-[43%] md:object-center"
-          />
-          <div className="screen-hero-shade absolute inset-0" />
-          <div className="relative z-10 flex min-h-[590px] items-end p-6 sm:p-9 md:min-h-[480px] md:items-center md:py-12">
-            <div className="w-full max-w-2xl text-right md:ml-auto md:w-[57%]">
-              <span className="inline-flex rounded-full border border-gold/35 bg-white/65 px-3 py-1 text-xs font-black text-dark backdrop-blur-sm">إعلان وتسويق يليق بالإنجاز</span>
-              <h1 className="mt-5 text-4xl font-black leading-tight text-dark sm:text-5xl md:text-6xl">
-                إنجازك يستحق أن <span className="text-gold">يراه الجميع</span>
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-8 text-muted sm:text-lg">
-                نحول خبرك إلى محتوى وتصميم وخطة نشر متكاملة، وتبقى أنت صاحب القرار قبل وصوله إلى الجمهور.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/request" className="rounded-lg bg-green px-6 py-3 text-sm font-black text-white shadow-lg shadow-green/20 transition hover:bg-green/90 sm:text-base">ابدأ طلبك الآن</Link>
-                <Link href="/services" className="rounded-lg border border-green/35 bg-white/55 px-6 py-3 text-sm font-bold text-green backdrop-blur-sm transition hover:bg-white/85 sm:text-base">استكشف الخدمات</Link>
+    <div className={styles.home}>
+      <a className={styles.skip} href="#home-content">تخطّ إلى المحتوى</a>
+      <header className={styles.header}>
+        <div className={styles.headerRow}>
+          <Link href="/" className={styles.brand}><Image src={companyLogo} alt="تواصل النخبة" sizes="58px" /></Link>
+          <nav className={styles.navigation} aria-label="أقسام الصفحة">
+            {navigation.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
+          </nav>
+          <div className={styles.headerActions}>
+            <a className={styles.headerContact} href="#contact">تواصل معنا</a>
+            <Link className={styles.headerPublish} href="/request">طلب نشر <Arrow diagonal /></Link>
+          </div>
+        </div>
+      </header>
+
+      <main id="home-content" tabIndex={-1}>
+        <HomeHero />
+
+        <section id="about" className={styles.about} aria-labelledby="about-title">
+          <h2 id="about-title">عن تواصل النخبة</h2>
+          <p>نبدأ بفهم طريقة عمل الفرق وما يعيقها، ثم نصمّم ونطوّر الحل حول احتياجها. تمتد منتجاتنا من إدارة المشاريع والخدمات والعمليات إلى التعلّم، وندعم المؤسسات في اختيار التقنية وبناء حضورها الرقمي.</p>
+        </section>
+
+        <section id="products" className={styles.section} aria-labelledby="products-title">
+          <div className={styles.sectionHeading}>
+            <h2 id="products-title">منتجاتنا الرقمية</h2>
+            <p>من إدارة المشاريع والخدمات إلى تشغيل الفرق الميدانية والتعلّم.</p>
+          </div>
+          <div className={styles.products}>{products.map(product => <ProductCard key={product.id} product={product} />)}</div>
+        </section>
+
+        <section id="expertise" className={styles.expertise} aria-labelledby="expertise-title">
+          <div className={styles.expertiseInner}>
+            <div className={styles.sectionHeading}>
+              <h2 id="expertise-title">خدماتنا</h2>
+              <p>من تحديد الاحتياج إلى تطوير المنتج وإطلاقه وتسويقه.</p>
+            </div>
+            <div className={styles.serviceList}>
+              {services.map(service => (
+                <article className={styles.service} key={service.icon}>
+                  <span className={styles.serviceIcon}><ServiceIcon name={service.icon} /></span>
+                  <div><h3>{service.name}</h3><p>{service.description}</p></div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="work" className={styles.section} aria-labelledby="work-title">
+          <div className={styles.sectionHeading}>
+            <h2 id="work-title">من أعمالنا</h2>
+            <p>نماذج من عملنا في المحتوى وتصميم الخدمات الرقمية.</p>
+          </div>
+          <div className={styles.workGrid}>
+            <article className={styles.work}>
+              <div className={styles.workImage}>
+                <Image src="/landing-media-story.png" alt="" fill sizes="(max-width: 760px) calc(100vw - 36px), 48vw" />
               </div>
-              <p className="mt-7 text-xs font-bold text-dark/75">من الإنجاز إلى الحضور: صياغة احترافية، تصميم متقن، ونشر يصل إلى جمهوره.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4">
-        <div className="screen-stats grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-          {stats.map((stat, index) => (
-            <div key={stat.label} className={`screen-stat px-4 py-6 text-center ${index > 0 ? 'border-t border-border/70 sm:border-r sm:border-t-0' : ''}`}>
-              <p className="text-2xl font-black text-green sm:text-3xl">{stat.value}</p>
-              <p className="mt-1 text-xs font-medium text-muted">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pt-12 md:pt-16">
-        <div className="screen-feature glass-panel relative min-h-[430px] overflow-hidden rounded-lg md:min-h-[360px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/inventor-store-hero.webp" alt="نموذج اختراع قيد التطوير" className="absolute inset-0 h-full w-full object-cover object-[30%_center]" />
-          <div className="screen-feature-shade absolute inset-0" />
-          <div className="relative z-10 flex min-h-[430px] items-end p-6 sm:p-8 md:min-h-[360px] md:items-center md:p-10 lg:p-12">
-            <div className="w-full max-w-xl text-right md:ml-auto md:w-[56%]">
-              <div className="flex items-center gap-2"><span className="rounded-full bg-gold px-2.5 py-1 text-[10px] font-black text-dark">جديد</span><span className="text-xs font-black text-green">مسار المخترع</span></div>
-              <h2 className="mt-4 text-3xl font-black leading-tight text-dark md:text-4xl lg:text-[2.65rem]">خدمات رقمية تحوّل اختراعك إلى قصة واضحة قابلة للعرض</h2>
-              <p className="mt-4 text-sm leading-7 text-muted">ملفات تعريفية، عروض مستثمرين، إنفوجرافيك، فيديو وصفحات رقمية ضمن متجر متخصص للمخترعين.</p>
-              <Link href="/inventor-store" className="mt-6 inline-flex rounded-lg bg-green px-6 py-3 text-sm font-black text-white shadow-lg shadow-green/20 transition hover:bg-green/90">تصفح مسار المخترع</Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="why-us" className="mx-auto max-w-6xl px-4 py-16 md:py-20">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-xs font-bold text-gold">تجربة واضحة من أول خطوة</p><h2 className="mt-2 text-2xl font-black text-dark md:text-3xl">لماذا تواصل النخبة؟</h2></div>
-          <p className="max-w-md text-sm leading-6 text-muted">كل ما تحتاجه لإظهار إنجازك بوضوح، دون تعقيد في الطلب أو الاعتماد أو النشر.</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {values.map(value => (
-            <article key={value.title} className="screen-tile glass-panel rounded-lg p-5 transition-transform duration-200 hover:-translate-y-1">
-              <span className="grid h-10 w-10 place-items-center rounded-lg bg-green/10 text-xl font-black text-green">{value.icon}</span>
-              <h3 className="mt-5 text-base font-black text-dark">{value.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">{value.desc}</p>
+              <div className={styles.workCopy}>
+                <h3>أول سعودي</h3>
+                <p>مشروع إعلامي يعرّف بالروّاد السعوديين ويروي قصص إنجازاتهم، مع خدمات للصياغة والتصميم والنشر.</p>
+                <a href={FIRST1SAUDI_SERVICES_URL} className={styles.productLink}>خدمات أول سعودي <Arrow diagonal /></a>
+              </div>
             </article>
-          ))}
-        </div>
-      </section>
-
-      <section id="stories" className="mx-auto grid max-w-6xl gap-4 px-4 pb-16 md:grid-cols-[0.9fr_1.1fr]">
-        <div className="glass-panel rounded-lg p-6 md:p-8">
-          <p className="text-xs font-bold text-gold">من تجربة عملائنا</p>
-          <h2 className="mt-2 text-2xl font-black text-dark">نتائج يلمسها أصحاب الإنجازات</h2>
-          <div className="mt-6 space-y-4">
-            {testimonials.map(testimonial => (
-              <blockquote key={testimonial.name} className="border-r-2 border-gold/60 pr-4">
-                <p className="text-sm leading-7 text-dark/80">{testimonial.quote}</p>
-                <footer className="mt-2 text-xs font-bold text-muted">{testimonial.name} <span className="font-normal">· {testimonial.role}</span></footer>
-              </blockquote>
-            ))}
+            <article className={styles.work}>
+              <div className={styles.workImage}>
+                <Image src="/inventor-store-hero.webp" alt="" fill sizes="(max-width: 760px) calc(100vw - 36px), 48vw" />
+              </div>
+              <div className={styles.workCopy}>
+                <h3>مسار المخترع</h3>
+                <p>متجر خدمات رقمية يساعد المخترعين على تقديم أفكارهم بملفات تعريفية وعروض للمستثمرين ومواد بصرية.</p>
+                <Link href="/inventor-store" className={styles.productLink}>تصفّح مسار المخترع <Arrow /></Link>
+              </div>
+            </article>
           </div>
-        </div>
+        </section>
 
-        <div className="glass-panel rounded-lg p-6 md:p-8">
-          <p className="text-xs font-bold text-gold">إجابات سريعة</p>
-          <h2 className="mt-2 text-2xl font-black text-dark">قبل أن تبدأ</h2>
-          <div className="mt-4 divide-y divide-border/70">
-            {faqs.map(faq => (
-              <details key={faq.q} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-dark"><span>{faq.q}</span><span className="text-lg text-gold transition-transform group-open:rotate-45">+</span></summary>
-                <p className="mt-3 text-sm leading-7 text-muted">{faq.a}</p>
-              </details>
-            ))}
+        <section id="contact" className={styles.contact} aria-labelledby="contact-title">
+          <div>
+            <h2 id="contact-title">حدّثنا عن مشروعك</h2>
+            <p>شاركنا ما تحتاجه، سواء كان منصة جديدة أو استشارة لتطوير حلّ قائم.</p>
           </div>
-        </div>
-      </section>
+          <div className={styles.contactActions}>
+            <a className={styles.secondary} href={`tel:${phone}`}>اتصل بنا <bdi dir="ltr">+966 54 327 8747</bdi></a>
+            <a className={styles.primary} href={`mailto:${email}`}>راسلنا بالبريد <Arrow diagonal /></a>
+          </div>
+        </section>
+      </main>
 
-      <section className="mx-auto max-w-5xl px-4 pb-8">
-        <div className="glass-panel-dark rounded-lg px-6 py-10 text-center sm:px-12">
-          <h2 className="text-3xl font-black text-white sm:text-4xl">جاهز تترك أثراً دائماً؟</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-white/70">قدّم طلبك الآن، وتابع كل مرحلة من الصياغة إلى الاعتماد ثم النشر.</p>
-          <Link href="/request" className="mt-7 inline-flex rounded-lg bg-gold px-7 py-3 text-sm font-black text-dark shadow-lg shadow-black/20 transition hover:bg-gold/90">ابدأ طلبك الآن</Link>
+      <footer className={styles.footer}>
+        <div>
+          <Link className={styles.brand} href="/"><Image src={companyLogo} alt="" sizes="44px" /><span>تواصل النخبة</span></Link>
+          <nav aria-label="روابط التذييل">
+            <Link href="/dashboard">بوابة العملاء</Link>
+            <Link href="/policies">السياسات</Link>
+            <Link href="/policies#google-data">خصوصية بيانات Google</Link>
+            <Link href="/meetings">اجتماعات الفريق</Link>
+            <Link href="/refund-policy">سياسة الاسترجاع</Link>
+          </nav>
         </div>
-      </section>
+        <p>© {new Date().getFullYear()} تواصل النخبة. جميع الحقوق محفوظة.</p>
+      </footer>
+      <a className={styles.whatsapp} href={whatsappUrl} aria-label="تواصل معنا عبر واتساب" title="تواصل معنا عبر واتساب" target="_blank" rel="noopener noreferrer">
+        <Image src="/whatsapp-icon.avif" alt="" width={48} height={48} />
+      </a>
     </div>
   )
 }

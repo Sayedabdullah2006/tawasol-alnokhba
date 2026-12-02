@@ -12,6 +12,7 @@ import WorkSessionProvider, { WorkSessionBar } from "@/components/workforce/Work
 /** Internal workspaces never mount customer navigation, marketing or promotions. */
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  if (pathname === '/') return <PortalScreen area="public">{children}</PortalScreen>;
   if (pathname === '/auth/sso' || pathname === '/oauth/consent') return <>{children}</>;
   if (pathname.startsWith('/checkout/partner')) {
     return <>{children}</>;
