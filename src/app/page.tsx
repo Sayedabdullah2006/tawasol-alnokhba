@@ -3,7 +3,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { FIRST1SAUDI_SERVICES_URL } from '@/lib/first1saudi-links'
 import companyLogo from '../../public/logo.png'
+import HomeAccountLink from './HomeAccountLink'
 import HomeHero from './HomeHero'
+import ProductRail from './ProductRail'
 import styles from './home.module.css'
 
 export const metadata: Metadata = {
@@ -94,6 +96,7 @@ const navigation = [
   { href: '#products', label: 'المنتجات' },
   { href: '#expertise', label: 'الخدمات' },
   { href: '#work', label: 'أعمالنا' },
+  { href: '#contact', label: 'تواصل معنا' },
 ]
 
 const email = 'support@nukhba.media'
@@ -119,12 +122,12 @@ function ProductCard({ product }: { product: Product }) {
   return (
     <article className={styles.product} data-product={product.id}>
       <div className={styles.productArt}>
-        <span className={styles.productCategory}>{product.category}</span>
         <div className={styles.productLogo}>
-          <Image src={product.logo} alt="" fill sizes={product.id === 'hamza' ? '132px' : '82px'} />
+          <Image src={product.logo} alt="" fill sizes="136px" />
         </div>
       </div>
       <div className={styles.productBody}>
+        <span className={styles.productCategory}>{product.category}</span>
         <h3>{product.name}</h3>
         <p>{product.description}</p>
         <ul>{product.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
@@ -149,7 +152,7 @@ export default function HomePage() {
             {navigation.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
           </nav>
           <div className={styles.headerActions}>
-            <a className={styles.headerContact} href="#contact">تواصل معنا</a>
+            <HomeAccountLink />
             <Link className={styles.headerPublish} href="/request">طلب نشر <Arrow diagonal /></Link>
           </div>
         </div>
@@ -164,11 +167,14 @@ export default function HomePage() {
         </section>
 
         <section id="products" className={styles.section} aria-labelledby="products-title">
-          <div className={styles.sectionHeading}>
-            <h2 id="products-title">منتجاتنا الرقمية</h2>
-            <p>من إدارة المشاريع والخدمات إلى تشغيل الفرق الميدانية والتعلّم.</p>
-          </div>
-          <div className={styles.products}>{products.map(product => <ProductCard key={product.id} product={product} />)}</div>
+          <ProductRail heading={
+            <div className={styles.sectionHeading}>
+              <h2 id="products-title">منتجاتنا الرقمية</h2>
+              <p>من إدارة المشاريع والخدمات إلى تشغيل الفرق الميدانية والتعلّم.</p>
+            </div>
+          }>
+            {products.map(product => <ProductCard key={product.id} product={product} />)}
+          </ProductRail>
         </section>
 
         <section id="expertise" className={styles.expertise} aria-labelledby="expertise-title">
