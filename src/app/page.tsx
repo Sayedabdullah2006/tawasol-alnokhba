@@ -99,7 +99,7 @@ const navigation = [
   { href: '#contact', label: 'تواصل معنا' },
 ]
 
-const email = 'support@nukhba.media'
+const email = 'elitecnnct@gmail.com'
 const phone = '+966543278747'
 const whatsappUrl = `https://wa.me/${phone.slice(1)}`
 
