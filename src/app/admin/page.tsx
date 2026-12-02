@@ -51,6 +51,10 @@ function isConfirmedPaid(r: AnalyticsRequest): boolean {
   );
 }
 
+function getPaymentDate(request: AnalyticsRequest): Date {
+  return new Date(request.paid_at ?? request.created_at ?? NaN);
+}
+
 // صافي الإيراد يُخصم منه الاسترجاع المطلوب مباشرة، بما فيه الاسترجاع قيد المعالجة.
 // يعكس ذلك المبلغ المتاح فعلياً ولا ينتظر ظهور التحويل في حساب العميل.
 function getNetPaidAmount(r: AnalyticsRequest): number {
@@ -240,11 +244,17 @@ export default function AdminStatsPage() {
       const revenueByMonth: Record<string, number> = {};
       const monthsWithData = new Set<string>();
       for (const r of requests) {
-        if (!r.created_at) continue;
-        const d = new Date(r.created_at);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        monthsWithData.add(key);
+        const createdAt = new Date(r.created_at ?? NaN);
+        if (!Number.isNaN(createdAt.getTime())) {
+          monthsWithData.add(
+            `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, "0")}`,
+          );
+        }
         if (isConfirmedPaid(r)) {
+          const paidAt = getPaymentDate(r);
+          if (Number.isNaN(paidAt.getTime())) continue;
+          const key = `${paidAt.getFullYear()}-${String(paidAt.getMonth() + 1).padStart(2, "0")}`;
+          monthsWithData.add(key);
           revenueByMonth[key] =
             (revenueByMonth[key] ?? 0) + getNetPaidAmount(r);
         }
@@ -337,11 +347,7 @@ export default function AdminStatsPage() {
     const [y, m] = selectedMonthKey.split("-").map(Number);
     const start = new Date(y, m - 1, 1);
     const end = new Date(y, m, 1);
-    const inMonth = (r: AnalyticsRequest) => {
-      if (!r.created_at) return false;
-      const d = new Date(r.created_at);
-      return d >= start && d < end;
-    };
+    const inMonth = (date: Date) => date >= start && date < end;
     let count = 0;
     let revenue = 0;
     const agg: Record<PayMethod, { amount: number; count: number }> = {
@@ -350,9 +356,10 @@ export default function AdminStatsPage() {
       direct: { amount: 0, count: 0 },
     };
     for (const r of allRequests) {
-      if (!inMonth(r)) continue;
-      if (PAID_STATUSES.includes(r.status)) count++;
-      if (isConfirmedPaid(r)) {
+      if (PAID_STATUSES.includes(r.status) && inMonth(new Date(r.created_at ?? NaN))) {
+        count++;
+      }
+      if (isConfirmedPaid(r) && inMonth(getPaymentDate(r))) {
         const netPaidAmount = getNetPaidAmount(r);
         revenue += netPaidAmount;
         const mm = classifyPayMethod(r);
@@ -393,7 +400,7 @@ export default function AdminStatsPage() {
       }
 
       if (isConfirmedPaid(request)) {
-        const paidAt = new Date(request.paid_at ?? request.created_at);
+        const paidAt = getPaymentDate(request);
         if (
           !Number.isNaN(paidAt.getTime()) &&
           paidAt.getFullYear() === year &&
@@ -409,12 +416,6 @@ export default function AdminStatsPage() {
 
   if (loading) return <LoadingSpinner size="lg" />;
 
-  // قاعدة الهدف الشهري: 15,000 ر.س في مايو 2026 ويزيد 5% كل شهر
-  const TARGET_BASE = 15000;
-  const TARGET_MONTHLY_GROWTH = 0.05;
-  const TARGET_BASELINE_YEAR = 2026;
-  const TARGET_BASELINE_MONTH = 4; // مايو (0-indexed)
-
   // الشهر المختار في الفلتر — تتحدث كل أرقام بطاقة الهدف بناءً عليه
   const [selYear, selMonth] = selectedMonthKey.split("-").map(Number);
   const selectedDate = new Date(selYear, selMonth - 1, 1);
@@ -428,12 +429,7 @@ export default function AdminStatsPage() {
   const prevKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
   const prevRevenue = monthlyRevenueByKey[prevKey] ?? 0;
 
-  const monthsFromBaseline =
-    (selYear - TARGET_BASELINE_YEAR) * 12 +
-    (selMonth - 1 - TARGET_BASELINE_MONTH);
-  const monthlyTarget = Math.round(
-    TARGET_BASE * Math.pow(1 + TARGET_MONTHLY_GROWTH, monthsFromBaseline),
-  );
+  const monthlyTarget = Math.round(prevRevenue * 130) / 100;
 
   // مقارنة الإيرادات: الشهر المختار vs الشهر الذي قبله
   const revenueGrowth =
@@ -455,7 +451,7 @@ export default function AdminStatsPage() {
   const remainingRevenue = Math.max(0, monthlyTarget - selectedRevenue);
   const ordersNeeded =
     avgOrderRevenue > 0 ? Math.ceil(remainingRevenue / avgOrderRevenue) : null;
-  const goalMet = selectedRevenue >= monthlyTarget;
+  const goalMet = monthlyTarget > 0 && selectedRevenue >= monthlyTarget;
 
   const isCurrentMonth = selectedMonthKey === initialMonthKey;
 
@@ -728,13 +724,13 @@ export default function AdminStatsPage() {
           </div>
         </div>
 
-        {/* الهدف الشهري — قاعدة 15,000 ر.س + 5% شهرياً */}
+        {/* الهدف الشهري */}
         <div className="bg-card rounded-2xl border border-border p-5">
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-muted leading-tight">الهدف الشهري</p>
               <p className="text-xs text-muted opacity-70 mt-0.5">
-                {formatNumber(monthlyTarget)} ر.س · يزيد 5% كل شهر
+                {formatNumber(monthlyTarget)} ر.س · إيراد الشهر السابق + ٣٠٪
               </p>
             </div>
             <div className="text-2xl">🎯</div>
@@ -788,7 +784,7 @@ export default function AdminStatsPage() {
               <span
                 className={`font-bold ${goalAchieved >= 100 ? "text-green" : "text-dark"}`}
               >
-                {goalAchieved.toFixed(0)}%
+                {monthlyTarget > 0 ? `${goalAchieved.toFixed(0)}%` : "إيراد الشهر السابق صفر"}
               </span>
             </div>
             <div className="h-2.5 bg-cream rounded-full overflow-hidden">
