@@ -18,6 +18,8 @@ import { INVENTOR_STORE_PRODUCTS } from '@/lib/inventor-store'
 const REQUESTS_PER_PAGE = 10
 const REFUND_QUICK_ACTION = '__refund__'
 const DISCOUNT_REMINDER_STATUSES = new Set(['quoted', 'approved'])
+const CONTENT_APPROVED_FILTER = 'content_approved'
+const CONTENT_APPROVED_LABEL = 'وافق العميل على التصميم'
 
 const QUICK_STATUS_TRANSITIONS: Record<string, string[]> = {
   pending: ['rejected', 'suspended'],
@@ -64,6 +66,7 @@ type AdminRequest = {
   admin_notes?: string | null
   admin_thumbnail_url?: string | null
   status: string
+  content_approved_at?: string | null
   created_at: string
   billing_source?: string | null
   membership_id?: string | null
@@ -111,6 +114,21 @@ type RefundRecord = {
 
 const formatRequestNumber = (serial: AdminRequest['request_number']): string =>
   generateRequestNumber(serial)
+
+const isApprovedInProgress = (request: AdminRequest) =>
+  request.status === 'in_progress' && Boolean(request.content_approved_at)
+
+const matchesStatusFilter = (request: AdminRequest, filter: string) =>
+  filter === CONTENT_APPROVED_FILTER ? isApprovedInProgress(request) : request.status === filter
+
+function ContentApprovedBadge({ request }: { request: AdminRequest }) {
+  if (!isApprovedInProgress(request)) return null
+  return (
+    <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+      {CONTENT_APPROVED_LABEL}
+    </span>
+  )
+}
 
 const getStoreRequestMeta = (request: { sub_option?: unknown }) => {
   if (typeof request.sub_option !== 'string') return null
@@ -202,7 +220,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
 
     let summariesQuery = supabase
       .from('publish_requests')
-      .select('id,user_id,client_name,client_email,client_phone,title,content,admin_notes,status,created_at,request_number,billing_source,membership_id,membership_credits,membership_credit_status,sub_option')
+      .select('id,user_id,client_name,client_email,client_phone,title,content,admin_notes,status,content_approved_at,created_at,request_number,billing_source,membership_id,membership_credits,membership_credit_status,sub_option')
       // الطلب الذي ألغاه العميل لا يحتاج متابعة في لوحة الإدارة.
       .neq('status', 'cancelled')
       .order('created_at', { ascending: false })
@@ -327,7 +345,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
     .filter(r => {
       if (userFilter && ownerKey(r) !== userFilter) return false
       if (duplicatesOnly && !isDuplicate(r)) return false
-      if (statusFilter && r.status !== statusFilter) return false
+      if (statusFilter && !matchesStatusFilter(r, statusFilter)) return false
       if (storeOnly && serviceFilter && getStoreRequestMeta(r)?.product_slug !== serviceFilter) return false
       if (search) {
         const q = search.toLowerCase()
@@ -352,11 +370,14 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
   const pageRequestIdsKey = pageRequestIds.join('|')
 
   useEffect(() => {
+    let active = true
+
     const loadPage = async () => {
       const requestIds = pageRequestIdsKey ? pageRequestIdsKey.split('|') : []
       if (loading) return
       if (requestIds.length === 0) {
         setRequests([])
+        setPageLoading(false)
         return
       }
 
@@ -366,6 +387,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
         .select('*')
         .in('id', requestIds)
 
+      if (!active) return
       if (!error) {
         const requestsById = new Map((data ?? []).map(request => [request.id, request]))
         setRequests(requestIds.map(id => requestsById.get(id)).filter((request): request is AdminRequest => Boolean(request)))
@@ -374,9 +396,10 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
     }
 
     loadPage()
+    return () => { active = false }
   }, [loading, supabase, pageRequestIdsKey])
 
-  const filteredRequests = requests
+  const filteredRequests = requests.filter(request => pageRequestIds.includes(request.id))
 
   // عدد المستخدمين الذين لديهم أكثر من طلب (لعرضه على زر الفلتر)
   const duplicateOwnersCount = Object.values(requestCountByOwner).filter(c => c > 1).length
@@ -566,7 +589,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
 
   const handleExport = () => {
     const params = new URLSearchParams()
-    if (statusFilter) params.set('status', statusFilter)
+    if (statusFilter === CONTENT_APPROVED_FILTER) {
+      params.set('status', 'in_progress')
+      params.set('contentApproved', '1')
+    } else if (statusFilter) {
+      params.set('status', statusFilter)
+    }
     params.set('scope', scope)
     if (storeOnly && serviceFilter) params.set('service', serviceFilter)
     window.open(`/api/export-csv?${params.toString()}`)
@@ -783,6 +811,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
   const quotedCount = requestSummaries.filter(r => r.status === 'quoted').length
   const autoClosedCount = requestSummaries.filter(r => r.status === 'auto_closed').length
   const quickStatusFilters = [
+    { status: CONTENT_APPROVED_FILTER, label: CONTENT_APPROVED_LABEL, className: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
     { status: 'in_progress', label: 'قيد التنفيذ', className: 'border-orange-200 bg-orange-50 text-orange-700' },
     { status: 'pending', label: 'تحت المراجعة', className: 'border-yellow-200 bg-yellow-50 text-yellow-700' },
     { status: 'negotiation', label: 'تفاوض على السعر', className: 'border-rose-200 bg-rose-50 text-rose-700' },
@@ -790,7 +819,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
     { status: 'content_review', label: 'مراجعة المحتوى', className: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
     { status: 'changes_requested', label: 'العميل طلب تعديلات', className: 'border-purple-200 bg-purple-50 text-purple-700' },
     { status: 'scheduled', label: 'مجدول للنشر', className: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
-  ].map(filter => ({ ...filter, count: requestSummaries.filter(request => request.status === filter.status).length }))
+  ].map(filter => ({ ...filter, count: requestSummaries.filter(request => matchesStatusFilter(request, filter.status)).length }))
 
   const handleBulkReminder = async () => {
     if (bulkApplyDiscount && (bulkDiscountPct <= 0 || bulkDiscountPct >= 100)) {
@@ -1048,11 +1077,13 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             className="w-full sm:w-72"
           />
           <select
+            aria-label="فلترة حسب حالة الطلب"
             value={statusFilter}
             onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1) }}
             className="min-h-[48px] rounded-lg border border-border bg-card px-4 py-2 text-sm"
           >
             <option value="">جميع الحالات</option>
+            <option value={CONTENT_APPROVED_FILTER}>{CONTENT_APPROVED_LABEL}</option>
             {Object.entries(REQUEST_STATUSES).map(([k, v]) => (
               <option key={k} value={k}>{v.label}</option>
             ))}
@@ -1267,6 +1298,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-bold text-muted">{formatRequestNumber(r.request_number)}</span>
                       <StatusBadge status={r.status} userRole="admin" emphasizeCompleted />
+                      <ContentApprovedBadge request={r} />
                       {membershipOnly && <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-0.5 text-[10px] font-bold text-dark">طلب من رصيد العضوية</span>}
                       {storeOnly && <span className="rounded-full border border-cyan-300 bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-800">طلب من مسار المخترع</span>}
                       {r.is_external && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">خارجي</span>}
@@ -1489,7 +1521,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                     </td>
 
                     {/* الحالة */}
-                    <td className="px-3 py-3"><StatusBadge status={r.status} userRole="admin" /></td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        <StatusBadge status={r.status} userRole="admin" />
+                        <ContentApprovedBadge request={r} />
+                      </div>
+                    </td>
 
                     {/* التاريخ */}
                     <td className="px-3 py-3 text-muted text-xs">{formatDate(r.created_at)}</td>
