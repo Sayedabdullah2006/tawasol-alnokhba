@@ -8,6 +8,7 @@ type Props = {
   packages: IndividualPackage[]
   selected: string | null
   prices: Record<string, number | null>
+  campaign?: boolean
   availableChannels: string[]
   onSelect: (id: string) => void
 }
@@ -43,7 +44,7 @@ const comparisonValues = new Map([
  ['مقترحات لتطوير ظهور الحساب', 'مقترحات لتحسين الظهور'],
 ]);
 
-export default function PackageComparison({ packages, selected, prices, availableChannels, onSelect }: Props) {
+export default function PackageComparison({ packages, selected, prices, campaign = false, availableChannels, onSelect }: Props) {
   const id = useId()
   const tabs = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(selected)
@@ -65,7 +66,7 @@ export default function PackageComparison({ packages, selected, prices, availabl
       : pkg.benefits.find(benefit => benefit.id === 'channels')?.value
     return <div className={styles.priceBlock}>
       <strong className={styles.price}>
-        {price == null ? 'يُحسب بعد اختيار نوع الخبر' : `${price.toLocaleString('ar-SA')} ر.س`}
+        {price == null ? (campaign ? 'يُحسب بعد تحديد أنواع المنشورات' : 'يُحسب بعد اختيار نوع الخبر') : `${price.toLocaleString('ar-SA')} ر.س`}
       </strong>
       <span>{channels}</span>
     </div>
@@ -78,7 +79,7 @@ export default function PackageComparison({ packages, selected, prices, availabl
     return <button
       type="button"
       className={styles.choose}
-      disabled={!usable || prices[pkg.id] == null}
+      disabled={!usable || (!campaign && prices[pkg.id] == null)}
       aria-pressed={selected === pkg.id}
       onClick={() => {
         setActive(pkg.id)

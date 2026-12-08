@@ -1,6 +1,7 @@
 'use client'
 import {useIndividualCatalog} from '@/hooks/useIndividualCatalog'
 import {activePackages, newsPrice, PACKAGE_IDS} from '@/lib/catalog/model'
+import {campaignPackagePrice, campaignPackages} from '@/lib/catalog/campaign'
 
 import { getIndividualPackage, packagePrice, resolvePackageChannels } from '@/lib/individual-packages'
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react'
@@ -28,8 +29,8 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import Button from '@/components/ui/Button'
 import RequestManageActions from '@/components/dashboard/RequestManageActions'
 import { getStatusLabel } from '@/lib/status-labels'
-import { COMPETITION_SUBCATEGORIES, getCompetitionPositions, getPackageFeaturesForPostPrice, ORDERABLE_PACKAGES, CATEGORY_CONDITIONS, type RequestStatus } from '@/lib/constants'
-import { AQ_EXTRAS_PRICES, calculateAutoQuote } from '@/lib/auto-quote'
+import { COMPETITION_SUBCATEGORIES, getCompetitionPositions, CATEGORY_CONDITIONS, type RequestStatus } from '@/lib/constants'
+import { CAMPAIGN_DISCOUNT_PCT } from '@/lib/auto-quote'
 import MembershipBenefitPicker, { type MembershipBenefitWallet } from '@/components/memberships/MembershipBenefitPicker'
 import RequestReviewsTrust from './RequestReviewsTrust'
 import {
@@ -356,9 +357,9 @@ export default function RequestWizard() {
           }
           if (d.orgInfo)              setOrgInfo(d.orgInfo)
           if (d.campaignSetup)        setCampaignSetup(d.campaignSetup)
-          if ((d.selectedPackage === 'basic' || d.selectedPackage === 'v2_basic') && Array.isArray(d.selectedExtras)) setSelectedExtras(d.selectedExtras)
+          if (d.selectedPackage === 'v2_basic' && Array.isArray(d.selectedExtras)) setSelectedExtras(d.selectedExtras)
           if (typeof d.discountCode === 'string') setDiscountCode(d.discountCode)
-          if ([...ORDERABLE_PACKAGES.map(p=>p.id),...PACKAGE_IDS].includes(d.selectedPackage)) {
+          if (PACKAGE_IDS.includes(d.selectedPackage)) {
             setSelectedPackage(d.selectedPackage)
           }
           if (d.career && typeof d.career === 'object') setCareer(d.career)
@@ -397,6 +398,7 @@ export default function RequestWizard() {
         return response.json() as Promise<{
           payload?: Record<string, unknown>
           offer?: RecoveryOffer | null
+          selectedPackage?: string
         }>
       })
       .then(result => {
@@ -429,7 +431,7 @@ export default function RequestWizard() {
           }
           if (d.campaignSetup && typeof d.campaignSetup === 'object') setCampaignSetup(d.campaignSetup as CampaignSetup)
           if (Array.isArray(d.campaignPosts)) setCampaignPosts(d.campaignPosts as CampaignPostData[])
-          if ([...ORDERABLE_PACKAGES.map(pkg => pkg.id), ...PACKAGE_IDS].includes(d.selectedPackage as string)) {
+          if (PACKAGE_IDS.some(id => id === d.selectedPackage)) {
             setSelectedPackage(d.selectedPackage as string)
           }
           if (typeof d.basicChannel === 'string') setBasicChannel(d.basicChannel)
@@ -438,7 +440,9 @@ export default function RequestWizard() {
         }
         setRecoveryToken(token)
         try { localStorage.setItem(RECOVERY_TOKEN_KEY, token) } catch { /* Storage is optional. */ }
-        if (result.offer) {
+        if (result.offer && !PACKAGE_IDS.some(id => id === result.selectedPackage)) {
+          setDiscountCode(current => current === result.offer?.code ? '' : current)
+        } else if (result.offer) {
           setRecoveryOffer(result.offer)
           setDiscountCode(result.offer.code)
           showToast('تم تفعيل عرض استكمال الطلب على مسودتك', 'success')
@@ -553,17 +557,17 @@ export default function RequestWizard() {
   // فئة «أخرى» تُعامَل كالجهات: عرض مالي يدوي من الأدمن (بلا باقات ولا تسعير تلقائي).
   const isOtherCategory = category === 'Others'
   const showPackages = !membershipMode && clientType === 'individual' && !isOtherCategory
-  // الباقة الأساسية تتطلّب اختيار قناة واحدة للنشر
-  const basicNeedsChannel = showPackages && (selectedPackage === 'basic' || !!singlePackages.find(p=>p.id===selectedPackage&&!p.channels&&p.channelCount===1))
-  const offeredPackages = requestType === 'campaign' ? ORDERABLE_PACKAGES : singlePackages.filter(p=>!p.requiredCategory || p.requiredCategory===category)
-  const chosenV2 = getIndividualPackage(selectedPackage ?? '',singlePackages)
-  const chosenChannels = chosenV2?.channels ? [...chosenV2.channels] : chosenV2?.channelCount===1 ? (basicChannel?[basicChannel]:[]) : reachChannels
+  const isCampaign = requestType === 'campaign'
+  const offeredPackages = isCampaign
+    ? (catalog ? campaignPackages(catalog) : [])
+    : singlePackages.filter(pkg => !pkg.requiredCategory || pkg.requiredCategory === category)
+  const chosenV2 = getIndividualPackage(selectedPackage ?? '', offeredPackages)
+  const basicNeedsChannel = !!chosenV2 && !chosenV2.channels && chosenV2.channelCount === 1
+  const chosenChannels = chosenV2?.channels ? [...chosenV2.channels] : basicNeedsChannel ? (basicChannel ? [basicChannel] : []) : reachChannels
   let validV2Channels = true
   if (chosenV2) { try { resolvePackageChannels(chosenV2, chosenChannels, availableChannels) } catch { validV2Channels = false } }
   const careerComplete = !showPackages || chosenV2?.id !== 'v2_career' || [career.goal, career.experience, career.education].every(v => v.trim().length > 0)
-  const packagesComplete = !showPackages || ((requestType==='campaign'||(!!catalog&&!catalogError)) && (!chosenV2?.requiredCategory || category === chosenV2.requiredCategory) && !!selectedPackage && offeredPackages.some(p => p.id === selectedPackage) && (!basicNeedsChannel || !!basicChannel) && validV2Channels)
-
-  const contentComplete = baseContentComplete && careerComplete
+  const packagesComplete = !showPackages || (!!catalog && !catalogError && !!chosenV2 && validV2Channels)
 
   // السعر الديناميكي للباقة الأساسية = سعر التسعير التلقائي حسب نوع الخبر
   const basicDynamicPrice: number | null = (() => {
@@ -576,45 +580,29 @@ export default function RequestWizard() {
     }
   })()
 
-  // مجموع أسعار أخبار الحملة (قبل الباقة والخصم) — لعرض سعر الباقة في الحملة
-  const CAMPAIGN_DISCOUNT = 30
-  const campaignBaseSubtotal: number | null = (() => {
-    if (!showPackages || requestType !== 'campaign') return null
+  const campaignPrices = new Map(offeredPackages.map(pkg => {
     try {
-      let sum = 0
-      for (const p of campaignPosts) {
-        if (!p.category) return null
-        sum += calculateAutoQuote({
-          category: p.category,
-          subOption: p.subOption ?? null,
-          clientType: 'individual',
-          selectedExtras: [],
-          channelCount: 1,
-        }).total
-      }
-      return sum
+      const pricing = isCampaign && catalog ? campaignPackagePrice(catalog, pkg, campaignPosts) : null
+      return [pkg.id, pricing] as const
     } catch {
-      return null
+      return [pkg.id, null] as const
     }
-  })()
-
-  const selectedPackageData = offeredPackages.find((pkg) => pkg.id === selectedPackage) ?? null
-  const catalogExtras = chosenV2 ? catalog?.extras.filter(extra => extra.enabled && (extra.id !== 'infographic' || category === 'cv')) : undefined
-  const effectiveExtras = [...new Set(selectedExtras)].filter(id => !chosenV2 || catalogExtras?.some(extra => extra.id === id))
+  }))
+  const selectedPackageData = chosenV2
+  const selectedCampaignPrice = chosenV2 ? campaignPrices.get(chosenV2.id) : null
+  const prices = Object.fromEntries(offeredPackages.map(pkg => {
+    const campaignPrice = campaignPrices.get(pkg.id)
+    const price = isCampaign ? (campaignPrice ? campaignPrice.subtotal / 100 : null)
+      : basicDynamicPrice == null ? null : packagePrice(basicDynamicPrice, pkg, category)
+    return [pkg.id, price]
+  }))
+  const catalogExtras = chosenV2 && !isCampaign ? catalog?.extras.filter(extra => extra.enabled && (extra.id !== 'infographic' || category === 'cv')) : undefined
+  const effectiveExtras = [...new Set(selectedExtras)].filter(id => catalogExtras?.some(extra => extra.id === id))
   const extrasTotal = effectiveExtras
     .filter(id => !chosenV2?.includedExtras.includes(id))
-    .reduce((total, id) => total + (chosenV2 ? catalogExtras?.find(extra => extra.id === id)?.price ?? 0 : AQ_EXTRAS_PRICES[id] ?? 0), 0)
-  const estimatedTotal = (() => {
-    if (!showPackages || !selectedPackageData) return null
-    if (requestType === 'campaign' && campaignBaseSubtotal != null) {
-      const packageTotal = Math.round(campaignBaseSubtotal * selectedPackageData.priceMultiplier)
-      return packageTotal - Math.round(packageTotal * CAMPAIGN_DISCOUNT / 100)
-    }
-    if (requestType === 'single' && basicDynamicPrice != null) {
-      return chosenV2 ? packagePrice(basicDynamicPrice, chosenV2, category) : Math.round(basicDynamicPrice * selectedPackageData.priceMultiplier)
-    }
-    return null
-  })()
+    .reduce((total, id) => total + (catalogExtras?.find(extra => extra.id === id)?.price ?? 0), 0)
+  const estimatedTotal = showPackages && chosenV2 ? prices[chosenV2.id] : null
+  const contentComplete = baseContentComplete && careerComplete && (!isCampaign || !showPackages || !!selectedCampaignPrice)
 
   // بيانات تواصل الضيف (الزائر غير المسجَّل) — إلزامية لإنشاء حسابه ومتابعة طلبه.
   const emailValid = /^\S+@\S+\.\S+$/.test(contact.email.trim())
@@ -626,7 +614,7 @@ export default function RequestWizard() {
     : openSection >= 3 && showPackages && (!packagesComplete || priceChanged) ? 2
     : openSection
   const recoveryDiscountAmount = recoveryOffer && checkoutSubtotal != null && discountCode === recoveryOffer.code
-    ? Math.min(Math.round(Math.max(0, checkoutSubtotal - (requestType === 'single' ? chosenV2?.sponsoredCampaignBudget ?? 0 : 0)) * recoveryOffer.discountPct) / 100, recoveryOffer.maxDiscountAmount)
+    ? Math.min(Math.round(Math.max(0, checkoutSubtotal - (isCampaign ? (selectedCampaignPrice?.advertising ?? 0) / 100 : chosenV2?.sponsoredCampaignBudget ?? 0)) * recoveryOffer.discountPct) / 100, recoveryOffer.maxDiscountAmount)
     : 0
   const checkoutTotalAfterRecovery = checkoutSubtotal == null ? null : checkoutSubtotal - recoveryDiscountAmount
   const contactComplete = isLoggedIn || (
@@ -691,14 +679,14 @@ export default function RequestWizard() {
           org_name:           effectiveClientType !== 'individual' ? (orgInfo.name.trim() || null) : null,
           org_representative: effectiveClientType !== 'individual' ? (orgInfo.representative.trim() || null) : null,
           org_license:        effectiveClientType !== 'individual' ? (orgInfo.license.trim() || null) : null,
-          channels,
-          selected_extras:  selectedExtras,
+          channels:         showPackages ? chosenChannels : channels,
+          catalog_version:  catalog?.version,
+          selected_extras:  showPackages ? [] : selectedExtras,
           discount_code:    discountCode.trim() || null,
           recovery_token:   recoveryToken,
           // باقة واحدة للحملة كلها (للأفراد)
           selected_package: showPackages ? selectedPackage : null,
 
-          basic_channel:    showPackages && (selectedPackage === 'basic' || selectedPackage === 'v2_basic') ? basicChannel : null,
           client_name:      contact.fullName,
           client_phone:     contact.phone,
           client_email:     contact.email,
@@ -927,7 +915,7 @@ export default function RequestWizard() {
                 <Button type="button" variant="outline" size="sm" onClick={() => goToStep(2)}>تعديل</Button>
               </div>
               <strong className="block">{selectedPackageData.name}</strong>
-              <p className="mt-2 text-sm text-muted">{(chosenV2 ? chosenChannels : basicNeedsChannel && basicChannel ? [basicChannel] : channels).map(ch => CHANNEL_LABELS[ch] ?? ch).join('، ')}</p>
+              <p className="mt-2 text-sm text-muted">{chosenChannels.map(ch => CHANNEL_LABELS[ch] ?? ch).join('، ')}</p>
             </section>
           )}
 
@@ -1316,104 +1304,22 @@ export default function RequestWizard() {
                   </div>
                 )}
               </div>
-              {requestType === 'campaign' && (
-                <p className="text-xs text-muted mb-3 bg-cream rounded-lg p-2">
-                  🚀 الباقة المختارة تنطبق على كل أخبار الحملة ({campaignPosts.length} منشورات) — السعر يشمل خصم الحملة {CAMPAIGN_DISCOUNT}%.
-                </p>
-              )}
-              {requestType==='single'&&(!catalog||catalogError)&&<p role="status" className="mb-4 text-sm">{catalogError?'تعذر تحديث الباقات. حدّثها قبل المتابعة.':'جارٍ تحميل الباقات الحالية…'} <button type="button" className="underline" onClick={()=>refreshCatalog()}>تحديث الباقات</button></p>}
-              {requestType==='single' ? <PackageComparison
-                packages={singlePackages.filter(p=>!p.requiredCategory || p.requiredCategory===category)}
+              {isCampaign && <p className="text-sm text-muted mb-3">
+                تطبّق الباقة على كل منشورات الحملة. يظهر الإجمالي بعد تحديد أنواع المنشورات، ويشمل خصم {CAMPAIGN_DISCOUNT_PCT}٪ على الخدمة.
+              </p>}
+              {(!catalog || catalogError) && <p role="status" className="mb-4 text-sm">
+                {catalogError ? 'تعذر تحديث الباقات. حدّثها قبل المتابعة.' : 'جارٍ تحميل الباقات الحالية…'}{' '}
+                <button type="button" className="underline" onClick={() => refreshCatalog()}>تحديث الباقات</button>
+              </p>}
+              {catalog && !catalogError && <PackageComparison
+                packages={offeredPackages}
                 selected={selectedPackage}
-                prices={Object.fromEntries(singlePackages.map(p=>[p.id,basicDynamicPrice==null?null:packagePrice(basicDynamicPrice,p,category)]))}
+                prices={prices}
+                campaign={isCampaign}
                 availableChannels={availableChannels}
-                onSelect={id=>{setSelectedPackage(id);if(id!=='v2_basic')setSelectedExtras([])}}
-              /> : (
-              <div data-package-grid className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {offeredPackages.map(pkg => {
-                  const isSelected = selectedPackage === pkg.id
-                  // السعر: المفرد = سعر الخبر × معامل الباقة ؛ الحملة = مجموع الأخبار × معامل الباقة − خصم الحملة
-                  let pkgPrice: number | null = null   // بعد الخصم
-                  let pkgBefore: number | null = null  // قبل خصم الحملة (مشطوب)
-                  if (requestType === 'campaign') {
-                    if (campaignBaseSubtotal != null) {
-                      const withPkg = Math.round(campaignBaseSubtotal * pkg.priceMultiplier)
-                      pkgBefore = withPkg
-                      pkgPrice = withPkg - Math.round(withPkg * CAMPAIGN_DISCOUNT / 100)
-                    }
-                  } else if (basicDynamicPrice != null) {
-                    pkgPrice = getIndividualPackage(pkg.id,singlePackages) ? packagePrice(basicDynamicPrice, getIndividualPackage(pkg.id,singlePackages)!, category) : Math.round(basicDynamicPrice * pkg.priceMultiplier)
-                  }
-                  if (getIndividualPackage(pkg.id,singlePackages)?.fixedPrice != null) pkgPrice = getIndividualPackage(pkg.id,singlePackages)!.fixedPrice!
-                  const priceLabel = pkgPrice != null ? `${pkgPrice} ر.س` : 'يُحسب بعد تفاصيل الحملة'
-                  const postPrice = pkgPrice == null
-                    ? null
-                    : pkgPrice / (requestType === 'campaign' ? Math.max(campaignPosts.length, 1) : 1)
-                  const visibleFeatures = getIndividualPackage(pkg.id,singlePackages) ? pkg.features : getPackageFeaturesForPostPrice(pkg, postPrice)
-                  return (
-                    <button
-                      type="button"
-                      key={pkg.id}
-                      onClick={() => {
-                        setSelectedPackage(pkg.id)
-                        if (pkg.id !== 'basic' && pkg.id !== 'v2_basic') setSelectedExtras([])
-                        if (pkg.id === 'v2_career') { setCategory('cv'); setSubOption(null); setCompetitionSelection(null) }
-                      }}
-                      className={cn(
-                        'relative text-right rounded-2xl border-2 p-4 transition-all flex flex-col',
-                        isSelected
-                          ? 'border-green bg-green/5 ring-2 ring-green/30'
-                          : 'border-border bg-card hover:border-green/40',
-                      )}
-                    >
-                      {pkg.highlighted && (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-green text-white text-[10px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                          اختيار مقترح
-                        </span>
-                      )}
-                      <div className="flex items-center justify-between gap-2 mb-1 mt-1">
-                        <span className="font-black text-dark text-sm">{pkg.name}</span>
-                        {isSelected && <span className="text-green text-base flex-shrink-0">✓</span>}
-                      </div>
-                      <div className="flex items-baseline gap-2 mb-1">
-                        {pkgBefore != null && pkgBefore !== pkgPrice && (
-                          <span className="text-muted text-sm line-through">{pkgBefore} ر.س</span>
-                        )}
-                        <span className="text-green font-black text-lg">{priceLabel}</span>
-                      </div>
-                      <p className="text-xs text-muted mb-2">{pkg.blurb}</p>
-                      {pkg.badge && (
-                        <span className="inline-flex items-center gap-1 self-start bg-pink-50 text-pink-600 border border-pink-200 text-[10px] font-bold px-2 py-1 rounded-lg mb-3">
-                          🛍️ {pkg.badge}
-                        </span>
-                      )}
-                      <ul className="space-y-1.5 mt-3">
-                        {visibleFeatures.map((f, i) => {
-                          const isSponsored = f.includes('مموّل')
-                          return (
-                            <li
-                              key={i}
-                              className={
-                                isSponsored
-                                  ? 'flex items-start gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-md px-1.5 py-1'
-                                  : 'flex items-start gap-1.5 text-xs text-dark'
-                              }
-                            >
-                              <span className={isSponsored ? 'flex-shrink-0' : 'text-green flex-shrink-0'}>
-                                {isSponsored ? '📣' : '✓'}
-                              </span>
-                              <span>{f}</span>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </button>
-                  )
-                })}
-              </div>
-
-              )}
-              {showPackages && selectedPackageData && (chosenV2 || basicNeedsChannel) && (
+                onSelect={id => { setSelectedPackage(id); if (id !== 'v2_basic') setSelectedExtras([]) }}
+              />}
+              {showPackages && selectedPackageData && (
                 <fieldset className={styles.channelGroup}>
                   <legend>القنوات — {selectedPackageData.name}</legend>
                   <p>{chosenV2?.channels ? 'القنوات المشمولة' : basicNeedsChannel ? 'اختر قناة واحدة' : 'اختر ' + chosenV2?.channelCount + ' من القنوات المختلفة'}</p>

@@ -1,14 +1,15 @@
 import {getPublishedCatalog} from '@/lib/catalog/server'
 import {activePackages, newsPrice, CatalogError} from '@/lib/catalog/model'
+import { campaignPackagePrice, campaignPackages } from '@/lib/catalog/campaign'
 import { validateNews } from '@/lib/individual-news'
-import { getIndividualPackage, priceIndividualPackage, resolvePackageChannels } from '@/lib/individual-packages'
+import { getIndividualPackage, priceIndividualPackage, resolvePackageChannels, type IndividualPackage } from '@/lib/individual-packages'
 import { NextResponse } from 'next/server'
 import {validSsoOrigin} from '@/lib/sso'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
 import { generateRequestNumber } from '@/lib/utils'
 import { notifyRequestReceivedToClient } from '@/lib/email'
-import { CATEGORIES, EXTRAS, ORDERABLE_PACKAGES, packageHasSponsoredCampaign } from '@/lib/constants'
-import { calculateAutoQuote, calculateCampaignQuote, CAMPAIGN_DISCOUNT_PCT } from '@/lib/auto-quote'
+import { CATEGORIES, EXTRAS, packageHasSponsoredCampaign } from '@/lib/constants'
+import { calculateAutoQuote, calculateCampaignQuote, CAMPAIGN_DISCOUNT_PCT, parseSubOption } from '@/lib/auto-quote'
 import { normalizeImageUrls, normalizeSupportingDocuments } from '@/lib/request-attachments'
 import { normalizeRecoveryEmail, parseRecoveryToken, verifyLocalRecoverySecret } from '@/lib/request-recovery'
 
@@ -17,6 +18,25 @@ import { normalizeRecoveryEmail, parseRecoveryToken, verifyLocalRecoverySecret }
 const OPEN_BLOCKING_STATUSES = [
   'pending', 'quoted', 'negotiation', 'approved', 'payment_review', 'info_requested',
 ] as const
+
+async function resolvePublisherChannels(
+  db: Awaited<ReturnType<typeof createServiceRoleClient>>,
+  publisherId: string,
+  pkg: IndividualPackage,
+  channels: string[],
+) {
+  const { data: publisher, error } = await db.from('influencers')
+    .select('x_followers, ig_followers, li_followers, tk_followers')
+    .eq('id', publisherId).eq('is_active', true).maybeSingle()
+  if (error || !publisher) return null
+  const available = [
+    publisher.x_followers ? 'x' : '',
+    publisher.ig_followers ? 'ig' : '',
+    publisher.li_followers ? 'li' : '',
+    publisher.tk_followers ? 'tk' : '',
+  ].filter(Boolean)
+  try { return resolvePackageChannels(pkg, channels, available) } catch { return null }
+}
 
 export async function POST(request: Request) {
   if(!validSsoOrigin(request))return NextResponse.json({error:'طلب غير مسموح'},{status:403})
@@ -27,11 +47,17 @@ export async function POST(request: Request) {
     const userId=user.id
 
     const body = await request.json()
-    const catalog = body.request_type !== 'campaign' && (body.client_type ?? 'individual') === 'individual' && body.category !== 'Others' ? await getPublishedCatalog() : null
-    const individualPackages = catalog ? activePackages(catalog) : []
+    const isCampaign = body.request_type === 'campaign'
+    const isIndividual = (body.client_type ?? 'individual') === 'individual'
+    const needsManualQuote = !isIndividual || (!isCampaign && body.category === 'Others')
+    const catalog = needsManualQuote ? null : await getPublishedCatalog()
+    const individualPackages = catalog ? (isCampaign ? campaignPackages(catalog) : activePackages(catalog)) : []
+    const pkg = getIndividualPackage(body.selected_package ?? '', individualPackages)
     if (catalog && body.catalog_version !== catalog.version) return NextResponse.json({code:'CATALOG_CHANGED',error:'تحدثت الباقات والأسعار. أعد تحميلها وراجع الإجمالي قبل المتابعة.'},{status:409})
-    if (body.request_type !== 'campaign' && (body.client_type ?? 'individual') === 'individual' && body.category !== 'Others') {
-      if (!getIndividualPackage(body.selected_package ?? '',individualPackages)) return NextResponse.json({ error: 'اختر باقة متاحة' }, { status: 400 })
+    if ((catalog || body.selected_package) && !pkg) {
+      return NextResponse.json({ error: 'اختر باقة متاحة' }, { status: 400 })
+    }
+    if (catalog && !isCampaign) {
       try { validateNews(body.category, body.sub_option) } catch { return NextResponse.json({ error: 'نوع الخبر أو الخيار الفرعي غير صالح' }, { status: 400 }) }
       if (body.selected_package === 'v2_career') {
         const career = body.career
@@ -43,10 +69,6 @@ export async function POST(request: Request) {
       }
     }
     const serviceClient = await createServiceRoleClient()
-
-    if (body.selected_package && !(body.request_type === 'campaign' ? ORDERABLE_PACKAGES : individualPackages).some((pkg) => pkg.id === body.selected_package)) {
-      return NextResponse.json({ error: 'الباقة المختارة لم تعد متاحة' }, { status: 400 })
-    }
 
     // Ownership follows the verified session, never a contact email.
 
@@ -69,15 +91,7 @@ export async function POST(request: Request) {
 
     const selectedExtras: string[] = Array.isArray(body.selected_extras) ? body.selected_extras : []
     const channels: string[]       = Array.isArray(body.channels) ? body.channels : []
-    const scope = channels.length > 1 ? 'all' : 'single'
     const now   = new Date().toISOString()
-    const isCampaign = body.request_type === 'campaign'
-
-    // الأفراد فقط يحصلون على تسعير تلقائي. الجهات (شركة/حكومة/خيرية/وكالة)
-    // تذهب لحالة «بانتظار المراجعة» ليُسعّرها الأدمن يدوياً بعد مراجعة الخبر.
-    const isIndividual = (body.client_type ?? 'individual') === 'individual'
-    // فئة «أخرى» (Others) تُعامَل كالجهات: بلا باقات ولا تسعير تلقائي — عرض مالي يدوي من الأدمن.
-    const needsManualQuote = !isIndividual || (body.category ?? '') === 'Others'
 
     // ── تحقق من كود الخصم (إن وُجد) ─────────────────────────────
     let discountRow: {
@@ -148,8 +162,8 @@ export async function POST(request: Request) {
         hashtags?: string | null
       }> = Array.isArray(body.campaign_posts) ? body.campaign_posts : []
 
-      if (campaignPostsRaw.length < 2) {
-        return NextResponse.json({ error: 'الحملة تتطلب منشورين على الأقل' }, { status: 400 })
+      if (campaignPostsRaw.length < 2 || campaignPostsRaw.length > 10) {
+        return NextResponse.json({ error: 'اختر من منشورين إلى عشرة منشورات للحملة' }, { status: 400 })
       }
 
       const campaignPosts = campaignPostsRaw.map(post => ({
@@ -158,69 +172,45 @@ export async function POST(request: Request) {
         supporting_documents: normalizeSupportingDocuments(post.supporting_documents),
       }))
 
-      // احتساب سعر كل منشور
-      const campaignCalc = calculateCampaignQuote(
-        campaignPosts.map(p => ({
-          category:   p.category ?? '',
-          subOption:  p.sub_option
-            ? (() => {
-                try {
-                  const parsed = JSON.parse(p.sub_option!)
-                  return typeof parsed === 'object' ? parsed : p.sub_option!
-                } catch { return p.sub_option! }
-              })()
-            : null,
-          clientType: body.client_type ?? 'individual',
-        })),
+      const campaignChannels = pkg
+        ? await resolvePublisherChannels(serviceClient, body.influencer_id, pkg, channels)
+        : channels
+      if (!campaignChannels) {
+        return NextResponse.json({ error: 'اختر القنوات المطلوبة والمتاحة للباقة' }, { status: 400 })
+      }
+      const campaignScope = campaignChannels.length > 1 ? 'all' : 'single'
+
+      const pricingPosts = campaignPosts.map(post => ({ category: post.category, subOption: parseSubOption(post.sub_option) }))
+      let pricing: ReturnType<typeof campaignPackagePrice> | null = null
+      if (pkg && catalog) {
+        try {
+          pricing = campaignPackagePrice(catalog, pkg, pricingPosts)
+        } catch {
+          return NextResponse.json({ error: 'راجع فئات منشورات الحملة وخياراتها الفرعية' }, { status: 400 })
+        }
+      }
+      const manualEstimate = pricing ? null : calculateCampaignQuote(
+        pricingPosts.map(post => ({ ...post, clientType: body.client_type })),
         selectedExtras,
         CAMPAIGN_DISCOUNT_PCT,
         channels.length,
       )
-
-      // ── باقة الحملة (للأفراد فقط) — باقة واحدة تنطبق على كل الأخبار ──
-      const campaignSelectedPackage: string | null = isIndividual ? (body.selected_package ?? null) : null
-      const campaignPkg = campaignSelectedPackage ? ORDERABLE_PACKAGES.find(p => p.id === campaignSelectedPackage) ?? null : null
-      const isUpgradedCampaignPkg = campaignPkg != null && campaignPkg.id !== 'basic'
-
-      // القنوات: الباقة الأساسية = قناة واحدة يحددها العميل ؛ غيرها = كل القنوات
-      const campaignChannels = (campaignPkg && !campaignPkg.allChannels && body.basic_channel)
-        ? [body.basic_channel as string]
-        : channels
-      const campaignScope = campaignChannels.length > 1 ? 'all' : 'single'
-
-      // الأساس: مجموع الأخبار × معامل الباقة − خصم الحملة (مزايا الباقة المرقّاة مدمجة)
-      let campaignBaseTotal: number
-      let campaignExtrasTotal: number
-      let campaignUserExtras: string[]
-      if (campaignPkg) {
-        const withPackage = Math.round(campaignCalc.postsSubtotal * campaignPkg.priceMultiplier)
-        const afterDisc = withPackage - Math.round(withPackage * CAMPAIGN_DISCOUNT_PCT / 100)
-        if (isUpgradedCampaignPkg) {
-          campaignBaseTotal = afterDisc
-          campaignExtrasTotal = 0
-          campaignUserExtras = campaignPkg.includedExtras
-        } else {
-          campaignBaseTotal = afterDisc + campaignCalc.extrasTotal
-          campaignExtrasTotal = campaignCalc.extrasTotal
-          campaignUserExtras = selectedExtras
-        }
-      } else {
-        campaignBaseTotal = campaignCalc.total
-        campaignExtrasTotal = campaignCalc.extrasTotal
-        campaignUserExtras = []
-      }
-      const campaignSubtotalDisplay = campaignPkg
-        ? Math.round(campaignCalc.postsSubtotal * campaignPkg.priceMultiplier)
-        : campaignCalc.postsSubtotal
-
-      // تطبيق كود الخصم على الأساس بعد الباقة
-      const campaignDiscountAmt = discountRow
-        ? Math.min(
-            Math.round(campaignBaseTotal * Number(discountRow.discount_pct) / 100),
-            discountRow.max_discount_amount == null ? Number.POSITIVE_INFINITY : Number(discountRow.max_discount_amount),
-          )
+      const campaignBaseTotal = pricing ? pricing.subtotal / 100 : manualEstimate!.total
+      const campaignSubtotalDisplay = pricing ? pricing.beforeCampaignDiscount / 100 : manualEstimate!.postsSubtotal
+      const campaignExtrasTotal = manualEstimate?.extrasTotal ?? 0
+      const campaignUserExtras = pkg?.includedExtras ?? selectedExtras
+      const couponPct = Number(discountRow?.discount_pct ?? 0)
+      const couponDiscount = pricing
+        ? Math.min(Math.round((pricing.subtotal - pricing.advertising) * couponPct / 100),
+            discountRow?.max_discount_amount == null ? Infinity : Math.round(discountRow.max_discount_amount * 100))
         : 0
-      const campaignFinalPrice = campaignBaseTotal - campaignDiscountAmt
+      const campaignFinalPrice = pricing ? (pricing.subtotal - couponDiscount) / 100 : campaignBaseTotal
+      const packageSnapshot = catalog && pkg && pricing ? {
+        version: catalog.version,
+        package: pkg,
+        pricing: { ...pricing, currency: 'SAR', unit: 'halala', extras: [], vat: 0,
+          discount_pct: couponPct, discount: couponDiscount, total: pricing.subtotal - couponDiscount },
+      } : null
 
       // استخدم بيانات أول منشور لحقول title/content/category الإلزامية في الجدول
       const firstPost = campaignPosts[0]
@@ -266,6 +256,8 @@ export async function POST(request: Request) {
           client_city:      body.client_city,
           x_handle:         body.x_handle,
 
+          ...(packageSnapshot ? { package_snapshot: packageSnapshot, source_site: 'nukhba' } : {}),
+
           // تسعير (admin_quoted_price / final_total تُضبط حسب نوع العميل بالأسفل)
           base_price:            campaignBaseTotal,
           extras_total:          campaignExtrasTotal,
@@ -280,7 +272,7 @@ export async function POST(request: Request) {
           discount_code:         discountRow ? discountRow.code : null,
           discount_code_id:      discountRow ? discountRow.id   : null,
           discount_pct:          discountRow ? Number(discountRow.discount_pct) : null,
-          discount_amount:       isIndividual && campaignDiscountAmt > 0 ? campaignDiscountAmt : null,
+          discount_amount:       couponDiscount > 0 ? couponDiscount / 100 : null,
 
           // الأفراد: الحملة معتمدة مباشرةً للدفع (بلا عرض/تفاوض). الجهات: تسعير يدوي.
           ...(isIndividual
@@ -291,9 +283,7 @@ export async function POST(request: Request) {
                 quoted_at:          now,
                 approved_at:        now,
                 auto_quoted_at:     now,
-                auto_quote_note:    campaignPkg
-                  ? `حملة ${campaignPostsRaw.length} منشورات — باقة: ${campaignPkg.name} — خصم ${CAMPAIGN_DISCOUNT_PCT}%${packageHasSponsoredCampaign(campaignPkg, campaignFinalPrice / campaignPostsRaw.length) ? ' — حملة ممولة' : ''}`
-                  : `حملة ${campaignPostsRaw.length} منشورات — خصم ${CAMPAIGN_DISCOUNT_PCT}%`,
+                auto_quote_note:    `حملة ${campaignPosts.length} منشورات — باقة: ${pkg?.name} — خصم ${CAMPAIGN_DISCOUNT_PCT}%`,
               }
             : {
                 admin_quoted_price: null,
@@ -305,7 +295,7 @@ export async function POST(request: Request) {
                 auto_quote_note:    `بانتظار تسعير الإدارة — حملة ${campaignPostsRaw.length} منشورات (نوع عميل: ${body.client_type})`,
               }),
           last_status_change: now,
-          auto_quote_tier:   campaignSelectedPackage,
+          auto_quote_tier:   pkg?.id ?? null,
           updated_at:        now,
         })
         .select('request_number, id')
@@ -361,35 +351,12 @@ export async function POST(request: Request) {
         ? body.sub_option
         : (typeof body.sub_option === 'string' ? body.sub_option : null)
 
-    // ── الباقة المختارة (للأفراد + المنشور الواحد فقط، ولا تُطبَّق على «أخرى») ──
-    const selectedPackage: string | null = needsManualQuote ? null : (body.selected_package ?? null)
-    const pkg = selectedPackage
-      ? individualPackages.find(p => p.id === selectedPackage) ?? null
-      : null
-
-    // قنوات النشر الفعلية:
-    //  - الاحتراف/التميز: كل قنوات الحساب المتاحة
-    //  - الأساسية: القناة الواحدة التي اختارها المستخدم (basic_channel)
-    let effectiveChannels = channels
-    if (pkg) {
-      const { data: inf } = await serviceClient
-        .from('influencers')
-        .select('*')
-        .eq('id', body.influencer_id)
-        .eq('is_active', true)
-        .single()
-      if (inf) {
-        const allCh = [
-          inf.x_followers  ? 'x'  : null,
-          inf.ig_followers ? 'ig' : null,
-          inf.li_followers ? 'li' : null,
-          inf.tk_followers ? 'tk' : null,
-        ].filter(Boolean) as string[]
-        try {
-          if (pkg.id === 'v2_career' && body.category !== 'cv') throw new Error('INVALID_CATEGORY')
-          effectiveChannels = resolvePackageChannels(pkg, channels, allCh)
-        } catch { return NextResponse.json({ error: 'اختر القنوات المطلوبة والمتاحة للباقة' }, { status: 400 }) }
-      } else { return NextResponse.json({ error: 'الحساب الناشر غير متاح' }, { status: 400 }) }
+    const selectedPackage = pkg?.id ?? null
+    const effectiveChannels = pkg
+      ? await resolvePublisherChannels(serviceClient, body.influencer_id, pkg, channels)
+      : channels
+    if (!effectiveChannels) {
+      return NextResponse.json({ error: 'اختر القنوات المطلوبة والمتاحة للباقة' }, { status: 400 })
     }
     const effectiveScope = effectiveChannels.length > 1 ? 'all' : 'single'
 
