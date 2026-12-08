@@ -199,14 +199,14 @@ export default function AdminRemindersPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-black text-dark mb-6">📧 إدارة التذكيرات اليومية</h1>
+      <h1 className="text-2xl font-black text-[var(--dark)] mb-6">📧 إدارة التذكيرات اليومية</h1>
 
       {/* ── قسم الطلبات المتوقفة ─────────────────────────────────────── */}
-      <div className="bg-card rounded-2xl border-2 border-amber-300 p-6 mb-6">
+      <div className="bg-[var(--surface)] rounded-2xl border-2 border-amber-300 p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-bold text-dark">🔒 مراجعة وإغلاق الطلبات المتوقفة</h2>
-            <p className="text-sm text-muted mt-1">
+            <h2 className="text-lg font-bold text-[var(--dark)]">🔒 مراجعة وإغلاق الطلبات المتوقفة</h2>
+            <p className="text-sm text-[var(--muted)] mt-1">
               الطلبات التي مضى عليها أكثر من 7 أيام دون استجابة من العميل
             </p>
           </div>
@@ -241,7 +241,7 @@ export default function AdminRemindersPage() {
         {/* قائمة الطلبات المتوقفة */}
         {staleRequests !== null && (
           staleRequests.length === 0 ? (
-            <div className="text-center py-6 text-muted">
+            <div className="text-center py-6 text-[var(--muted)]">
               <div className="text-3xl mb-2">✅</div>
               <p>لا توجد طلبات متوقفة — كل شيء نظيف!</p>
             </div>
@@ -268,9 +268,9 @@ export default function AdminRemindersPage() {
                   <tbody>
                     {staleRequests.map((r, i) => (
                       <tr key={r.id} className={i % 2 === 0 ? 'bg-white' : 'bg-amber-50/30'}>
-                        <td className="p-3 font-mono font-bold text-dark">{r.requestNumber}</td>
-                        <td className="p-3 text-dark">{r.clientName}</td>
-                        <td className="p-3 text-muted text-xs">{r.clientEmail}</td>
+                        <td className="p-3 font-mono font-bold text-[var(--dark)]">{r.requestNumber}</td>
+                        <td className="p-3 text-[var(--dark)]">{r.clientName}</td>
+                        <td className="p-3 text-[var(--muted)] text-xs">{r.clientEmail}</td>
                         <td className="p-3">
                           <span className="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded-full">
                             {r.status === 'pending' ? 'تحت المراجعة' : 'بانتظار الموافقة'}
@@ -319,11 +319,11 @@ export default function AdminRemindersPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* تشغيل Job يدوي */}
-        <div className="bg-card rounded-2xl border border-border p-6">
-          <h2 className="text-lg font-bold text-dark mb-4">🚀 تشغيل Job التذكيرات</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6">
+          <h2 className="text-lg font-bold text-[var(--dark)] mb-4">🚀 تشغيل Job التذكيرات</h2>
 
           <div className="space-y-4">
-            <p className="text-sm text-muted">
+            <p className="text-sm text-[var(--muted)]">
               تشغيل job التذكيرات يدوياً للاختبار أو الاستخدام الطارئ
             </p>
 
@@ -391,8 +391,8 @@ export default function AdminRemindersPage() {
         </div>
 
         {/* اختبار تذكير واحد */}
-        <div className="bg-card rounded-2xl border border-border p-6">
-          <h2 className="text-lg font-bold text-dark mb-4">🧪 اختبار التذكيرات</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6">
+          <h2 className="text-lg font-bold text-[var(--dark)] mb-4">🧪 اختبار التذكيرات</h2>
 
           <div className="space-y-4">
             <Input
@@ -463,9 +463,9 @@ export default function AdminRemindersPage() {
         </div>
 
         {/* إحصائيات التذكيرات */}
-        <div className="bg-card rounded-2xl border border-border p-6 md:col-span-2">
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6 md:col-span-2">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-bold text-dark">📊 إحصائيات التذكيرات</h2>
+            <h2 className="text-lg font-bold text-[var(--dark)]">📊 إحصائيات التذكيرات</h2>
             <Button
               onClick={loadStats}
               disabled={loading}
@@ -519,13 +519,13 @@ export default function AdminRemindersPage() {
           ) : (
             <div className="text-center py-8">
               <LoadingSpinner size="sm" />
-              <p className="text-muted mt-2">جاري تحميل الإحصائيات...</p>
+              <p className="text-[var(--muted)] mt-2">جاري تحميل الإحصائيات...</p>
             </div>
           )}
 
           {stats && (
-            <div className="mt-4 pt-4 border-t border-border">
-              <p className="text-xs text-muted">
+            <div className="mt-4 pt-4 border-t border-[var(--hairline)]">
+              <p className="text-xs text-[var(--muted)]">
                 آخر تحديث: {new Date(stats.generatedAt).toLocaleString('ar')}
               </p>
             </div>

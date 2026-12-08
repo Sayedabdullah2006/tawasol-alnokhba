@@ -1,0 +1,45 @@
+# Requires Docker Compose >= 2.24.4 for !override; merged after upstream base.
+# No public ports, no outbound network, no worker starts, no active cron jobs.
+name: nukhba-supabase-staging
+services:
+  api-gw:
+    ports: !override
+      - "127.0.0.1:18000:8000"
+  supavisor:
+    ports: !override []
+  db:
+    command: !override
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - log_min_messages=warning
+      - -c
+      - cron.launch_active_jobs=off
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  functions:
+    profiles: [edge-disabled]
+    environment:
+      VERIFY_JWT: "true"
+  auth:
+    environment:
+      GOTRUE_SMTP_HOST: mailpit
+      GOTRUE_SMTP_PORT: "1025"
+      GOTRUE_SMTP_USER: ""
+      GOTRUE_SMTP_PASS: ""
+      GOTRUE_SMTP_ADMIN_EMAIL: staging@example.invalid
+      GOTRUE_SMTP_SENDER_NAME: Saudi Rehearsal
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18025:8025"
+networks:
+  default:
+    internal: true

@@ -45,6 +45,7 @@ function htmlToPlainText(html: string): string {
 }
 
 interface Payload {
+  brand?: 'awwal-saudi'
   to: string | string[]
   subject: string
   html: string
@@ -99,9 +100,10 @@ Deno.serve(async (req) => {
 
   // تحويل HTML إلى نص بسيط
   const plainText = htmlToPlainText(payload.html)
+  const firstSaudi = payload.brand === 'awwal-saudi'
 
   const requestBody = {
-    from: FROM_EMAIL,
+    from: firstSaudi ? 'أول سعودي <noreply@nukhba.media>' : FROM_EMAIL,
     to: payload.to,
     subject: payload.subject,
     html: payload.html,
@@ -126,7 +128,7 @@ Deno.serve(async (req) => {
       'MIME-Version': '1.0',
       'X-Feedback-ID': 'notifications:nukhba:platform',
       'Return-Path': 'bounces@nukhba.media',
-      'Organization': 'Tawasol Al-Nokhba - تواصل النخبة',
+      'Organization': firstSaudi ? 'First Saudi' : 'Tawasol Al-Nokhba - تواصل النخبة',
       'X-Campaign-Name': 'transactional',
       'X-SES-Configuration-Set': 'nukhba-transactional',
       'Precedence': 'bulk',
@@ -135,7 +137,7 @@ Deno.serve(async (req) => {
   }
 
   console.log('Resend API request:', {
-    from: FROM_EMAIL,
+    from: requestBody.from,
     to: payload.to,
     subject: payload.subject,
     apiKeyPrefix: apiKey.substring(0, 10) + '...'

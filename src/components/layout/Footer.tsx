@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { FIRST1SAUDI_SERVICES_URL } from '@/lib/first1saudi-links'
 
 export default function Footer() {
   return (
@@ -25,7 +26,7 @@ export default function Footer() {
               <Link href="/pricing" className="text-cream/70 hover:text-gold transition-colors">الأسعار</Link>
               <Link href="/policies" className="text-cream/70 hover:text-gold transition-colors">السياسات</Link>
               <Link href="/refund-policy" className="font-bold text-gold hover:text-cream transition-colors">سياسة الاسترجاع</Link>
-              <Link href="/request" className="text-cream/70 hover:text-gold transition-colors">تقديم طلب</Link>
+              <Link href={FIRST1SAUDI_SERVICES_URL} className="text-cream/70 hover:text-gold transition-colors">تقديم طلب</Link>
               <Link href="/memberships/checkout" className="text-cream/70 hover:text-gold transition-colors">العضويات</Link>
             </nav>
           </div>

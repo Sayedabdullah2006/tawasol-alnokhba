@@ -127,7 +127,7 @@ export default function ScheduleSuggestions({ value, onPick }: { value?: string;
   const busyCount = slots.length - emptyCount
   return (
     <div className="space-y-1.5">
-      <p className="text-[11px] text-muted">
+      <p className="text-[11px] text-[var(--muted)]">
         💡 مواعيد مقترحة — {busyCount > 0 && <span>{busyCount} في أيام فيها منشورات</span>}
         {busyCount > 0 && emptyCount > 0 && ' · '}
         {emptyCount > 0 && <span className="font-bold text-green-700">{emptyCount} في أيام فارغة 🌿</span>}:
@@ -142,10 +142,10 @@ export default function ScheduleSuggestions({ value, onPick }: { value?: string;
                   ? 'border-green bg-green/15 ring-1 ring-green/40'
                   : s.empty
                     ? 'border-green-400 bg-green-50 hover:bg-green-100'
-                    : 'border-border bg-cream hover:bg-border/30'
+                    : 'border-[var(--hairline)] bg-[var(--surface-2)] hover:bg-border/30'
               }`}>
-              <span className="block font-bold text-dark">{s.label}</span>
-              <span className={`block ${s.empty ? 'font-bold text-green-700' : 'text-muted'}`}>
+              <span className="block font-bold text-[var(--dark)]">{s.label}</span>
+              <span className={`block ${s.empty ? 'font-bold text-green-700' : 'text-[var(--muted)]'}`}>
                 {s.empty ? '🌿 يوم فارغ' : s.note}
               </span>
             </button>

@@ -14,9 +14,12 @@ import { useToast } from '@/components/ui/Toast'
 import ClientNameFixed from '@/components/ui/ClientNameFixed'
 import NameDisplayTest from '@/components/debug/NameDisplayTest'
 import { INVENTOR_STORE_PRODUCTS } from '@/lib/inventor-store'
+import { PageHeader } from '@/components/admin/ui'
 
 const REQUESTS_PER_PAGE = 10
 const REFUND_QUICK_ACTION = '__refund__'
+const CONTENT_APPROVED_FILTER = 'content_approved'
+const CONTENT_APPROVED_LABEL = 'وافق العميل على التصميم'
 
 const QUICK_STATUS_TRANSITIONS: Record<string, string[]> = {
   pending: ['rejected', 'suspended'],
@@ -63,6 +66,7 @@ type AdminRequest = {
   admin_notes?: string | null
   admin_thumbnail_url?: string | null
   status: string
+  content_approved_at?: string | null
   created_at: string
   billing_source?: string | null
   membership_id?: string | null
@@ -82,6 +86,8 @@ type AdminRequest = {
   remainingRefundAmount?: number
   selected_package?: string | null
   category?: string | null
+  source_site?: string | null
+  package_snapshot?: { package: { name: string; features: string[] } } | null
   auto_quote_tier?: string | null
   campaign_post_count?: number | null
   num_posts?: number | null
@@ -108,6 +114,21 @@ type RefundRecord = {
 
 const formatRequestNumber = (serial: AdminRequest['request_number']): string =>
   generateRequestNumber(serial)
+
+const isApprovedInProgress = (request: AdminRequest) =>
+  request.status === 'in_progress' && Boolean(request.content_approved_at)
+
+const matchesStatusFilter = (request: AdminRequest, filter: string) =>
+  filter === CONTENT_APPROVED_FILTER ? isApprovedInProgress(request) : request.status === filter
+
+function ContentApprovedBadge({ request }: { request: AdminRequest }) {
+  if (!isApprovedInProgress(request)) return null
+  return (
+    <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+      {CONTENT_APPROVED_LABEL}
+    </span>
+  )
+}
 
 const getStoreRequestMeta = (request: { sub_option?: unknown }) => {
   if (typeof request.sub_option !== 'string') return null
@@ -198,7 +219,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
 
     let summariesQuery = supabase
       .from('publish_requests')
-      .select('id,user_id,client_name,client_email,client_phone,title,content,admin_notes,status,created_at,request_number,billing_source,membership_id,membership_credits,membership_credit_status,sub_option')
+      .select('id,user_id,client_name,client_email,client_phone,title,content,admin_notes,status,content_approved_at,created_at,request_number,billing_source,membership_id,membership_credits,membership_credit_status,sub_option')
       // الطلب الذي ألغاه العميل لا يحتاج متابعة في لوحة الإدارة.
       .neq('status', 'cancelled')
       .order('created_at', { ascending: false })
@@ -323,7 +344,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
     .filter(r => {
       if (userFilter && ownerKey(r) !== userFilter) return false
       if (duplicatesOnly && !isDuplicate(r)) return false
-      if (statusFilter && r.status !== statusFilter) return false
+      if (statusFilter && !matchesStatusFilter(r, statusFilter)) return false
       if (storeOnly && serviceFilter && getStoreRequestMeta(r)?.product_slug !== serviceFilter) return false
       if (search) {
         const q = search.toLowerCase()
@@ -348,11 +369,14 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
   const pageRequestIdsKey = pageRequestIds.join('|')
 
   useEffect(() => {
+    let active = true
+
     const loadPage = async () => {
       const requestIds = pageRequestIdsKey ? pageRequestIdsKey.split('|') : []
       if (loading) return
       if (requestIds.length === 0) {
         setRequests([])
+        setPageLoading(false)
         return
       }
 
@@ -362,6 +386,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
         .select('*')
         .in('id', requestIds)
 
+      if (!active) return
       if (!error) {
         const requestsById = new Map((data ?? []).map(request => [request.id, request]))
         setRequests(requestIds.map(id => requestsById.get(id)).filter((request): request is AdminRequest => Boolean(request)))
@@ -370,9 +395,10 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
     }
 
     loadPage()
+    return () => { active = false }
   }, [loading, supabase, pageRequestIdsKey])
 
-  const filteredRequests = requests
+  const filteredRequests = requests.filter(request => pageRequestIds.includes(request.id))
 
   // عدد المستخدمين الذين لديهم أكثر من طلب (لعرضه على زر الفلتر)
   const duplicateOwnersCount = Object.values(requestCountByOwner).filter(c => c > 1).length
@@ -536,7 +562,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
 
   const handleExport = () => {
     const params = new URLSearchParams()
-    if (statusFilter) params.set('status', statusFilter)
+    if (statusFilter === CONTENT_APPROVED_FILTER) {
+      params.set('status', 'in_progress')
+      params.set('contentApproved', '1')
+    } else if (statusFilter) {
+      params.set('status', statusFilter)
+    }
     params.set('scope', scope)
     if (storeOnly && serviceFilter) params.set('service', serviceFilter)
     window.open(`/api/export-csv?${params.toString()}`)
@@ -753,6 +784,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
   const quotedCount = requestSummaries.filter(r => r.status === 'quoted').length
   const autoClosedCount = requestSummaries.filter(r => r.status === 'auto_closed').length
   const quickStatusFilters = [
+    { status: CONTENT_APPROVED_FILTER, label: CONTENT_APPROVED_LABEL, className: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
     { status: 'in_progress', label: 'قيد التنفيذ', className: 'border-orange-200 bg-orange-50 text-orange-700' },
     { status: 'pending', label: 'تحت المراجعة', className: 'border-yellow-200 bg-yellow-50 text-yellow-700' },
     { status: 'negotiation', label: 'تفاوض على السعر', className: 'border-rose-200 bg-rose-50 text-rose-700' },
@@ -760,7 +792,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
     { status: 'content_review', label: 'مراجعة المحتوى', className: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
     { status: 'changes_requested', label: 'العميل طلب تعديلات', className: 'border-purple-200 bg-purple-50 text-purple-700' },
     { status: 'scheduled', label: 'مجدول للنشر', className: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
-  ].map(filter => ({ ...filter, count: requestSummaries.filter(request => request.status === filter.status).length }))
+  ].map(filter => ({ ...filter, count: requestSummaries.filter(request => matchesStatusFilter(request, filter.status)).length }))
 
   const handleBulkReminder = async () => {
     if (bulkApplyDiscount && (bulkDiscountPct <= 0 || bulkDiscountPct >= 100)) {
@@ -1004,12 +1036,14 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
 
   return (
     <div className="mx-auto max-w-7xl p-4 md:p-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-black text-dark">{storeOnly ? 'طلبات مسار المخترع' : membershipOnly ? 'طلبات الأعضاء' : 'إدارة الطلبات'}</h1><p className="mt-1 text-sm text-muted">{storeOnly ? 'راجع طلبات الخدمات الرقمية للمخترعين وأرسل العرض المناسب قبل الدفع.' : membershipOnly ? 'راجع طلبات النشر المقدمة من أرصدة العضويات واتخذ إجراء التنفيذ.' : 'تابع الطلبات المباشرة، تواصل مع العملاء، وراجع تفاصيل التنفيذ.'}</p></div>
-        <span className="rounded-full bg-cream px-3 py-1.5 text-xs font-bold text-muted">{requestSummaries.length} {storeOnly ? 'طلب متجر' : membershipOnly ? 'طلب عضوية' : 'طلب نشط'}</span>
-      </div>
+      <PageHeader
+        title={storeOnly ? 'طلبات مسار المخترع' : membershipOnly ? 'طلبات الأعضاء' : 'إدارة الطلبات'}
+        description={storeOnly ? 'راجع طلبات الخدمات الرقمية للمخترعين وأرسل العرض المناسب قبل الدفع.' : membershipOnly ? 'راجع طلبات النشر المقدمة من أرصدة العضويات واتخذ إجراء التنفيذ.' : 'تابع الطلبات المباشرة، تواصل مع العملاء، وراجع تفاصيل التنفيذ.'}
+        actions={<span className="rounded-full bg-[var(--surface-2)] px-3 py-1.5 text-xs font-bold text-[var(--muted)]">{requestSummaries.length} {storeOnly ? 'طلب متجر' : membershipOnly ? 'طلب عضوية' : 'طلب نشط'}</span>}
+        className="mb-5"
+      />
 
-      <div className="mb-4 rounded-lg border border-border bg-card p-3 sm:p-4">
+      <div className="mb-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <Input
             placeholder="بحث بالاسم أو رقم الطلب..."
@@ -1018,11 +1052,13 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             className="w-full sm:w-72"
           />
           <select
+            aria-label="فلترة حسب حالة الطلب"
             value={statusFilter}
             onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1) }}
-            className="min-h-[48px] rounded-lg border border-border bg-card px-4 py-2 text-sm"
+            className="min-h-[48px] rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm"
           >
             <option value="">جميع الحالات</option>
+            <option value={CONTENT_APPROVED_FILTER}>{CONTENT_APPROVED_LABEL}</option>
             {Object.entries(REQUEST_STATUSES).map(([k, v]) => (
               <option key={k} value={k}>{v.label}</option>
             ))}
@@ -1030,7 +1066,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
           {storeOnly && <select
             value={serviceFilter}
             onChange={e => { setServiceFilter(e.target.value); setCurrentPage(1) }}
-            className="min-h-[48px] max-w-full rounded-lg border border-border bg-card px-4 py-2 text-sm sm:max-w-64"
+            className="min-h-[48px] max-w-full rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm sm:max-w-64"
             aria-label="فلترة حسب خدمة مسار المخترع"
           >
             <option value="">جميع خدمات المسار</option>
@@ -1039,7 +1075,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
           <button
             type="button"
             onClick={() => setShowAdvancedFilters(value => !value)}
-            className={`min-h-[48px] rounded-lg border px-4 text-sm font-bold transition-colors ${showAdvancedFilters || userFilter || duplicatesOnly ? 'border-green bg-green/5 text-green' : 'border-border bg-white text-dark hover:bg-cream'}`}
+            className={`min-h-[48px] rounded-lg border px-4 text-sm font-bold transition-colors ${showAdvancedFilters || userFilter || duplicatesOnly ? 'border-green bg-green/5 text-green' : 'border-[var(--hairline)] bg-white text-[var(--dark)] hover:bg-[var(--surface-2)]'}`}
           >
             ⚙️ فلاتر إضافية
             {(userFilter || duplicatesOnly) && <span className="mr-2 rounded-full bg-green px-1.5 py-0.5 text-[10px] text-white">مفعلة</span>}
@@ -1052,7 +1088,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             onClick={handleExport}
             title="تصدير CSV"
             aria-label="تصدير CSV"
-            className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-lg border border-border px-3 text-lg text-dark transition-colors hover:bg-cream"
+            className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-lg border border-[var(--hairline)] px-3 text-lg text-[var(--dark)] transition-colors hover:bg-[var(--surface-2)]"
           >
             ⇩
           </button>
@@ -1088,7 +1124,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
           </>}
         </div>
 
-        <div className="mt-3 flex gap-2 overflow-x-auto border-t border-border pt-3" aria-label="فلاتر الإجراءات السريعة">
+        <div className="mt-3 flex gap-2 overflow-x-auto border-t border-[var(--hairline)] pt-3" aria-label="فلاتر الإجراءات السريعة">
           {quickStatusFilters.map(filter => {
             const active = statusFilter === filter.status
             return (
@@ -1106,7 +1142,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
         </div>
 
         {showAdvancedFilters && (
-          <div className="mt-3 grid gap-3 border-t border-border pt-3 md:grid-cols-[minmax(0,280px)_auto_auto_auto] md:items-center">
+          <div className="mt-3 grid gap-3 border-t border-[var(--hairline)] pt-3 md:grid-cols-[minmax(0,280px)_auto_auto_auto] md:items-center">
             <div className="relative">
               <input
                 type="text"
@@ -1115,12 +1151,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                 onFocus={() => setShowUserList(true)}
                 onBlur={() => setTimeout(() => setShowUserList(false), 150)}
                 placeholder={`👤 فلترة بالمستخدم (${usersList.length})`}
-                className="min-h-[48px] w-full rounded-lg border border-border bg-card px-4 py-2 text-sm"
+                className="min-h-[48px] w-full rounded-lg border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm"
               />
               {userFilter && (
                 <button
                   onClick={() => { setUserFilter(''); setUserQuery(''); setCurrentPage(1) }}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted hover:text-red-600"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-[var(--muted)] hover:text-red-600"
                   title="مسح فلتر المستخدم"
                   aria-label="مسح فلتر المستخدم"
                 >
@@ -1128,18 +1164,18 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                 </button>
               )}
               {showUserList && (
-                <div className="absolute right-0 z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-border bg-white shadow-lg">
+                <div className="absolute right-0 z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-[var(--hairline)] bg-white shadow-lg">
                   {filteredUsersList.length === 0 ? (
-                    <div className="px-4 py-3 text-center text-xs text-muted">لا يوجد مستخدمون مطابقون</div>
+                    <div className="px-4 py-3 text-center text-xs text-[var(--muted)]">لا يوجد مستخدمون مطابقون</div>
                   ) : (
                     filteredUsersList.map(u => (
                       <button
                         key={u.key}
                         onMouseDown={() => { setUserFilter(u.key); setUserQuery(''); setShowUserList(false); setCurrentPage(1) }}
-                        className="flex w-full items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5 text-right transition-colors last:border-0 hover:bg-cream/60"
+                        className="flex w-full items-center justify-between gap-2 border-b border-[var(--hairline)]/50 px-4 py-2.5 text-right transition-colors last:border-0 hover:bg-[var(--surface-2)]/60"
                       >
-                        <span className="truncate text-sm font-medium text-dark">{u.name}</span>
-                        <span className="shrink-0 rounded-md bg-cream px-1.5 py-0.5 text-[10px] text-muted">{u.count} طلب</span>
+                        <span className="truncate text-sm font-medium text-[var(--dark)]">{u.name}</span>
+                        <span className="shrink-0 rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] text-[var(--muted)]">{u.count} طلب</span>
                       </button>
                     ))
                   )}
@@ -1175,7 +1211,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
           </div>
         )}
 
-        <div className="mt-3 border-t border-border pt-3 text-xs text-muted">
+        <div className="mt-3 border-t border-[var(--hairline)] pt-3 text-xs text-[var(--muted)]">
           إجمالي {requestSummaries.length} · ظاهر {filteredRequestSummaries.length}
         </div>
       </div>
@@ -1213,10 +1249,10 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
       )}
 
       <div className="space-y-3" dir="rtl">
-          {pageLoading && <div className="rounded-lg border border-border bg-card p-10 text-center text-sm text-muted">جارٍ تحميل الطلبات...</div>}
+          {pageLoading && <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--muted)]">جارٍ تحميل الطلبات...</div>}
           {!pageLoading && filteredRequests.map(r => {
             const cat = CATEGORIES.find(c => c.id === r.category)
-            const selectedPackage = PACKAGES.find(pkg => pkg.id === (r.auto_quote_tier ?? r.selected_package))
+            const selectedPackage = r.package_snapshot?.package ?? PACKAGES.find(pkg => pkg.id === (r.auto_quote_tier ?? r.selected_package))
             const total = r.final_total ?? r.admin_quoted_price
             const expanded = !!expandedRequests[r.id]
             const thumbnailUrl = getRequestThumbnail(r)
@@ -1228,18 +1264,19 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             const pendingManualRefund = pendingRefund?.provider === 'manual' ? pendingRefund : null
             const quickActions = quickActionsFor(r)
             return (
-              <article key={r.id} className="rounded-lg border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+              <article key={r.id} className="rounded-lg border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-muted">{formatRequestNumber(r.request_number)}</span>
+                      <span className="font-mono text-xs font-bold text-[var(--muted)]">{formatRequestNumber(r.request_number)}</span>
                       <StatusBadge status={r.status} userRole="admin" emphasizeCompleted />
-                      {membershipOnly && <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-0.5 text-[10px] font-bold text-dark">طلب من رصيد العضوية</span>}
+                      <ContentApprovedBadge request={r} />
+                      {membershipOnly && <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-0.5 text-[10px] font-bold text-[var(--dark)]">طلب من رصيد العضوية</span>}
                       {storeOnly && <span className="rounded-full border border-cyan-300 bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-800">طلب من مسار المخترع</span>}
                       {r.is_external && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">خارجي</span>}
                     </div>
-                    <button type="button" onClick={() => openRequest(r)} className="mt-2 block text-right text-sm font-black leading-6 text-dark hover:text-green sm:text-base">{r.title || 'طلب بدون عنوان'}</button>
-                    {r.content && <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">{truncateContent(r.content, 150)}</p>}
+                    <button type="button" onClick={() => openRequest(r)} className="mt-2 block text-right text-sm font-black leading-6 text-[var(--dark)] hover:text-green sm:text-base">{r.source_site === 'awwal-saudi' ? 'أول سعودي · ' : ''}{r.title || 'طلب بدون عنوان'}</button>
+                    {r.content && <p className="mt-1 max-w-3xl text-xs leading-5 text-[var(--muted)]">{truncateContent(r.content, 150)}</p>}
                     <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
                       {cat && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{cat.icon} {cat.nameAr}</span>}
                       {selectedPackage && <span className="rounded-full border border-green/20 bg-green/10 px-2.5 py-1 text-green">{selectedPackage.name}</span>}
@@ -1252,13 +1289,13 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                       {membershipOnly && <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-cyan-800">الرصيد: {r.membership_credit_status === 'reserved' ? 'محجوز' : r.membership_credit_status === 'consumed' ? 'مستخدم' : r.membership_credit_status === 'released' ? 'مُعاد' : 'غير مخصوم'}</span>}
                       {storeOnly && getStoreRequestMeta(r) && <span className="rounded-full bg-blue-50 px-2.5 py-1 text-blue-800">{getStoreRequestMeta(r)?.product_name} · {formatNumber(Number(getStoreRequestMeta(r)?.listed_price || 0))} ر.س معلن</span>}
                     </div>
-                    {r.status === 'completed' && review?.comment && <div className="mt-3 rounded-lg border border-gold/20 bg-gold/5 px-3 py-2 text-xs leading-5 text-dark"><span className="font-black text-gold">رأي العميل: </span>{review.comment}</div>}
+                    {r.status === 'completed' && review?.comment && <div className="mt-3 rounded-lg border border-gold/20 bg-gold/5 px-3 py-2 text-xs leading-5 text-[var(--dark)]"><span className="font-black text-gold">رأي العميل: </span>{review.comment}</div>}
                     {r.admin_notes?.trim() && <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-700"><span className="font-black">ملاحظة الإدارة: </span>{r.admin_notes.trim()}</div>}
                   </div>
 
-                  <div className="border-t border-border pt-3 lg:border-r lg:border-t-0 lg:pr-4 lg:pt-0">
+                  <div className="border-t border-[var(--hairline)] pt-3 lg:border-r lg:border-t-0 lg:pr-4 lg:pt-0">
                     {thumbnailUrl && (
-                      <div className="relative mb-3 h-28 overflow-hidden rounded-lg border border-border bg-cream/50 p-2">
+                      <div className="relative mb-3 h-28 overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)]/50 p-2">
                         <a
                           href={thumbnailUrl}
                           target="_blank"
@@ -1279,7 +1316,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                           <button
                             type="button"
                             onClick={() => setThumbnailTarget(r)}
-                            className="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-white/80 bg-white/95 text-sm text-dark shadow-sm transition hover:bg-green hover:text-white"
+                            className="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full border border-white/80 bg-white/95 text-sm text-[var(--dark)] shadow-sm transition hover:bg-green hover:text-white"
                             title="اختيار صورة مصغرة أخرى"
                             aria-label="اختيار صورة مصغرة أخرى"
                           >
@@ -1289,28 +1326,28 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                       </div>
                     )}
                     {Array.isArray(r.content_images) && r.content_images.filter((image: unknown) => typeof image === 'string' && !!image.trim()).length > 1 && (
-                      !thumbnailUrl && <button type="button" onClick={() => setThumbnailTarget(r)} className="mb-3 w-full rounded-lg border border-border bg-white px-3 py-2 text-xs font-bold text-dark transition-colors hover:border-green hover:bg-green/5">اختيار صورة</button>
+                      !thumbnailUrl && <button type="button" onClick={() => setThumbnailTarget(r)} className="mb-3 w-full rounded-lg border border-[var(--hairline)] bg-white px-3 py-2 text-xs font-bold text-[var(--dark)] transition-colors hover:border-green hover:bg-green/5">اختيار صورة</button>
                     )}
-                    <ClientNameFixed name={r.client_name || 'عميل بدون اسم'} maxLength={32} className="block text-sm font-bold text-dark" />
-                    {r.client_email && <p className="mt-1 truncate text-xs text-muted" dir="ltr">{r.client_email}</p>}
+                    <ClientNameFixed name={r.client_name || 'عميل بدون اسم'} maxLength={32} className="block text-sm font-bold text-[var(--dark)]" />
+                    {r.client_email && <p className="mt-1 truncate text-xs text-[var(--muted)]" dir="ltr">{r.client_email}</p>}
                     <div className="mt-3 flex items-end justify-between gap-3">
-                      <div><p className="text-[10px] font-bold text-muted">إجمالي الطلب</p><p className="mt-0.5 text-base font-black text-dark">{total != null ? `${formatNumber(total)} ر.س` : '—'}</p></div>
-                      <p className="text-left text-[11px] leading-5 text-muted">{formatDate(r.created_at)}</p>
+                      <div><p className="text-[10px] font-bold text-[var(--muted)]">إجمالي الطلب</p><p className="mt-0.5 text-base font-black text-[var(--dark)]">{total != null ? `${formatNumber(total)} ر.س` : '—'}</p></div>
+                      <p className="text-left text-[11px] leading-5 text-[var(--muted)]">{formatDate(r.created_at)}</p>
                     </div>
                   </div>
                 </div>
 
                 {expanded && (
-                  <div className="mt-4 grid gap-3 border-t border-border pt-4 text-xs leading-5 text-muted sm:grid-cols-2 lg:grid-cols-4">
-                    <div><p className="font-bold text-dark">بيانات التواصل</p><p className="mt-1" dir="ltr">{r.client_phone || 'لا يوجد جوال'}</p><p className="truncate" dir="ltr">{r.client_email || 'لا يوجد بريد'}</p></div>
-                    <div><p className="font-bold text-dark">مميزات الباقة</p>{selectedPackage ? <div className="mt-1 space-y-0.5">{selectedPackage.features.map(feature => <p key={feature}>• {feature}</p>)}</div> : <p className="mt-1">لا توجد باقة محددة لهذا الطلب</p>}</div>
-                    <div><p className="font-bold text-dark">تفاصيل الطلب</p><p className="mt-1">النوع: {r.request_type === 'campaign' ? 'حملة' : 'منشور واحد'}</p><p>عدد المنشورات: {r.num_posts ?? r.campaign_post_count ?? 1}</p></div>
-                    <div><p className="font-bold text-dark">معلومات إضافية</p><p className="mt-1">{r.link ? 'يوجد رابط مرجعي' : 'لا يوجد رابط مرجعي'}</p><p>{Array.isArray(r.content_images) && r.content_images.length ? `${r.content_images.length} صور مرفقة` : 'لا توجد صور مرفقة'}</p></div>
+                  <div className="mt-4 grid gap-3 border-t border-[var(--hairline)] pt-4 text-xs leading-5 text-[var(--muted)] sm:grid-cols-2 lg:grid-cols-4">
+                    <div><p className="font-bold text-[var(--dark)]">بيانات التواصل</p><p className="mt-1" dir="ltr">{r.client_phone || 'لا يوجد جوال'}</p><p className="truncate" dir="ltr">{r.client_email || 'لا يوجد بريد'}</p></div>
+                    <div><p className="font-bold text-[var(--dark)]">مميزات الباقة</p>{selectedPackage ? <div className="mt-1 space-y-0.5">{selectedPackage.features.map(feature => <p key={feature}>• {feature}</p>)}</div> : <p className="mt-1">لا توجد باقة محددة لهذا الطلب</p>}</div>
+                    <div><p className="font-bold text-[var(--dark)]">تفاصيل الطلب</p><p className="mt-1">النوع: {r.request_type === 'campaign' ? 'حملة' : 'منشور واحد'}</p><p>عدد المنشورات: {r.num_posts ?? r.campaign_post_count ?? 1}</p></div>
+                    <div><p className="font-bold text-[var(--dark)]">معلومات إضافية</p><p className="mt-1">{r.link ? 'يوجد رابط مرجعي' : 'لا يوجد رابط مرجعي'}</p><p>{Array.isArray(r.content_images) && r.content_images.length ? `${r.content_images.length} صور مرفقة` : 'لا توجد صور مرفقة'}</p></div>
                   </div>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3" onClick={e => e.stopPropagation()}>
-                  <button onClick={() => setExpandedRequests(current => ({ ...current, [r.id]: !expanded }))} className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-bold text-dark hover:bg-cream">{expanded ? 'إخفاء التفاصيل ▲' : 'مزيد من التفاصيل ▼'}</button>
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-3" onClick={e => e.stopPropagation()}>
+                  <button onClick={() => setExpandedRequests(current => ({ ...current, [r.id]: !expanded }))} className="rounded-lg border border-[var(--hairline)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--dark)] hover:bg-[var(--surface-2)]">{expanded ? 'إخفاء التفاصيل ▲' : 'مزيد من التفاصيل ▼'}</button>
                   <button
                     onClick={(e) => openQuickAction(r, e)}
                     disabled={quickActions.length === 0}
@@ -1323,7 +1360,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                   <button onClick={(e) => handleSendReminder(r, e)} disabled={sendingReminderId === r.id || !r.client_email} className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50" title="إرسال تذكير بالبريد">{sendingReminderId === r.id ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" /> : '✉'}</button>
                   <button onClick={(e) => handleWhatsApp(r, e)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-green-50 p-1.5 hover:bg-green/15" title="مراسلة العميل عبر واتساب"><Image src="/whatsapp-icon.avif" alt="واتساب" width={20} height={20} className="h-full w-full object-contain" /></button>
                   {r.status === 'completed' && r.client_email && !review?.rating && (
-                    <button onClick={() => sendReviewInvitation(r)} disabled={sendingReviewInvitationId === r.id} className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-bold text-dark hover:bg-gold/20 disabled:opacity-50">
+                    <button onClick={() => sendReviewInvitation(r)} disabled={sendingReviewInvitationId === r.id} className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-bold text-[var(--dark)] hover:bg-gold/20 disabled:opacity-50">
                       {sendingReviewInvitationId === r.id ? 'جارٍ الإرسال...' : review?.invitation_sent_at ? 'إعادة إرسال التقييم' : 'طلب تقييم'}
                     </button>
                   )}
@@ -1340,7 +1377,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
               </article>
             )
           })}
-          {!pageLoading && filteredRequestSummaries.length === 0 && <div className="p-10 text-center text-sm text-muted">لا توجد طلبات تطابق الفلاتر الحالية.</div>}
+          {!pageLoading && filteredRequestSummaries.length === 0 && <div className="p-10 text-center text-sm text-[var(--muted)]">لا توجد طلبات تطابق الفلاتر الحالية.</div>}
       </div>
 
       {totalPages > 1 && (
@@ -1349,7 +1386,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             type="button"
             onClick={() => { setCurrentPage(page => Math.max(1, page - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
             disabled={safeCurrentPage === 1 || pageLoading}
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-bold text-dark transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-45"
+            className="rounded-lg border border-[var(--hairline)] bg-white px-4 py-2 text-sm font-bold text-[var(--dark)] transition hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             السابق
           </button>
@@ -1358,17 +1395,17 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             type="button"
             onClick={() => { setCurrentPage(page => Math.min(totalPages, page + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
             disabled={safeCurrentPage === totalPages || pageLoading}
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-bold text-dark transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-45"
+            className="rounded-lg border border-[var(--hairline)] bg-white px-4 py-2 text-sm font-bold text-[var(--dark)] transition hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             التالي
           </button>
         </nav>
       )}
 
-      <div className="hidden bg-card rounded-2xl border border-border overflow-hidden">
+      <div className="hidden bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[800px]">
-            <thead className="bg-cream">
+            <thead className="bg-[var(--surface-2)]">
               <tr>
                 <th className="px-4 py-3 text-right font-bold w-20">#</th>
                 <th className="px-4 py-3 text-right font-bold">العنوان والمحتوى</th>
@@ -1385,12 +1422,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                 const cat = CATEGORIES.find(c => c.id === r.category)
                 // الباقة المثبتة في سجل الطلب تُحفظ مع التسعير التلقائي في auto_quote_tier.
                 // نُبقي selected_package كاحتياط للطلبات التي استُوردت بصيغة أقدم.
-                const selectedPackage = PACKAGES.find(pkg => pkg.id === (r.auto_quote_tier ?? r.selected_package))
+                const selectedPackage = r.package_snapshot?.package ?? PACKAGES.find(pkg => pkg.id === (r.auto_quote_tier ?? r.selected_package))
                 return (
                   <tr
                     key={r.id}
                     onClick={() => openRequest(r)}
-                    className="border-t border-border hover:bg-cream/50 cursor-pointer transition-colors"
+                    className="border-t border-[var(--hairline)] hover:bg-[var(--surface-2)]/50 cursor-pointer transition-colors"
                   >
                     <td className="px-4 py-3 font-mono text-xs">{formatRequestNumber(r.request_number)}</td>
 
@@ -1398,12 +1435,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                     <td className="px-3 py-3 max-w-xs">
                       <div className="space-y-1">
                         {r.title && (
-                          <div className="font-bold text-dark text-sm leading-tight line-clamp-2">
+                          <div className="font-bold text-[var(--dark)] text-sm leading-tight line-clamp-2">
                             {r.title}
                           </div>
                         )}
                         {r.content && (
-                          <div className="text-muted text-xs leading-relaxed">
+                          <div className="text-[var(--muted)] text-xs leading-relaxed">
                             {truncateContent(r.content)}
                           </div>
                         )}
@@ -1413,7 +1450,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                           </div>
                         )}
                         {!r.title && !r.content && (
-                          <span className="text-muted text-xs">لا يوجد محتوى</span>
+                          <span className="text-[var(--muted)] text-xs">لا يوجد محتوى</span>
                         )}
                       </div>
                     </td>
@@ -1451,14 +1488,19 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                     <td className="px-3 py-3 text-sm">
                       {r.final_total ?? r.admin_quoted_price
                         ? formatNumber(r.final_total ?? r.admin_quoted_price ?? 0)
-                        : <span className="text-muted text-xs">—</span>}
+                        : <span className="text-[var(--muted)] text-xs">—</span>}
                     </td>
 
                     {/* الحالة */}
-                    <td className="px-3 py-3"><StatusBadge status={r.status} userRole="admin" /></td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        <StatusBadge status={r.status} userRole="admin" />
+                        <ContentApprovedBadge request={r} />
+                      </div>
+                    </td>
 
                     {/* التاريخ */}
-                    <td className="px-3 py-3 text-muted text-xs">{formatDate(r.created_at)}</td>
+                    <td className="px-3 py-3 text-[var(--muted)] text-xs">{formatDate(r.created_at)}</td>
 
                     {/* إجراءات */}
                     <td className="px-3 py-3 text-center min-w-[180px]">
@@ -1532,7 +1574,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
           </table>
         </div>
         {filteredRequests.length === 0 && (
-          <div className="p-8 text-center text-muted">
+          <div className="p-8 text-center text-[var(--muted)]">
             <p>لا توجد طلبات {search || statusFilter || duplicatesOnly || userFilter ? 'تطابق البحث' : 'بعد'}</p>
             {(search || statusFilter || duplicatesOnly || userFilter) && (
               <button
@@ -1557,10 +1599,10 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-gold">الصورة المصغرة لبطاقة الطلب</p>
-                  <h3 className="mt-1 text-lg font-black text-dark">اختر صورة من المرفقات</h3>
-                  <p className="mt-1 text-sm text-muted">يظهر الاختيار للإدارة فقط، ولا يغيّر صور الطلب أو ترتيبها.</p>
+                  <h3 className="mt-1 text-lg font-black text-[var(--dark)]">اختر صورة من المرفقات</h3>
+                  <p className="mt-1 text-sm text-[var(--muted)]">يظهر الاختيار للإدارة فقط، ولا يغيّر صور الطلب أو ترتيبها.</p>
                 </div>
-                <button type="button" onClick={() => setThumbnailTarget(null)} disabled={savingThumbnail} className="grid h-8 w-8 place-items-center rounded-lg text-lg text-muted hover:bg-slate-100" aria-label="إغلاق">×</button>
+                <button type="button" onClick={() => setThumbnailTarget(null)} disabled={savingThumbnail} className="grid h-8 w-8 place-items-center rounded-lg text-lg text-[var(--muted)] hover:bg-slate-100" aria-label="إغلاق">×</button>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -1572,20 +1614,20 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                       type="button"
                       onClick={() => selectThumbnail(imageUrl)}
                       disabled={savingThumbnail}
-                      className={`overflow-hidden rounded-xl border-2 p-2 text-right transition ${isSelected ? 'border-green bg-green/5' : 'border-border bg-white hover:border-green/60'} disabled:cursor-wait disabled:opacity-60`}
+                      className={`overflow-hidden rounded-xl border-2 p-2 text-right transition ${isSelected ? 'border-green bg-green/5' : 'border-[var(--hairline)] bg-white hover:border-green/60'} disabled:cursor-wait disabled:opacity-60`}
                     >
-                      <span className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-cream/50 p-1">
+                      <span className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-2)]/50 p-1">
                         <Image src={imageUrl} alt={`صورة مرفقة ${index + 1}`} fill unoptimized sizes="(max-width: 640px) 50vw, 220px" className="object-contain p-1" />
                       </span>
-                      <span className="mt-2 block text-xs font-bold text-dark">صورة {index + 1}</span>
-                      <span className={`mt-0.5 block text-[10px] font-bold ${isSelected ? 'text-green' : 'text-muted'}`}>{isSelected ? 'المحددة حالياً' : 'اختيار هذه الصورة'}</span>
+                      <span className="mt-2 block text-xs font-bold text-[var(--dark)]">صورة {index + 1}</span>
+                      <span className={`mt-0.5 block text-[10px] font-bold ${isSelected ? 'text-green' : 'text-[var(--muted)]'}`}>{isSelected ? 'المحددة حالياً' : 'اختيار هذه الصورة'}</span>
                     </button>
                   )
                 })}
               </div>
 
               <div className="mt-5 flex justify-end">
-                <button type="button" onClick={() => setThumbnailTarget(null)} disabled={savingThumbnail} className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-bold text-dark hover:bg-cream disabled:opacity-50">إلغاء</button>
+                <button type="button" onClick={() => setThumbnailTarget(null)} disabled={savingThumbnail} className="rounded-lg border border-[var(--hairline)] bg-white px-4 py-2 text-sm font-bold text-[var(--dark)] hover:bg-[var(--surface-2)] disabled:opacity-50">إلغاء</button>
               </div>
             </div>
           </div>
@@ -1602,25 +1644,25 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-red-600">استرجاع مبلغ للعميل</p>
-                  <h3 className="mt-1 text-lg font-black text-dark">{formatRequestNumber(refundTarget.request_number)}</h3>
-                  <p className="mt-1 text-sm text-muted">وسيلة الدفع: {provider}</p>
+                  <h3 className="mt-1 text-lg font-black text-[var(--dark)]">{formatRequestNumber(refundTarget.request_number)}</h3>
+                  <p className="mt-1 text-sm text-[var(--muted)]">وسيلة الدفع: {provider}</p>
                 </div>
-                <button type="button" onClick={() => setRefundTarget(null)} disabled={processingRefund} className="grid h-8 w-8 place-items-center rounded-lg text-lg text-muted hover:bg-slate-100" aria-label="إغلاق">×</button>
+                <button type="button" onClick={() => setRefundTarget(null)} disabled={processingRefund} className="grid h-8 w-8 place-items-center rounded-lg text-lg text-[var(--muted)] hover:bg-slate-100" aria-label="إغلاق">×</button>
               </div>
 
-              <div className="mt-4 rounded-lg border border-border bg-cream/40 px-4 py-3 text-sm">
-                <div className="flex justify-between gap-3"><span className="text-muted">المتاح للاسترجاع</span><strong className="text-dark">{formatNumber(refundTarget.remainingRefundAmount ?? 0)} ر.س</strong></div>
-                <div className="mt-2 border-t border-border pt-2 text-xs leading-5 text-muted">سيظهر للعميل أن انعكاس المبلغ متوقع خلال <strong className="text-dark">{timing}</strong>.</div>
+              <div className="mt-4 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)]/40 px-4 py-3 text-sm">
+                <div className="flex justify-between gap-3"><span className="text-[var(--muted)]">المتاح للاسترجاع</span><strong className="text-[var(--dark)]">{formatNumber(refundTarget.remainingRefundAmount ?? 0)} ر.س</strong></div>
+                <div className="mt-2 border-t border-[var(--hairline)] pt-2 text-xs leading-5 text-[var(--muted)]">سيظهر للعميل أن انعكاس المبلغ متوقع خلال <strong className="text-[var(--dark)]">{timing}</strong>.</div>
               </div>
 
               {isManual && <div className="mt-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs leading-5 text-orange-800">لا يمكن تنفيذ التحويل البنكي آلياً. سيُسجّل الطلب كاسترجاع قيد المعالجة حتى تنفّذ التحويل خارج المنصة.</div>}
               {!isManual && <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-800">سيتم تنفيذ الاسترجاع فور تأكيدك عبر {provider}. لا يمكن التراجع عن العملية من المنصة.</div>}
 
-              <label className="mt-4 block text-sm font-bold text-dark">مبلغ الاسترجاع
-                <div className="relative mt-2"><input type="number" min="0.01" max={refundTarget.remainingRefundAmount ?? 0} step="0.01" value={refundAmount} onChange={event => setRefundAmount(event.target.value)} className="min-h-[46px] w-full rounded-lg border border-border bg-white px-3 pl-12 text-sm outline-none focus:border-red-400" /><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">ر.س</span></div>
+              <label className="mt-4 block text-sm font-bold text-[var(--dark)]">مبلغ الاسترجاع
+                <div className="relative mt-2"><input type="number" min="0.01" max={refundTarget.remainingRefundAmount ?? 0} step="0.01" value={refundAmount} onChange={event => setRefundAmount(event.target.value)} className="min-h-[46px] w-full rounded-lg border border-[var(--hairline)] bg-white px-3 pl-12 text-sm outline-none focus:border-red-400" /><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[var(--muted)]">ر.س</span></div>
               </label>
-              <label className="mt-4 block text-sm font-bold text-dark">سبب الاسترجاع
-                <textarea value={refundReason} onChange={event => setRefundReason(event.target.value)} maxLength={1000} rows={4} className="mt-2 w-full resize-y rounded-lg border border-border bg-white px-3 py-2 text-sm font-normal text-dark outline-none focus:border-red-400" placeholder="يُحفظ في سجل الإدارة ولا يظهر للعميل." />
+              <label className="mt-4 block text-sm font-bold text-[var(--dark)]">سبب الاسترجاع
+                <textarea value={refundReason} onChange={event => setRefundReason(event.target.value)} maxLength={1000} rows={4} className="mt-2 w-full resize-y rounded-lg border border-[var(--hairline)] bg-white px-3 py-2 text-sm font-normal text-[var(--dark)] outline-none focus:border-red-400" placeholder="يُحفظ في سجل الإدارة ولا يظهر للعميل." />
               </label>
               <div className="mt-5 flex gap-3">
                 <Button variant="outline" onClick={() => setRefundTarget(null)} disabled={processingRefund} className="flex-1">إلغاء</Button>
@@ -1637,27 +1679,27 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-gold">إجراء سريع للطلب {formatRequestNumber(quickActionTarget.request_number)}</p>
-                <h3 className="mt-1 text-lg font-black text-dark">تحديث حالة الطلب</h3>
-                <p className="mt-1 text-sm text-muted">{quickActionTarget.client_name || 'العميل'} · {quickActionTarget.title || 'طلب بدون عنوان'}</p>
+                <h3 className="mt-1 text-lg font-black text-[var(--dark)]">تحديث حالة الطلب</h3>
+                <p className="mt-1 text-sm text-[var(--muted)]">{quickActionTarget.client_name || 'العميل'} · {quickActionTarget.title || 'طلب بدون عنوان'}</p>
               </div>
-              <button type="button" onClick={() => setQuickActionTarget(null)} disabled={savingQuickAction} className="grid h-8 w-8 place-items-center rounded-lg text-lg text-muted hover:bg-slate-100" aria-label="إغلاق">×</button>
+              <button type="button" onClick={() => setQuickActionTarget(null)} disabled={savingQuickAction} className="grid h-8 w-8 place-items-center rounded-lg text-lg text-[var(--muted)] hover:bg-slate-100" aria-label="إغلاق">×</button>
             </div>
 
             {quickActionsFor(quickActionTarget).length > 0 ? (
               <>
-                <label className="mt-5 block text-sm font-bold text-dark">
+                <label className="mt-5 block text-sm font-bold text-[var(--dark)]">
                   الإجراء
-                  <select value={quickActionStatus} onChange={event => setQuickActionStatus(event.target.value)} className="mt-2 min-h-[46px] w-full rounded-lg border border-border bg-white px-3 text-sm text-dark outline-none focus:border-green">
+                  <select value={quickActionStatus} onChange={event => setQuickActionStatus(event.target.value)} className="mt-2 min-h-[46px] w-full rounded-lg border border-[var(--hairline)] bg-white px-3 text-sm text-[var(--dark)] outline-none focus:border-green">
                     {quickActionsFor(quickActionTarget).map(status => (
                       <option key={status} value={status}>{quickActionLabel(quickActionTarget.status, status, quickActionTarget.billing_source)}</option>
                     ))}
                   </select>
                 </label>
-                <label className="mt-4 block text-sm font-bold text-dark">
+                <label className="mt-4 block text-sm font-bold text-[var(--dark)]">
                   ملاحظة للإدارة (اختيارية)
-                  <textarea value={quickActionNotes} onChange={event => setQuickActionNotes(event.target.value)} rows={3} className="mt-2 w-full resize-y rounded-lg border border-border bg-white px-3 py-2 text-sm font-normal text-dark outline-none focus:border-green" placeholder="تظهر في بطاقة الطلب ويمكن تضمينها في إشعار الحالة." />
+                  <textarea value={quickActionNotes} onChange={event => setQuickActionNotes(event.target.value)} rows={3} className="mt-2 w-full resize-y rounded-lg border border-[var(--hairline)] bg-white px-3 py-2 text-sm font-normal text-[var(--dark)] outline-none focus:border-green" placeholder="تظهر في بطاقة الطلب ويمكن تضمينها في إشعار الحالة." />
                 </label>
-                <p className="mt-3 text-xs leading-5 text-muted">
+                <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
                   {quickActionStatus === REFUND_QUICK_ACTION
                     ? 'ستفتح نافذة الاسترجاع لمراجعة المبلغ والسبب ومزود الدفع قبل التنفيذ.'
                     : quickActionStatus === 'suspended' || quickActionStatus === 'resume'
@@ -1669,12 +1711,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                       : 'سيُطبّق الإجراء وفق مسار الحالة المعتمد، ويصل إشعار للعميل عند الحاجة.'}
                 </p>
                 <div className="mt-5 flex gap-3">
-                  <button type="button" onClick={() => setQuickActionTarget(null)} disabled={savingQuickAction} className="flex-1 rounded-lg border border-border bg-white px-4 py-2.5 text-sm font-bold text-dark hover:bg-cream disabled:opacity-50">إلغاء</button>
+                  <button type="button" onClick={() => setQuickActionTarget(null)} disabled={savingQuickAction} className="flex-1 rounded-lg border border-[var(--hairline)] bg-white px-4 py-2.5 text-sm font-bold text-[var(--dark)] hover:bg-[var(--surface-2)] disabled:opacity-50">إلغاء</button>
                   <button type="button" onClick={handleQuickAction} disabled={!quickActionStatus || savingQuickAction} className="flex-1 rounded-lg bg-green px-4 py-2.5 text-sm font-black text-white hover:bg-green/90 disabled:opacity-50">{savingQuickAction ? 'جارٍ التنفيذ...' : 'تأكيد الإجراء'}</button>
                 </div>
               </>
             ) : (
-              <div className="mt-5 rounded-lg bg-slate-50 p-4 text-sm text-muted">لا يوجد إجراء سريع متاح لهذه الحالة. يمكنك فتح الطلب لمتابعة خطواته التفصيلية.</div>
+              <div className="mt-5 rounded-lg bg-slate-50 p-4 text-sm text-[var(--muted)]">لا يوجد إجراء سريع متاح لهذه الحالة. يمكنك فتح الطلب لمتابعة خطواته التفصيلية.</div>
             )}
           </div>
         </div>
@@ -1688,28 +1730,28 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6" onClick={event => event.stopPropagation()} dir="rtl">
               <div className="mb-5">
                 <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">طلب أُغلق تلقائياً</span>
-                <h3 className="mt-3 text-xl font-black text-dark">إحياء الطلب وإرسال عرض عودة</h3>
-                <p className="mt-1 text-sm text-muted">{formatRequestNumber(revivalTarget.request_number)} · {revivalTarget.client_name || 'العميل'}</p>
+                <h3 className="mt-3 text-xl font-black text-[var(--dark)]">إحياء الطلب وإرسال عرض عودة</h3>
+                <p className="mt-1 text-sm text-[var(--muted)]">{formatRequestNumber(revivalTarget.request_number)} · {revivalTarget.client_name || 'العميل'}</p>
               </div>
 
-              <div className="grid gap-3 rounded-xl border border-border bg-cream/35 p-4 sm:grid-cols-2">
-                <label className="block text-sm font-bold text-dark">نسبة الخصم
-                  <div className="relative mt-2"><input type="number" min="0" max="99" value={revivalDiscountPct} onChange={event => setRevivalDiscountPct(Number(event.target.value))} className="min-h-[44px] w-full rounded-lg border border-border bg-white px-3 pl-8 text-sm outline-none focus:border-green" /><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">%</span></div>
+              <div className="grid gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface-2)]/35 p-4 sm:grid-cols-2">
+                <label className="block text-sm font-bold text-[var(--dark)]">نسبة الخصم
+                  <div className="relative mt-2"><input type="number" min="0" max="99" value={revivalDiscountPct} onChange={event => setRevivalDiscountPct(Number(event.target.value))} className="min-h-[44px] w-full rounded-lg border border-[var(--hairline)] bg-white px-3 pl-8 text-sm outline-none focus:border-green" /><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[var(--muted)]">%</span></div>
                 </label>
-                <label className="block text-sm font-bold text-dark">صلاحية العرض
-                  <div className="relative mt-2"><input type="number" min="1" max="30" value={revivalValidDays} onChange={event => setRevivalValidDays(Number(event.target.value))} className="min-h-[44px] w-full rounded-lg border border-border bg-white px-3 pl-12 text-sm outline-none focus:border-green" /><span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">أيام</span></div>
+                <label className="block text-sm font-bold text-[var(--dark)]">صلاحية العرض
+                  <div className="relative mt-2"><input type="number" min="1" max="30" value={revivalValidDays} onChange={event => setRevivalValidDays(Number(event.target.value))} className="min-h-[44px] w-full rounded-lg border border-[var(--hairline)] bg-white px-3 pl-12 text-sm outline-none focus:border-green" /><span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted)]">أيام</span></div>
                 </label>
               </div>
 
               <div className="mt-3 flex items-center justify-between rounded-xl border border-green/20 bg-green/5 px-4 py-3 text-sm">
-                <span className="font-bold text-dark">السعر بعد العرض</span>
-                <span className="font-black text-green">{formatNumber(revivedPrice)} ر.س <span className="mr-1 text-xs font-normal text-muted line-through">{formatNumber(originalPrice)}</span></span>
+                <span className="font-bold text-[var(--dark)]">السعر بعد العرض</span>
+                <span className="font-black text-green">{formatNumber(revivedPrice)} ر.س <span className="mr-1 text-xs font-normal text-[var(--muted)] line-through">{formatNumber(originalPrice)}</span></span>
               </div>
 
-              <label className="mt-4 block text-sm font-bold text-dark">رسالة للعميل
-                <textarea value={revivalMessage} onChange={event => setRevivalMessage(event.target.value)} maxLength={600} className="mt-2 min-h-[120px] w-full resize-y rounded-xl border border-border px-3 py-2 text-sm font-normal leading-6 outline-none focus:border-green" placeholder="اكتب رسالة عرض العودة..." />
+              <label className="mt-4 block text-sm font-bold text-[var(--dark)]">رسالة للعميل
+                <textarea value={revivalMessage} onChange={event => setRevivalMessage(event.target.value)} maxLength={600} className="mt-2 min-h-[120px] w-full resize-y rounded-xl border border-[var(--hairline)] px-3 py-2 text-sm font-normal leading-6 outline-none focus:border-green" placeholder="اكتب رسالة عرض العودة..." />
               </label>
-              <p className="mt-2 text-xs leading-5 text-muted">سيصل العميل بريد يتضمن السعر الجديد ورابط استكمال الطلب. بعد الإرسال يصبح الطلب بانتظار موافقة العميل.</p>
+              <p className="mt-2 text-xs leading-5 text-[var(--muted)]">سيصل العميل بريد يتضمن السعر الجديد ورابط استكمال الطلب. بعد الإرسال يصبح الطلب بانتظار موافقة العميل.</p>
 
               <div className="mt-5 flex gap-3">
                 <Button variant="outline" onClick={() => setRevivalTarget(null)} disabled={sendingRevival} className="flex-1">إلغاء</Button>
@@ -1726,19 +1768,19 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={event => event.stopPropagation()}>
             <div className="mb-4">
               <h3 className="text-lg font-black text-red-700">ملاحظة الإدارة</h3>
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 text-sm text-[var(--muted)]">
                 {formatRequestNumber(quickNoteTarget.request_number)} · تظهر للعميل باللون الأحمر في بطاقة الطلب.
               </p>
             </div>
             <textarea
               value={quickNote}
               onChange={event => setQuickNote(event.target.value)}
-              className="min-h-[130px] w-full resize-y rounded-xl border border-red-200 bg-red-50/40 px-3 py-2 text-sm text-dark outline-none focus:border-red-400"
+              className="min-h-[130px] w-full resize-y rounded-xl border border-red-200 bg-red-50/40 px-3 py-2 text-sm text-[var(--dark)] outline-none focus:border-red-400"
               placeholder="اكتب الملاحظة التي تريد أن يراها العميل..."
               maxLength={1000}
               autoFocus
             />
-            <div className="mt-1 text-left text-xs text-muted">{quickNote.length}/1000</div>
+            <div className="mt-1 text-left text-xs text-[var(--muted)]">{quickNote.length}/1000</div>
             <div className="mt-4 flex gap-3">
               <Button
                 variant="outline"
@@ -1770,11 +1812,11 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
               <p className="text-sm text-gray-600">
                 الطلب: <strong>{formatRequestNumber(reminderTarget.request_number)}</strong>
               </p>
-              <p className="text-xs text-muted mt-1">
+              <p className="text-xs text-[var(--muted)] mt-1">
                 {reminderTarget.client_name || '—'} · {reminderTarget.client_email}
               </p>
               {(reminderTarget.final_total ?? reminderTarget.admin_quoted_price) && (
-                <p className="text-xs text-muted mt-1">
+                <p className="text-xs text-[var(--muted)] mt-1">
                   السعر الحالي: <strong className="text-gold">{formatNumber(reminderTarget.final_total ?? reminderTarget.admin_quoted_price ?? 0)} ر.س</strong>
                 </p>
               )}
@@ -1783,7 +1825,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             {reminderTarget.status === 'quoted' ? (
               <>
                 <label className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all mb-3 ${
-                  singleApplyDiscount ? 'bg-orange-50 border-orange-400' : 'bg-white border-border hover:border-orange-300'
+                  singleApplyDiscount ? 'bg-orange-50 border-orange-400' : 'bg-white border-[var(--hairline)] hover:border-orange-300'
                 }`}>
                   <input
                     type="checkbox"
@@ -1792,8 +1834,8 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                     className="mt-1 w-5 h-5 accent-orange-500 cursor-pointer"
                   />
                   <div className="flex-1">
-                    <div className="font-bold text-dark text-sm">🎯 تقديم خصم خاص للعميل</div>
-                    <div className="text-xs text-muted mt-0.5">
+                    <div className="font-bold text-[var(--dark)] text-sm">🎯 تقديم خصم خاص للعميل</div>
+                    <div className="text-xs text-[var(--muted)] mt-0.5">
                       يُحدَّث سعر العرض في الطلب ويصل العميل بريد بالسعر الجديد
                     </div>
                   </div>
@@ -1838,7 +1880,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                 )}
               </>
             ) : (
-              <p className="text-xs text-muted text-center bg-blue-50 border border-blue-200 rounded-xl py-2 px-3 mb-4">
+              <p className="text-xs text-[var(--muted)] text-center bg-blue-50 border border-blue-200 rounded-xl py-2 px-3 mb-4">
                 💡 خيار الخصم متاح فقط للطلبات بحالة «بانتظار موافقة العميل»
               </p>
             )}
@@ -1881,7 +1923,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             </div>
 
             <label className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all mb-3 ${
-              bulkApplyDiscount ? 'bg-orange-50 border-orange-400' : 'bg-white border-border hover:border-orange-300'
+              bulkApplyDiscount ? 'bg-orange-50 border-orange-400' : 'bg-white border-[var(--hairline)] hover:border-orange-300'
             }`}>
               <input
                 type="checkbox"
@@ -1890,8 +1932,8 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
                 className="mt-1 w-5 h-5 accent-orange-500 cursor-pointer"
               />
               <div className="flex-1">
-                <div className="font-bold text-dark text-sm">🎯 تطبيق خصم وتحديث الأسعار</div>
-                <div className="text-xs text-muted mt-0.5">
+                <div className="font-bold text-[var(--dark)] text-sm">🎯 تطبيق خصم وتحديث الأسعار</div>
+                <div className="text-xs text-[var(--muted)] mt-0.5">
                   يُحدَّث سعر كل عرض ويُرسَل البريد بالسعر الجديد
                 </div>
               </div>
@@ -1943,13 +1985,13 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl" onClick={event => event.stopPropagation()} dir="rtl">
             <div className="text-center">
               <div className="text-5xl text-gold">★★★★★</div>
-              <h3 className="mt-3 text-xl font-black text-dark">إرسال طلبات التقييم</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">سيُرسل رابط تقييم إلى <strong className="text-dark">{requestSummaries.filter(request => request.status === 'completed' && request.client_email && !reviewsByRequest[request.id]?.rating).length}</strong> عميل من الطلبات المكتملة.</p>
+              <h3 className="mt-3 text-xl font-black text-[var(--dark)]">إرسال طلبات التقييم</h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">سيُرسل رابط تقييم إلى <strong className="text-[var(--dark)]">{requestSummaries.filter(request => request.status === 'completed' && request.client_email && !reviewsByRequest[request.id]?.rating).length}</strong> عميل من الطلبات المكتملة.</p>
             </div>
-            <div className="mt-4 rounded-lg border border-gold/20 bg-gold/5 px-3 py-2 text-xs leading-5 text-dark">لن تُرسل الدعوة للعملاء الذين قيّموا طلباتهم مسبقاً. والرابط صالح لمدة 30 يوماً ولا يتطلب تسجيل دخول.</div>
+            <div className="mt-4 rounded-lg border border-gold/20 bg-gold/5 px-3 py-2 text-xs leading-5 text-[var(--dark)]">لن تُرسل الدعوة للعملاء الذين قيّموا طلباتهم مسبقاً. والرابط صالح لمدة 30 يوماً ولا يتطلب تسجيل دخول.</div>
             <div className="mt-5 flex gap-3">
               <Button variant="outline" onClick={() => setShowBulkReviewConfirm(false)} disabled={sendingBulkReviewInvitations} className="flex-1">إلغاء</Button>
-              <Button onClick={handleBulkReviewInvitations} loading={sendingBulkReviewInvitations} className="flex-1 bg-gold text-dark hover:bg-gold/90">إرسال التقييمات</Button>
+              <Button onClick={handleBulkReviewInvitations} loading={sendingBulkReviewInvitations} className="flex-1 bg-gold text-[var(--dark)] hover:bg-gold/90">إرسال التقييمات</Button>
             </div>
           </div>
         </div>
@@ -2014,38 +2056,38 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             <div className="space-y-3">
               {/* وضع الطلب */}
               <div>
-                <label className="block text-sm font-medium text-dark mb-1">نوع التسجيل *</label>
+                <label className="block text-sm font-medium text-[var(--dark)] mb-1">نوع التسجيل *</label>
                 <div className="grid grid-cols-1 gap-2">
                   <button
                     type="button"
                     onClick={() => setExtMode('completed')}
-                    className={`text-right rounded-xl border-2 p-3 transition-all ${extMode === 'completed' ? 'border-green bg-green/5 ring-2 ring-green/30' : 'border-border bg-white hover:border-green/40'}`}
+                    className={`text-right rounded-xl border-2 p-3 transition-all ${extMode === 'completed' ? 'border-green bg-green/5 ring-2 ring-green/30' : 'border-[var(--hairline)] bg-white hover:border-green/40'}`}
                   >
-                    <div className="font-bold text-sm text-dark">✅ مكتمل (نُشر ودُفع مسبقاً)</div>
-                    <div className="text-xs text-muted">تسجيل للإحصاءات فقط — يُحفظ كطلب مكتمل.</div>
+                    <div className="font-bold text-sm text-[var(--dark)]">✅ مكتمل (نُشر ودُفع مسبقاً)</div>
+                    <div className="text-xs text-[var(--muted)]">تسجيل للإحصاءات فقط — يُحفظ كطلب مكتمل.</div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setExtMode('in_progress')}
-                    className={`text-right rounded-xl border-2 p-3 transition-all ${extMode === 'in_progress' ? 'border-green bg-green/5 ring-2 ring-green/30' : 'border-border bg-white hover:border-green/40'}`}
+                    className={`text-right rounded-xl border-2 p-3 transition-all ${extMode === 'in_progress' ? 'border-green bg-green/5 ring-2 ring-green/30' : 'border-[var(--hairline)] bg-white hover:border-green/40'}`}
                   >
-                    <div className="font-bold text-sm text-dark">⚡ قيد التنفيذ (سأجهّز المحتوى)</div>
-                    <div className="text-xs text-muted">أدخل تفاصيل الخبر، ويُفتح الطلب لتصميمه عبر استوديو الذكاء الاصطناعي، ثم غيّر الحالة لمكتمل لاحقاً.</div>
+                    <div className="font-bold text-sm text-[var(--dark)]">⚡ قيد التنفيذ (سأجهّز المحتوى)</div>
+                    <div className="text-xs text-[var(--muted)]">أدخل تفاصيل الخبر، ويُفتح الطلب لتصميمه عبر استوديو الذكاء الاصطناعي، ثم غيّر الحالة لمكتمل لاحقاً.</div>
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark mb-1">اسم العميل *</label>
+                <label className="block text-sm font-medium text-[var(--dark)] mb-1">اسم العميل *</label>
                 <Input value={extName} onChange={e => setExtName(e.target.value)} placeholder="اسم العميل" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark mb-1">الفئة (نوع الخبر) *</label>
+                <label className="block text-sm font-medium text-[var(--dark)] mb-1">الفئة (نوع الخبر) *</label>
                 <select
                   value={extCategory}
                   onChange={e => setExtCategory(e.target.value)}
-                  className="w-full px-4 py-2 rounded-xl border border-border bg-white text-sm min-h-[44px]"
+                  className="w-full px-4 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[44px]"
                 >
                   <option value="">— اختر الفئة —</option>
                   {CATEGORIES.map(c => (
@@ -2055,12 +2097,12 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark mb-1">المبلغ المدفوع (ر.س) *</label>
+                <label className="block text-sm font-medium text-[var(--dark)] mb-1">المبلغ المدفوع (ر.س) *</label>
                 <Input type="number" value={extAmount} onChange={e => setExtAmount(e.target.value)} placeholder="0" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-dark mb-1">
+                <label className="block text-sm font-medium text-[var(--dark)] mb-1">
                   عنوان الخبر {extMode === 'in_progress' ? '*' : '(اختياري)'}
                 </label>
                 <Input value={extTitle} onChange={e => setExtTitle(e.target.value)} placeholder="عنوان الخبر" />
@@ -2068,21 +2110,21 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
 
               {extMode === 'in_progress' && (
                 <div>
-                  <label className="block text-sm font-medium text-dark mb-1">تفاصيل/نص الخبر *</label>
+                  <label className="block text-sm font-medium text-[var(--dark)] mb-1">تفاصيل/نص الخبر *</label>
                   <textarea
                     value={extContent}
                     onChange={e => setExtContent(e.target.value)}
                     placeholder="اكتب تفاصيل الخبر التي سيُصاغ منها المحتوى والتصاميم عبر الاستوديو..."
-                    className="w-full px-4 py-2 rounded-xl border border-border bg-white text-sm min-h-[120px] resize-y"
+                    className="w-full px-4 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[120px] resize-y"
                   />
-                  <p className="text-xs text-muted mt-1">يمكنك لاحقاً رفع صورة المصدر من داخل الاستوديو.</p>
+                  <p className="text-xs text-[var(--muted)] mt-1">يمكنك لاحقاً رفع صورة المصدر من داخل الاستوديو.</p>
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-medium text-dark mb-1">تاريخ النشر/الدفع (اختياري)</label>
+                <label className="block text-sm font-medium text-[var(--dark)] mb-1">تاريخ النشر/الدفع (اختياري)</label>
                 <Input type="date" value={extDate} onChange={e => setExtDate(e.target.value)} />
-                <p className="text-xs text-muted mt-1">يُترك فارغاً = تاريخ اليوم</p>
+                <p className="text-xs text-[var(--muted)] mt-1">يُترك فارغاً = تاريخ اليوم</p>
               </div>
             </div>
 

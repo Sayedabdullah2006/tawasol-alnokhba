@@ -4,6 +4,7 @@ import { useState, useEffect, use } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import PartnerOrderPanel from '@/components/admin/PartnerOrderPanel'
 import { CATEGORIES, EXTRAS, PACKAGES, REQUEST_STATUSES } from '@/lib/constants'
 import { formatNumber, formatDate, generateRequestNumber } from '@/lib/utils'
 import { useToast } from '@/components/ui/Toast'
@@ -24,6 +25,7 @@ import SupportingDocumentsList from '@/components/request/SupportingDocumentsLis
 import { getReviewItems, getPostReviews } from '@/lib/review-items'
 import { getAdminActions, waitingForClient, isFinalStatus, messageColors } from '@/lib/admin-actions'
 import { parseStoreRequestMeta } from '@/lib/inventor-store-studios'
+import { PageHeader } from '@/components/admin/ui'
 
 // ── مساعدات عرض البيانات ───────────────────────────────────────────
 
@@ -124,6 +126,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
   const [aiPostIndex, setAiPostIndex] = useState<number | null>(null)
   const [respondingToNegotiation, setRespondingToNegotiation] = useState(false)
   const [discountPercentage, setDiscountPercentage] = useState('')
+  const [negotiatedPrice, setNegotiatedPrice] = useState('')
   const [negotiationNotes, setNegotiationNotes] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false)
@@ -306,6 +309,34 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
     setSaving(false)
   }
 
+  const handleSetNegotiatedPrice = async () => {
+    if (!request) return
+    const price = Number(negotiatedPrice)
+    if (!negotiatedPrice.trim() || !Number.isFinite(price) || price < 0 || price > 1000000) {
+      showToast('يرجى إدخال سعر صالح بين 0 و1,000,000 ريال', 'error')
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await fetch('/api/send-negotiated-quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: request.id, newPrice: price, customPrice: true, adminNotes: negotiationNotes.trim() || null }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        showToast(data.error ?? 'فشل إرسال السعر المحدد', 'error')
+        return
+      }
+      showToast('تم إرسال العرض بالسعر المحدد للعميل')
+      router.push('/admin/requests')
+    } catch {
+      showToast('خطأ في الاتصال بالخادم', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleDeleteRequest = async () => {
     if (!request) return
     setDeleting(true)
@@ -417,31 +448,27 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
   }
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-[var(--surface-2)]">
       <div className="max-w-5xl mx-auto p-4 md:p-6">
 
         {/* ── Header ───────────────────────────────────────────────── */}
-        <div className="mb-5">
-          <Link href={storeRequestMeta ? '/admin/inventor-store-requests' : '/admin/requests'} className="inline-flex items-center gap-2 text-green hover:underline mb-4">
-            ← العودة للطلبات
-          </Link>
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <h1 className="text-2xl font-black text-dark">
-                طلب {generateRequestNumber(request.request_number)}
-              </h1>
-              <p className="text-muted text-sm">{formatDate(request.created_at)}</p>
-            </div>
-            <StatusBadge status={request.status} userRole="admin" showDescription />
-          </div>
-        </div>
+        <PageHeader
+          breadcrumb={[
+            { label: storeRequestMeta ? 'طلبات مسار المخترع' : 'الطلبات', href: storeRequestMeta ? '/admin/inventor-store-requests' : '/admin/requests' },
+            { label: `طلب ${generateRequestNumber(request.request_number)}` },
+          ]}
+          title={`طلب ${generateRequestNumber(request.request_number)}`}
+          description={formatDate(request.created_at)}
+          actions={<StatusBadge status={request.status} userRole="admin" showDescription />}
+          className="mb-5"
+        />
 
         {/* ── Tabs ─────────────────────────────────────────────────── */}
         {storeRequestMeta && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gold/45 bg-gold/10 p-4">
             <div>
-              <strong className="block text-dark">هذا طلب من متجر مسار المخترع</strong>
-              <span className="text-sm text-muted">تنفيذ المخرجات وإصداراتها يتم داخل استديو الخدمة المخصص.</span>
+              <strong className="block text-[var(--dark)]">هذا طلب من متجر مسار المخترع</strong>
+              <span className="text-sm text-[var(--muted)]">تنفيذ المخرجات وإصداراتها يتم داخل استديو الخدمة المخصص.</span>
             </div>
             <Link href={`/admin/inventor-store-requests/${request.id}`} className="rounded-lg bg-dark px-4 py-2.5 text-sm font-bold text-white">
               فتح استديو الخدمة
@@ -449,14 +476,14 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
           </div>
         )}
 
-        <div className="mb-5 flex gap-1 border-b border-border overflow-x-auto">
+        <div className="mb-5 flex gap-1 border-b border-[var(--hairline)] overflow-x-auto">
           {TABS.map(t => (
             <button
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
               className={`whitespace-nowrap px-4 py-2.5 text-sm font-bold border-b-2 -mb-px transition-colors ${
-                activeTab === t.key ? 'border-green text-green' : 'border-transparent text-muted hover:text-dark'
+                activeTab === t.key ? 'border-[var(--green)] text-[var(--green)]' : 'border-transparent text-[var(--muted)] hover:text-[var(--dark)]'
               }`}
             >
               {t.label}
@@ -474,7 +501,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
           {request.status === 'in_progress' || request.status === 'completed' || request.status === 'changes_requested' ||
            (request.status === 'content_review' && request.request_type === 'campaign') ? (
            <>
-              <div className="sticky top-0 z-10 -mx-1 border-b border-border bg-cream/95 px-1 pb-3 pt-1 backdrop-blur">
+              <div className="sticky top-0 z-10 -mx-1 border-b border-[var(--hairline)] bg-[var(--surface-2)]/95 px-1 pb-3 pt-1 backdrop-blur">
                 <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="مساحة عمل المحتوى">
                   {([
                     ['studio', '✦ الاستديو الداخلي'],
@@ -482,7 +509,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                     ['history', '◷ سجل الجولات'],
                   ] as Array<[ContentView, string]>).map(([key, label]) => (
                     <button key={key} type="button" onClick={() => setContentView(key)}
-                      className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-bold transition ${contentView === key ? 'border-green bg-green text-white' : 'border-border bg-white text-muted hover:text-dark'}`}>
+                      className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-bold transition ${contentView === key ? 'border-green bg-green text-white' : 'border-[var(--hairline)] bg-white text-[var(--muted)] hover:text-[var(--dark)]'}`}>
                       {label}
                     </button>
                   ))}
@@ -490,7 +517,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
               </div>
               <div className={contentView === 'studio' ? 'space-y-5' : 'hidden'}>
               {/* استوديو الذكاء الاصطناعي — متاح في التنفيذ وبعد الاكتمال (لاختيار تصميم المجلة) */}
-              <div className="bg-card rounded-2xl border border-border p-5 space-y-3">
+              <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3">
                   <Button variant="outline" onClick={() => setShowAIStudio(v => !v)} className="w-full">
                     🤖 {showAIStudio ? 'إخفاء استوديو الذكاء الاصطناعي' : 'استوديو الذكاء الاصطناعي'}
                   </Button>
@@ -499,18 +526,18 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                     if (request.request_type === 'campaign' && campaignPosts.length > 0) {
                       return (
                         <div className="space-y-5">
-                          <p className="text-xs text-muted bg-cream rounded-lg p-2">
+                          <p className="text-xs text-[var(--muted)] bg-[var(--surface-2)] rounded-lg p-2">
                             🚀 هذه حملة من {campaignPosts.length} منشورات — لكل خبر استوديو مستقل خاص به.
                           </p>
                           <CampaignAutoGenerator request={request} onFinished={() => window.location.reload()} />
                           {campaignPosts.map((post: Record<string, unknown>, idx: number) => (
-                            <details key={idx} className="group rounded-2xl border border-border/70 bg-cream/30">
-                              <summary className="cursor-pointer list-none p-3 flex items-center gap-2 text-sm font-bold text-dark">
+                            <details key={idx} className="group rounded-2xl border border-[var(--hairline)]/70 bg-[var(--surface-2)]/30">
+                              <summary className="cursor-pointer list-none p-3 flex items-center gap-2 text-sm font-bold text-[var(--dark)]">
                                 <span className="w-6 h-6 rounded-full bg-green/10 text-green flex items-center justify-center text-xs">{idx + 1}</span>
                                 <span className="min-w-0 flex-1 truncate">{(post.title as string) || `منشور ${idx + 1}`}</span>
-                                <span className="text-muted transition-transform group-open:rotate-180">⌄</span>
+                                <span className="text-[var(--muted)] transition-transform group-open:rotate-180">⌄</span>
                               </summary>
-                              <div className="border-t border-border/70 p-3">
+                              <div className="border-t border-[var(--hairline)]/70 p-3">
                               <AIStudioPanel
                                 request={request}
                                 postIndex={idx}
@@ -530,7 +557,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
               </div>
 
               {/* رفع صورة وتعديلها مباشرة + جدولة نشر بلا المرور بخط تحليل الخبر الكامل */}
-              <div className="bg-card rounded-2xl border border-border p-5 space-y-3">
+              <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3">
                 <Button variant="outline" onClick={() => setShowImageUpload(v => !v)} className="w-full">
                   ✂️ {showImageUpload ? 'إخفاء رفع وتعديل صورة' : 'رفع صورة وتعديلها + جدولة مباشرة'}
                 </Button>
@@ -539,16 +566,16 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
 
               {/* طلب صورة/معلومات من العميل */}
               {!sendingContent && (
-                <div className="bg-card rounded-2xl border border-border p-5 space-y-3">
-                  <h4 className="font-bold text-dark">📩 طلب صورة/معلومات من العميل</h4>
-                  <p className="text-xs text-muted">
+                <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3">
+                  <h4 className="font-bold text-[var(--dark)]">📩 طلب صورة/معلومات من العميل</h4>
+                  <p className="text-xs text-[var(--muted)]">
                     إن كانت الصورة المرفقة غير مناسبة أو تحتاج تفاصيل أكثر عن الخبر، اكتب ما تريده — سيتمكّن العميل من تعديل طلبه (الصور/المحتوى) وإعادة إرساله.
                   </p>
                   <textarea
                     value={infoMessage}
                     onChange={e => setInfoMessage(e.target.value)}
                     placeholder="مثلاً: الصورة غير واضحة، يرجى إرفاق صورة أعلى دقة، أو إضافة تفاصيل عن مكان وتاريخ الإنجاز..."
-                    className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[80px] resize-y"
+                    className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[80px] resize-y"
                   />
                   <Button
                     onClick={handleRequestMoreInfo}
@@ -632,11 +659,24 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
 
               {/* محرّر إرسال/تعديل المحتوى */}
               {sendingContent && (
-                <div id="content-sender-anchor" className="bg-card rounded-2xl border border-border p-5 scroll-mt-20">
+                <div id="content-sender-anchor" className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 scroll-mt-20">
                   <ContentSender
                     key={senderNonce}
                     request={request}
-                    onSent={() => { setSendingContent(false); setAiContent(null); setAiImages(null); setAiPostIndex(null); window.location.reload() }}
+                    onSent={async () => {
+                      setSendingContent(false)
+                      setAiContent(null)
+                      setAiImages(null)
+                      setAiPostIndex(null)
+                      const { data } = await supabase.from('publish_requests')
+                        .select('*, influencer:influencers(name_ar, name_en)').eq('id', request.id).single()
+                      if (!data) {
+                        window.location.reload()
+                        return
+                      }
+                      setRequest(data)
+                      setNewStatus(data.status)
+                    }}
                     onCancel={() => { setSendingContent(false); setAiContent(null); setAiImages(null); setAiPostIndex(null) }}
                     initialContent={aiContent ?? (request.user_feedback ? (request.proposed_content ?? '') : undefined)}
                     initialImages={aiImages ?? (request.user_feedback ? (request.proposed_images ?? []) : undefined)}
@@ -659,12 +699,12 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
               {request.admin_info_request && (
                 <div className="bg-white rounded-lg p-3 border border-orange-200">
                   <p className="text-xs font-bold text-orange-700 mb-1">رسالتك المُرسلة:</p>
-                  <p className="text-sm text-dark whitespace-pre-line">{request.admin_info_request}</p>
+                  <p className="text-sm text-[var(--dark)] whitespace-pre-line">{request.admin_info_request}</p>
                 </div>
               )}
             </div>
           ) : (
-            <div className="bg-card rounded-2xl border border-border p-5 text-sm text-muted">
+            <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 text-sm text-[var(--muted)]">
               أدوات المحتوى (الاستوديو والإرسال) متاحة عندما يكون الطلب في مرحلة «قيد التنفيذ».
             </div>
           )}
@@ -694,8 +734,8 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
 
           {/* إيصال الدفع */}
           {request.receipt_url && (
-            <div className="bg-card rounded-2xl border border-border p-5">
-              <h3 className="font-bold text-dark mb-3">إيصال الدفع</h3>
+            <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+              <h3 className="font-bold text-[var(--dark)] mb-3">إيصال الدفع</h3>
               <Button
                 variant="outline"
                 onClick={async () => {
@@ -710,8 +750,8 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
           )}
 
           {/* إجراءات الطلب */}
-          <div className="bg-card rounded-2xl border border-border p-5">
-            <h3 className="font-bold text-dark mb-4">إجراءات الطلب</h3>
+          <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+            <h3 className="font-bold text-[var(--dark)] mb-4">إجراءات الطلب</h3>
 
             <div className={`rounded-xl p-4 mb-4 border ${messageColors[isPendingMembership ? 'warning' : adminActions.message.type]}`}>
               <div className="flex items-center gap-2">
@@ -728,13 +768,13 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
               isPendingMembership ? (
                 rejecting ? (
                   <div className="space-y-3">
-                    <h4 className="font-bold text-dark">رفض طلب العضوية</h4>
-                    <p className="text-xs leading-5 text-muted">اشرح سبب الرفض للعميل. عند التأكيد سيُعاد رصيد المنشور وجميع المزايا المحجوزة تلقائياً.</p>
+                    <h4 className="font-bold text-[var(--dark)]">رفض طلب العضوية</h4>
+                    <p className="text-xs leading-5 text-[var(--muted)]">اشرح سبب الرفض للعميل. عند التأكيد سيُعاد رصيد المنشور وجميع المزايا المحجوزة تلقائياً.</p>
                     <textarea
                       value={rejectReason}
                       onChange={e => setRejectReason(e.target.value)}
                       autoFocus
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-white text-sm min-h-[120px] resize-y"
+                      className="w-full px-4 py-3 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[120px] resize-y"
                       placeholder="اكتب سبب عدم مناسبة الطلب للتنفيذ..."
                     />
                     <div className="flex gap-2">
@@ -744,7 +784,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="rounded-xl border border-gold/30 bg-gold/10 p-3 text-xs leading-5 text-dark">
+                    <div className="rounded-xl border border-gold/30 bg-gold/10 p-3 text-xs leading-5 text-[var(--dark)]">
                       راجع ملاءمة الخبر وصحة البيانات والصور. عند القبول يبدأ التنفيذ ويُستهلك الرصيد المحجوز نهائياً.
                     </div>
                     <Button
@@ -771,13 +811,13 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                 />
               ) : rejecting ? (
                 <div className="space-y-3">
-                  <h4 className="font-bold text-dark">رفض الطلب</h4>
-                  <p className="text-xs text-muted">اشرح للعميل سبب الرفض — سيظهر في صفحة طلبه.</p>
+                  <h4 className="font-bold text-[var(--dark)]">رفض الطلب</h4>
+                  <p className="text-xs text-[var(--muted)]">اشرح للعميل سبب الرفض — سيظهر في صفحة طلبه.</p>
                   <textarea
                     value={rejectReason}
                     onChange={e => setRejectReason(e.target.value)}
                     autoFocus
-                    className="w-full px-4 py-3 rounded-xl border border-border bg-white text-sm min-h-[120px] resize-y"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[120px] resize-y"
                     placeholder="مثلاً: المحتوى لا يلتزم بسياسة المنصة..."
                   />
                   <div className="flex gap-2">
@@ -795,12 +835,12 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                       </p>
                     )}
                   </div>
-                  <p className="text-xs text-muted">يمكنك تعديل السعر وإرسال عرض جديد — سيعود الطلب لحالة «بانتظار موافقة العميل» بمهلة جديدة.</p>
+                  <p className="text-xs text-[var(--muted)]">يمكنك تعديل السعر وإرسال عرض جديد — سيعود الطلب لحالة «بانتظار موافقة العميل» بمهلة جديدة.</p>
                   <Button onClick={() => setComposingQuote(true)} className="w-full">📤 إرسال عرض جديد للعميل</Button>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-xs text-muted">راجع المحتوى ثم أرسل العرض للعميل، أو ارفض الطلب.</p>
+                  <p className="text-xs text-[var(--muted)]">راجع المحتوى ثم أرسل العرض للعميل، أو ارفض الطلب.</p>
                   <Button onClick={() => setComposingQuote(true)} className="w-full">📤 إرسال العرض للعميل</Button>
                   <Button variant="outline" onClick={() => setRejecting(true)} className="w-full">رفض الطلب</Button>
                 </div>
@@ -830,7 +870,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                   <textarea
                     value={adminNotes}
                     onChange={e => setAdminNotes(e.target.value)}
-                    className="min-h-[88px] w-full resize-y rounded-lg border border-red-200 bg-white px-3 py-2 text-sm text-dark"
+                    className="min-h-[88px] w-full resize-y rounded-lg border border-red-200 bg-white px-3 py-2 text-sm text-[var(--dark)]"
                     placeholder="اكتب الملاحظة التي تريد أن يراها العميل..."
                   />
                   <Button
@@ -868,7 +908,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                   <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 space-y-4">
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold text-orange-700">🤝 الرد على طلب التفاوض</h4>
-                      <Button variant="ghost" size="sm" onClick={() => { setRespondingToNegotiation(false); setDiscountPercentage(''); setNegotiationNotes('') }} className="text-orange-600 hover:bg-orange-100">إلغاء</Button>
+                      <Button variant="ghost" size="sm" onClick={() => { setRespondingToNegotiation(false); setDiscountPercentage(''); setNegotiatedPrice(''); setNegotiationNotes('') }} className="text-orange-600 hover:bg-orange-100">إلغاء</Button>
                     </div>
                     <div className="bg-white rounded-lg p-3 space-y-1 text-sm">
                       <div><span className="font-medium text-orange-700">رسالة العميل: </span><span className="text-orange-600">{request.negotiation_reason}</span></div>
@@ -904,6 +944,23 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                           <Button onClick={handleApplyDiscount} loading={saving} disabled={!discountPercentage.trim()} className="w-full bg-blue-600 hover:bg-blue-700">تطبيق الخصم وإرسال العرض</Button>
                         </div>
                       </div>
+                      <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                        <h5 className="font-bold text-purple-700 mb-2">تحديد سعر جديد</h5>
+                        <p className="text-sm text-purple-600 mb-3">أدخل السعر الذي تريد عرضه على العميل مباشرة.</p>
+                        <div className="space-y-3">
+                          <label htmlFor="negotiated-price" className="block text-sm font-medium text-purple-700">السعر المحدد (ر.س)</label>
+                          <input
+                            id="negotiated-price"
+                            type="number"
+                            value={negotiatedPrice}
+                            onChange={e => setNegotiatedPrice(e.target.value)}
+                            min="0" max="1000000" step="0.01"
+                            className="w-full px-3 py-2 border border-purple-300 rounded-lg text-sm"
+                            placeholder="مثلاً: 2500"
+                          />
+                          <Button onClick={handleSetNegotiatedPrice} loading={saving} disabled={!negotiatedPrice.trim()} className="w-full bg-purple-600 hover:bg-purple-700">إرسال العرض بالسعر المحدد</Button>
+                        </div>
+                      </div>
                       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
                         <h5 className="font-bold text-red-700 mb-2">❌ رفض التفاوض</h5>
                         <p className="text-sm text-red-600 mb-3">الإبقاء على <strong>{formatNumber(request.admin_quoted_price)} ر.س</strong> نهائياً</p>
@@ -925,11 +982,11 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                 {/* ضوابط الأدمن */}
                 {adminActions.showStatusUpdate && (
                   <div>
-                    <label className="text-sm font-medium text-dark block mb-2">تحديث الحالة</label>
+                    <label className="text-sm font-medium text-[var(--dark)] block mb-2">تحديث الحالة</label>
                     <select
                       value={newStatus}
                       onChange={e => setNewStatus(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-white text-sm mb-3"
+                      className="w-full px-4 py-3 rounded-xl border border-[var(--hairline)] bg-white text-sm mb-3"
                     >
                       {Object.entries(REQUEST_STATUSES).filter(([k]) => k !== 'suspended').map(([k, v]) => (
                         <option key={k} value={k}>{v.label}</option>
@@ -960,7 +1017,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                 )}
                 {waitingForClient(request.status as any) && !adminActions.showStatusUpdate && !canConfirmPayment && (
                   <div className="text-center py-6">
-                    <div className="inline-flex items-center gap-2 text-muted">
+                    <div className="inline-flex items-center gap-2 text-[var(--muted)]">
                       <span className="text-lg">⏳</span>
                       <span className="text-sm">لا توجد إجراءات مطلوبة حالياً</span>
                     </div>
@@ -968,13 +1025,13 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                 )}
                 {isFinalStatus(request.status as any) && (
                   <div className="text-center py-6">
-                    <div className="inline-flex items-center gap-2 text-muted">
+                    <div className="inline-flex items-center gap-2 text-[var(--muted)]">
                       <span className="text-lg">{request.status === 'completed' ? '🎉' : '📋'}</span>
                       <span className="text-sm">طلب منتهي</span>
                     </div>
                   </div>
                 )}
-                <div className="border-t border-border pt-4 mt-4 space-y-3">
+                <div className="border-t border-[var(--hairline)] pt-4 mt-4 space-y-3">
                   <Button
                     variant="outline"
                     onClick={handleSendReminder}
@@ -1010,8 +1067,8 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
           <div className="w-full max-w-md rounded-xl bg-white p-6">
             <div className="text-center">
               <div className="mb-3 text-5xl">💳</div>
-              <h3 className="mb-2 text-xl font-bold text-dark">تأكيد الدفع</h3>
-              <p className="text-sm text-muted">
+              <h3 className="mb-2 text-xl font-bold text-[var(--dark)]">تأكيد الدفع</h3>
+              <p className="text-sm text-[var(--muted)]">
                 سيُعتمد الدفع لهذا الطلب، ويُسجّل وقت التأكيد ويصل إشعار للعميل.
               </p>
             </div>
@@ -1068,9 +1125,10 @@ function DetailsTab({ request }: { request: any }) {
 
   return (
     <div className="space-y-5">
+      {request.package_snapshot && <PartnerOrderPanel id={request.id} />}
       {/* ① بيانات العميل */}
-      <div className="bg-card rounded-2xl border border-border p-5">
-        <h2 className="font-bold text-dark mb-4 flex items-center gap-2">👤 بيانات العميل</h2>
+      <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">👤 بيانات العميل</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <InfoRow label="الاسم">
             <ClientName name={request.client_name || ''} className="font-medium" />
@@ -1109,8 +1167,8 @@ function DetailsTab({ request }: { request: any }) {
       </div>
 
       {/* ② تفاصيل المنشور */}
-      <div className="bg-card rounded-2xl border border-border p-5">
-        <h2 className="font-bold text-dark mb-4 flex items-center gap-2">📋 تفاصيل المنشور</h2>
+      <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">📋 تفاصيل المنشور</h2>
         <div className="space-y-4 text-sm">
           {influencerName && (
             <InfoRow label="المؤثر"><span className="font-bold text-green">{influencerName}</span></InfoRow>
@@ -1120,14 +1178,14 @@ function DetailsTab({ request }: { request: any }) {
           </InfoRow>
 
           {request.auto_quote_tier && (() => {
-            const pkg = PACKAGES.find(p => p.id === request.auto_quote_tier)
+            const pkg = request.package_snapshot?.package ?? PACKAGES.find(p => p.id === request.auto_quote_tier)
             if (!pkg) return null
             return (
               <InfoRow label="الباقة">
                 <div className="flex flex-col gap-1.5">
                   <span className="font-bold text-green">{pkg.name}</span>
                   <div className="flex flex-wrap gap-1.5">
-                    {pkg.features.map((f, i) => (
+                    {pkg.features.map((f: string, i: number) => (
                       <span key={i} className="px-2 py-0.5 rounded-lg bg-green/10 text-green text-[11px] font-medium">{f}</span>
                     ))}
                   </div>
@@ -1144,7 +1202,7 @@ function DetailsTab({ request }: { request: any }) {
 
           {Array.isArray(request.channels) && request.channels.length > 0 && (
             <div>
-              <span className="text-muted block mb-1.5">القنوات المختارة</span>
+              <span className="text-[var(--muted)] block mb-1.5">القنوات المختارة</span>
               <div className="flex flex-wrap gap-2">
                 {request.channels.map((c: string) => (
                   <span key={c} className="px-3 py-1 rounded-full bg-green/10 text-green text-xs font-semibold">
@@ -1157,7 +1215,7 @@ function DetailsTab({ request }: { request: any }) {
 
           {request.billing_source === 'membership' && (
             <InfoRow label="طلب العضوية">
-              <span className="rounded-lg border border-gold/30 bg-gold/10 px-3 py-2 text-sm font-bold text-dark">
+              <span className="rounded-lg border border-gold/30 bg-gold/10 px-3 py-2 text-sm font-bold text-[var(--dark)]">
                 {request.auto_quote_note || 'طلب مدفوع من رصيد العضوية'}
               </span>
             </InfoRow>
@@ -1192,7 +1250,7 @@ function DetailsTab({ request }: { request: any }) {
 
           {Array.isArray(request.content_images) && request.content_images.length > 0 && (
             <div>
-              <span className="text-muted block mb-2">الصور المرفقة ({request.content_images.length})</span>
+              <span className="text-[var(--muted)] block mb-2">الصور المرفقة ({request.content_images.length})</span>
               <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
                 {request.content_images.map((url: string, i: number) => (
                   <a
@@ -1200,7 +1258,7 @@ function DetailsTab({ request }: { request: any }) {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="aspect-square rounded-xl overflow-hidden border border-border hover:border-green/40 transition-colors block"
+                    className="aspect-square rounded-xl overflow-hidden border border-[var(--hairline)] hover:border-green/40 transition-colors block"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={url} alt={`صورة ${i + 1}`} className="w-full h-full object-cover" />
@@ -1215,8 +1273,8 @@ function DetailsTab({ request }: { request: any }) {
 
       {/* ② ب — منشورات الحملة */}
       {request.request_type === 'campaign' && Array.isArray(request.campaign_posts) && request.campaign_posts.length > 0 && (
-        <div className="bg-card rounded-2xl border border-border p-5">
-          <h2 className="font-bold text-dark mb-4 flex items-center gap-2">
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">
             🚀 منشورات الحملة
             <span className="text-xs bg-green/10 text-green-700 font-bold px-2 py-0.5 rounded-full mr-1">
               {request.campaign_posts.length} منشور
@@ -1231,10 +1289,10 @@ function DetailsTab({ request }: { request: any }) {
           {request.campaign_subtotal != null && (
             <div className="mb-4 bg-green/5 rounded-xl p-3 text-sm flex justify-between">
               <div>
-                <div className="text-muted line-through">{formatNumber(request.campaign_subtotal)} ر.س</div>
+                <div className="text-[var(--muted)] line-through">{formatNumber(request.campaign_subtotal)} ر.س</div>
                 <div className="font-black text-green text-lg">{formatNumber(request.base_price)} ر.س</div>
               </div>
-              <div className="text-left text-xs text-muted self-center">
+              <div className="text-left text-xs text-[var(--muted)] self-center">
                 <div>بعد خصم {request.campaign_discount_pct ?? 30}%</div>
                 <div className="text-green font-bold">وفّر {formatNumber(request.campaign_subtotal - (request.base_price ?? 0))} ر.س</div>
               </div>
@@ -1257,14 +1315,14 @@ function DetailsTab({ request }: { request: any }) {
                 subLabel = renderSubOptionLabel(post.category as string, post.sub_option as string)
               }
               return (
-                <div key={idx} className="rounded-xl border border-border bg-cream/50 overflow-hidden">
-                  <div className="flex items-center gap-3 px-4 py-3 bg-card border-b border-border/50">
+                <div key={idx} className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-2)]/50 overflow-hidden">
+                  <div className="flex items-center gap-3 px-4 py-3 bg-[var(--surface)] border-b border-[var(--hairline)]/50">
                     <div className="w-7 h-7 rounded-full bg-green/10 text-green text-sm font-black flex items-center justify-center flex-shrink-0">
                       {idx + 1}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold text-dark text-sm truncate">{post.title as string || '—'}</div>
-                      {pCat && <div className="text-xs text-muted">{pCat.icon} {pCat.nameAr}</div>}
+                      <div className="font-bold text-[var(--dark)] text-sm truncate">{post.title as string || '—'}</div>
+                      {pCat && <div className="text-xs text-[var(--muted)]">{pCat.icon} {pCat.nameAr}</div>}
                     </div>
                     {!!post.preferred_date && (
                       <div className="text-xs text-orange-600 flex-shrink-0">📅 {formatDate(post.preferred_date as string)}</div>
@@ -1292,7 +1350,7 @@ function DetailsTab({ request }: { request: any }) {
                     {Array.isArray(post.images) && (post.images as string[]).length > 0 && (
                       <div className="grid grid-cols-4 gap-1 mt-1">
                         {(post.images as string[]).map((url, i) => (
-                          <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="aspect-square rounded-lg overflow-hidden border border-border block">
+                          <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="aspect-square rounded-lg overflow-hidden border border-[var(--hairline)] block">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={url} alt={`صورة ${i + 1}`} className="w-full h-full object-cover" />
                           </a>
@@ -1309,8 +1367,8 @@ function DetailsTab({ request }: { request: any }) {
       )}
 
       {/* ③ الخدمات الإضافية */}
-      <div className="bg-card rounded-2xl border border-border p-5">
-        <h2 className="font-bold text-dark mb-4 flex items-center gap-2">✨ الخدمات الإضافية</h2>
+      <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">✨ الخدمات الإضافية</h2>
         {selectedExtras.length > 0 ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1318,7 +1376,7 @@ function DetailsTab({ request }: { request: any }) {
                 const extra = EXTRAS_MAP[eid]
                 return (
                   <div key={eid} className="flex items-center justify-between bg-green/5 rounded-xl px-4 py-3 border border-green/20">
-                    <span className="flex items-center gap-2 text-sm font-medium text-dark">
+                    <span className="flex items-center gap-2 text-sm font-medium text-[var(--dark)]">
                       <span>{extra?.icon ?? '•'}</span>
                       <span>{extra?.nameAr ?? eid}</span>
                     </span>
@@ -1327,27 +1385,27 @@ function DetailsTab({ request }: { request: any }) {
                 )
               })}
             </div>
-            <div className="mt-4 space-y-2 text-sm border-t border-border pt-3">
-              <div className="flex justify-between text-muted">
+            <div className="mt-4 space-y-2 text-sm border-t border-[var(--hairline)] pt-3">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>إجمالي الخدمات الإضافية ({selectedExtras.length})</span>
                 <span>+{formatNumber(request.extras_selected_total ?? 0)} ر.س</span>
               </div>
-              <div className="flex justify-between font-black text-dark text-base">
+              <div className="flex justify-between font-black text-[var(--dark)] text-base">
                 <span>الإجمالي النهائي</span>
                 <span className="text-gold">{formatNumber(request.final_total ?? request.admin_quoted_price ?? 0)} ر.س</span>
               </div>
             </div>
           </>
         ) : (
-          <p className="text-sm text-muted">لا توجد خدمات إضافية مختارة</p>
+          <p className="text-sm text-[var(--muted)]">لا توجد خدمات إضافية مختارة</p>
         )}
       </div>
 
       {/* ④ معلومات التسعير */}
       {request.admin_quoted_price != null && (
-        <div className="bg-card rounded-2xl border border-border p-5">
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-dark flex items-center gap-2">💰 معلومات التسعير</h2>
+            <h2 className="font-bold text-[var(--dark)] flex items-center gap-2">💰 معلومات التسعير</h2>
             {request.auto_quoted_at && (
               <span className="text-xs bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded-full">🤖 تسعير تلقائي</span>
             )}
@@ -1355,7 +1413,7 @@ function DetailsTab({ request }: { request: any }) {
           <div className="space-y-2 text-sm">
             {request.request_type === 'campaign' && request.campaign_subtotal != null ? (
               <>
-                <div className="flex justify-between text-muted">
+                <div className="flex justify-between text-[var(--muted)]">
                   <span>مجموع المنشورات ({request.campaign_post_count})</span>
                   <span>{formatNumber(request.campaign_subtotal)} ر.س</span>
                 </div>
@@ -1365,23 +1423,23 @@ function DetailsTab({ request }: { request: any }) {
                 </div>
               </>
             ) : request.base_price != null ? (
-              <div className="flex justify-between text-muted">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>السعر الأساسي</span>
                 <span>{formatNumber(request.base_price)} ر.س</span>
               </div>
             ) : null}
             {selectedExtras.length > 0 && request.extras_total != null && (
-              <div className="flex justify-between text-muted">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>الخدمات الإضافية ({selectedExtras.length})</span>
                 <span>+{formatNumber(request.extras_total)} ر.س</span>
               </div>
             )}
-            <div className="flex justify-between font-black text-dark text-lg border-t border-border pt-3 mt-1">
+            <div className="flex justify-between font-black text-[var(--dark)] text-lg border-t border-[var(--hairline)] pt-3 mt-1">
               <span>الإجمالي</span>
               <span className="text-gold">{formatNumber(request.final_total ?? request.admin_quoted_price)} ر.س</span>
             </div>
             {request.auto_quote_note && (
-              <p className="text-xs text-muted bg-cream rounded-lg p-2 mt-2">📝 {request.auto_quote_note}</p>
+              <p className="text-xs text-[var(--muted)] bg-[var(--surface-2)] rounded-lg p-2 mt-2">📝 {request.auto_quote_note}</p>
             )}
           </div>
         </div>
@@ -1389,29 +1447,29 @@ function DetailsTab({ request }: { request: any }) {
 
       {/* ⑤ سجل التفاوض */}
       {(request.negotiation_round > 0 || request.original_quoted_price) && (
-        <div className="bg-card rounded-2xl border border-border p-5">
-          <h2 className="font-bold text-dark mb-4 flex items-center gap-2">🤝 سجل التفاوض</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">🤝 سجل التفاوض</h2>
           <div className="space-y-3 text-sm">
             {request.original_quoted_price != null && (
-              <div className="flex justify-between text-muted">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>السعر الأصلي</span>
                 <span>{formatNumber(request.original_quoted_price)} ر.س</span>
               </div>
             )}
             {request.negotiation_round > 0 && (
               <div className="flex justify-between">
-                <span className="text-muted">الجولات المستخدمة</span>
+                <span className="text-[var(--muted)]">الجولات المستخدمة</span>
                 <span className="font-bold">{request.negotiation_round} / 3</span>
               </div>
             )}
             {request.negotiated_discount_percentage > 0 && (
               <div className="flex justify-between">
-                <span className="text-muted">الخصم المُمنَح</span>
+                <span className="text-[var(--muted)]">الخصم المُمنَح</span>
                 <span className="font-bold text-green">{request.negotiated_discount_percentage}%</span>
               </div>
             )}
             {request.admin_quoted_price != null && request.original_quoted_price != null && (
-              <div className="flex justify-between font-bold border-t border-border pt-2">
+              <div className="flex justify-between font-bold border-t border-[var(--hairline)] pt-2">
                 <span>السعر بعد التفاوض</span>
                 <span className="text-green">{formatNumber(request.admin_quoted_price)} ر.س</span>
               </div>
@@ -1433,7 +1491,7 @@ function DetailsTab({ request }: { request: any }) {
               </div>
             )}
             {request.negotiated_at && (
-              <p className="text-xs text-muted">آخر تحديث: {formatDate(request.negotiated_at)}</p>
+              <p className="text-xs text-[var(--muted)]">آخر تحديث: {formatDate(request.negotiated_at)}</p>
             )}
           </div>
         </div>
@@ -1441,8 +1499,8 @@ function DetailsTab({ request }: { request: any }) {
 
       {/* ⑥ بيانات الدفع */}
       {request.paid_at && (
-        <div className="bg-card rounded-2xl border border-border p-5">
-          <h2 className="font-bold text-dark mb-4 flex items-center gap-2">💳 بيانات الدفع</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">💳 بيانات الدفع</h2>
           <div className="space-y-2 text-sm">
             <InfoRow label="تاريخ الدفع"><span className="font-medium text-green">{formatDate(request.paid_at)}</span></InfoRow>
             {request.payment_method && (
@@ -1452,10 +1510,10 @@ function DetailsTab({ request }: { request: any }) {
               <InfoRow label="المبلغ المدفوع"><span className="font-bold text-green">{formatNumber(request.final_total)} ر.س</span></InfoRow>
             )}
             {request.moyasar_payment_id && (
-              <InfoRow label="معرّف Moyasar"><span dir="ltr" className="font-mono text-xs text-muted">{request.moyasar_payment_id}</span></InfoRow>
+              <InfoRow label="معرّف Moyasar"><span dir="ltr" className="font-mono text-xs text-[var(--muted)]">{request.moyasar_payment_id}</span></InfoRow>
             )}
             {request.tamara_order_id && (
-              <InfoRow label="معرّف Tamara"><span dir="ltr" className="font-mono text-xs text-muted">{request.tamara_order_id}</span></InfoRow>
+              <InfoRow label="معرّف Tamara"><span dir="ltr" className="font-mono text-xs text-[var(--muted)]">{request.tamara_order_id}</span></InfoRow>
             )}
           </div>
         </div>
@@ -1504,10 +1562,10 @@ function ActivityTab({ request }: { request: any }) {
   evs.sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime())
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-5" dir="rtl">
-      <h3 className="font-bold text-dark mb-4 flex items-center gap-2">🕓 سجل الإجراءات على الطلب</h3>
+    <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5" dir="rtl">
+      <h3 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">🕓 سجل الإجراءات على الطلب</h3>
       {evs.length === 0 ? (
-        <p className="text-sm text-muted">لا يوجد سجل بعد.</p>
+        <p className="text-sm text-[var(--muted)]">لا يوجد سجل بعد.</p>
       ) : (
         <ol className="space-y-0">
           {evs.map((e, i) => (
@@ -1517,8 +1575,8 @@ function ActivityTab({ request }: { request: any }) {
                 {i < evs.length - 1 && <span className="flex-1 w-px bg-border my-1" />}
               </div>
               <div className="pb-4 pt-1">
-                <p className="text-sm font-medium text-dark">{e.label}</p>
-                <p className="text-xs text-muted">{formatDate(e.t)}</p>
+                <p className="text-sm font-medium text-[var(--dark)]">{e.label}</p>
+                <p className="text-xs text-[var(--muted)]">{formatDate(e.t)}</p>
               </div>
             </li>
           ))}
@@ -1533,8 +1591,8 @@ function ActivityTab({ request }: { request: any }) {
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <span className="text-muted block mb-0.5">{label}</span>
-      <div className="font-medium text-dark">{children}</div>
+      <span className="text-[var(--muted)] block mb-0.5">{label}</span>
+      <div className="font-medium text-[var(--dark)]">{children}</div>
     </div>
   )
 }

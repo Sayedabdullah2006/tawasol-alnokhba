@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       .order('created_at', { ascending: false })
 
     if (status) query = query.eq('status', status)
+    if (url.searchParams.get('contentApproved') === '1') query = query.not('content_approved_at', 'is', null)
     if (scope === 'membership') query = query.eq('billing_source', 'membership')
     if (scope === 'direct' || scope === 'inventor-store') query = query.neq('billing_source', 'membership')
 

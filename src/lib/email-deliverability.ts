@@ -11,6 +11,8 @@ interface DeliverabilityOptions {
 }
 
 interface EnhancedEmailPayload {
+  requestId?: string
+  notificationKey?: string
   to: string | string[]
   subject: string
   html: string
@@ -215,6 +217,8 @@ export async function sendEnhancedEmail(payload: EnhancedEmailPayload): Promise<
 
     // Prepare enhanced email payload
     const enhancedPayload = {
+      requestId: payload.requestId,
+      notificationKey: payload.notificationKey,
       to: payload.to,
       subject: payload.subject,
       html: enhancedHtml,

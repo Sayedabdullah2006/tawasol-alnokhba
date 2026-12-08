@@ -8,6 +8,7 @@ import { formatDate } from '@/lib/utils'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { PageHeader, Toolbar, SearchInput, StatusPill, Card } from '@/components/admin/ui'
 
 interface UserData {
   id: string
@@ -174,84 +175,72 @@ export default function AdminUsersPage() {
   if (loading) return <LoadingSpinner size="lg" />
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
-        <h1 className="text-2xl font-black text-dark">إدارة المستخدمين</h1>
-        <div className="flex items-center gap-3">
+    <div className="mx-auto max-w-7xl p-4 md:p-6">
+      <PageHeader
+        title="إدارة المستخدمين"
+        description={`${users.length} مستخدم`}
+        actions={
           <button
             onClick={() => setIncOpen(true)}
-            className="px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition-all bg-green/10 text-green hover:bg-green/20"
+            className="rounded-[var(--radius-md)] bg-[var(--success-soft)] px-3 py-2 text-xs font-bold text-[var(--success)] transition-all hover:brightness-95 cursor-pointer"
           >
             🎁 تحفيز من لم يطلبوا ({eligibleCount})
           </button>
-          <span className="text-sm text-muted">{users.length} مستخدم</span>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="mb-4">
-        <Input
-          placeholder="بحث بالاسم أو البريد أو الجوال..."
+      <Toolbar className="mt-5 mb-4">
+        <SearchInput
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={setSearch}
+          placeholder="بحث بالاسم أو البريد أو الجوال..."
           className="max-w-sm"
         />
-      </div>
+      </Toolbar>
 
-      <div className="bg-card rounded-2xl border border-border overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-cream">
+            <thead className="bg-[var(--surface-2)]">
               <tr>
-                <th className="px-4 py-3 text-right font-bold">المستخدم</th>
-                <th className="px-4 py-3 text-right font-bold">البريد</th>
-                <th className="px-4 py-3 text-right font-bold">الجوال</th>
-                <th className="px-4 py-3 text-right font-bold">الدور</th>
-                <th className="px-4 py-3 text-right font-bold">الطلبات</th>
-                <th className="px-4 py-3 text-right font-bold">التسجيل</th>
-                <th className="px-4 py-3 text-right font-bold">الحالة</th>
-                <th className="px-4 py-3 text-right font-bold">إجراء</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">المستخدم</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">البريد</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">الجوال</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">الدور</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">الطلبات</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">التسجيل</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">الحالة</th>
+                <th className="px-4 py-3 text-right font-bold text-[var(--dark)]">إجراء</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map(u => (
-                <tr key={u.id} className="border-t border-border hover:bg-cream/30 transition-colors">
+                <tr key={u.id} className="border-t border-[var(--hairline)] transition-colors hover:bg-[var(--surface-2)]">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-green/10 rounded-full flex items-center justify-center text-green text-xs font-black flex-shrink-0">
+                      <div className="w-8 h-8 bg-[var(--surface-2)] rounded-full flex items-center justify-center text-[var(--green)] text-xs font-black flex-shrink-0">
                         {u.full_name?.charAt(0) || '?'}
                       </div>
-                      <span className="font-medium text-dark">{u.full_name || '—'}</span>
+                      <span className="font-medium text-[var(--dark)]">{u.full_name || '—'}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted" dir="ltr">{u.email}</td>
-                  <td className="px-4 py-3 text-muted" dir="ltr">{u.phone || '—'}</td>
+                  <td className="px-4 py-3 text-[var(--muted)]" dir="ltr">{u.email}</td>
+                  <td className="px-4 py-3 text-[var(--muted)]" dir="ltr">{u.phone || '—'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      u.role === 'admin' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
-                    }`}>
-                      {u.role === 'admin' ? 'مدير' : 'عميل'}
-                    </span>
+                    <StatusPill label={u.role === 'admin' ? 'مدير' : 'عميل'} tone={u.role === 'admin' ? 'info' : 'neutral'} />
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <span className="font-bold text-dark">{u.requests_count}</span>
+                    <span className="font-bold text-[var(--dark)]">{u.requests_count}</span>
                   </td>
-                  <td className="px-4 py-3 text-muted text-xs">{formatDate(u.created_at)}</td>
+                  <td className="px-4 py-3 text-[var(--muted)] text-xs">{formatDate(u.created_at)}</td>
                   <td className="px-4 py-3">
-                    {u.is_banned ? (
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-50 text-red-600 border border-red-200">
-                        موقوف
-                      </span>
-                    ) : (
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-green/5 text-green border border-green/20">
-                        نشط
-                      </span>
-                    )}
+                    <StatusPill label={u.is_banned ? 'موقوف' : 'نشط'} tone={u.is_banned ? 'danger' : 'success'} />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         onClick={() => { setPwUser(u); setPwValue('') }}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all bg-blue-50 text-blue-600 hover:bg-blue-100"
+                        className="px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium cursor-pointer transition-all bg-[var(--info-soft)] text-[var(--info)] hover:brightness-95"
                       >
                         🔑 كلمة المرور
                       </button>
@@ -260,7 +249,7 @@ export default function AdminUsersPage() {
                           onClick={() => handleMotivateOne(u)}
                           disabled={motivatingId === u.id}
                           title="إرسال رسالة تحفيز لتقديم أول طلب"
-                          className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all disabled:opacity-50 bg-gold/10 text-gold hover:bg-gold/20"
+                          className="px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium cursor-pointer transition-all disabled:opacity-50 bg-[var(--warning-soft)] text-[var(--gold)] hover:brightness-95"
                         >
                           {motivatingId === u.id ? '...' : '🤍 تحفيز'}
                         </button>
@@ -269,10 +258,10 @@ export default function AdminUsersPage() {
                         <button
                           onClick={() => handleToggleBan(u.id, u.is_banned)}
                           disabled={actionLoading === u.id}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all disabled:opacity-50 ${
+                          className={`px-3 py-1.5 rounded-[var(--radius-sm)] text-xs font-medium cursor-pointer transition-all disabled:opacity-50 ${
                             u.is_banned
-                              ? 'bg-green/10 text-green hover:bg-green/20'
-                              : 'bg-red-50 text-red-500 hover:bg-red-100'
+                              ? 'bg-[var(--success-soft)] text-[var(--success)] hover:brightness-95'
+                              : 'bg-[var(--danger-soft)] text-[var(--danger)] hover:brightness-95'
                           }`}
                         >
                           {actionLoading === u.id ? '...' : u.is_banned ? 'تفعيل' : 'إيقاف'}
@@ -286,16 +275,16 @@ export default function AdminUsersPage() {
           </table>
         </div>
         {filtered.length === 0 && (
-          <p className="p-8 text-center text-muted">لا توجد نتائج</p>
+          <p className="p-8 text-center text-[var(--muted)]">لا توجد نتائج</p>
         )}
-      </div>
+      </Card>
 
       {pwUser && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-dark/50 p-0 md:p-4">
-          <div className="bg-card rounded-t-2xl md:rounded-2xl border border-border w-full md:max-w-md p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+          <div className="bg-[var(--surface)] rounded-t-2xl md:rounded-2xl border border-[var(--hairline)] w-full md:max-w-md p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
             <div>
-              <h3 className="font-black text-dark text-lg">تغيير كلمة المرور</h3>
-              <p className="text-sm text-muted mt-1">{pwUser.full_name || pwUser.email}</p>
+              <h3 className="font-black text-[var(--dark)] text-lg">تغيير كلمة المرور</h3>
+              <p className="text-sm text-[var(--muted)] mt-1">{pwUser.full_name || pwUser.email}</p>
             </div>
             <Input
               id="admin_new_password"
@@ -319,10 +308,10 @@ export default function AdminUsersPage() {
 
       {incOpen && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-dark/50 p-0 md:p-4">
-          <div className="bg-card rounded-t-2xl md:rounded-2xl border border-border w-full md:max-w-lg p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+          <div className="bg-[var(--surface)] rounded-t-2xl md:rounded-2xl border border-[var(--hairline)] w-full md:max-w-lg p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
             <div>
-              <h3 className="font-black text-dark text-lg">🎁 تحفيز المستخدمين بدون طلبات</h3>
-              <p className="text-sm text-muted mt-1">
+              <h3 className="font-black text-[var(--dark)] text-lg">🎁 تحفيز المستخدمين بدون طلبات</h3>
+              <p className="text-sm text-[var(--muted)] mt-1">
                 سيُرسَل كود خصم ترحيبي عبر البريد إلى <strong className="text-green">{eligibleCount}</strong> مستخدم لم يقدّموا أي طلب.
               </p>
             </div>
@@ -356,16 +345,16 @@ export default function AdminUsersPage() {
             />
 
             <div>
-              <label htmlFor="inc_msg" className="block text-sm font-medium text-dark mb-1.5">نص الرسالة</label>
+              <label htmlFor="inc_msg" className="block text-sm font-medium text-[var(--dark)] mb-1.5">نص الرسالة</label>
               <textarea
                 id="inc_msg"
                 rows={6}
                 dir="rtl"
                 value={incMessage}
                 onChange={e => setIncMessage(e.target.value)}
-                className="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm leading-relaxed text-dark focus:border-green focus:outline-none focus:ring-1 focus:ring-green resize-y"
+                className="w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2.5 text-sm leading-relaxed text-[var(--dark)] focus:border-green focus:outline-none focus:ring-1 focus:ring-green resize-y"
               />
-              <p className="text-xs text-muted mt-1">سيظهر هذا النص أعلى بطاقة كود الخصم. تُحفظ الأسطر كما هي.</p>
+              <p className="text-xs text-[var(--muted)] mt-1">سيظهر هذا النص أعلى بطاقة كود الخصم. تُحفظ الأسطر كما هي.</p>
             </div>
 
             <div className="flex gap-2">

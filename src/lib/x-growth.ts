@@ -3,6 +3,7 @@ import 'server-only'
 import { chatComplete, getOpenAI } from '@/lib/openai'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import { getXInsights, type XInsights } from '@/lib/x-insights'
+import { STUDIO_TWEET_STORY_STYLE } from '@/lib/studio-reference-prompts'
 
 type MetricBag = Record<string, number | undefined>
 
@@ -110,7 +111,7 @@ function makeWeeklyPlan(insights: XInsights): WeeklyPlan {
       { label: 'زمن الاستجابة', value: 'مراجعة الردود خلال ساعتين' },
     ],
     actions: [
-      { day: 'الأحد', task: 'منشور سؤال نوعي حول إنجاز سعودي حديث', purpose: 'رفع احتمالية الرد' },
+      { day: 'الأحد', task: 'حكاية قصيرة تبدأ بتفصيلة موثقة عن إنجاز سعودي', purpose: 'تقديم زاوية تحريرية واضحة' },
       { day: 'الاثنين', task: 'متابعة الردود واختيار أفضل سؤال للمناقشة', purpose: 'تعميق المحادثة' },
       { day: 'الثلاثاء', task: 'منشور مرجعي قابل للحفظ والمشاركة', purpose: 'رفع نسخ الرابط والحفظ' },
       { day: 'الأربعاء', task: 'اقتباس مساهمة موثوقة مع إضافة تحريرية', purpose: 'توسيع شبكة الوصول' },
@@ -250,17 +251,17 @@ function heuristicDraftAnalysis(draft: string): DraftAnalysis {
   const trimmed = draft.trim()
   const hasQuestion = /[؟?]/.test(trimmed)
   const hasLink = /https?:\/\//i.test(trimmed)
-  const originalScore = Math.max(30, Math.min(85, 55 + (hasQuestion ? 12 : 0) - (hasLink ? 5 : 0) + (trimmed.length <= 240 ? 8 : -10)))
+  const originalScore = Math.max(30, Math.min(85, 55 - (hasQuestion ? 8 : 0) - (hasLink ? 5 : 0) + (trimmed.length <= 240 ? 8 : -10)))
   const base = trimmed.replace(/\s+/g, ' ')
   return {
     analyzedAt: new Date().toISOString(),
     originalScore,
-    strengths: [trimmed.length <= 280 ? 'طول مناسب لمنشور مركز' : 'الفكرة الأساسية واضحة ويمكن اختصارها', hasQuestion ? 'يتضمن مدخلًا للحوار' : 'يحمل فكرة قابلة لإعادة الصياغة'],
-    risks: [!hasQuestion ? 'لا يوجد سؤال محدد يحفّز ردًا نوعيًا' : 'يجب أن يبقى السؤال مرتبطًا بالموضوع', hasLink ? 'وجود الرابط قد يسحب الانتباه من الفكرة' : 'يحتاج سببًا أوضح للمشاركة أو الحفظ'],
+    strengths: [trimmed.length <= 280 ? 'طول مناسب لمنشور مركز' : 'الفكرة الأساسية واضحة ويمكن اختصارها', 'يمكن صقل التفصيلة الافتتاحية وربط الخاتمة بالحكاية'],
+    risks: [hasQuestion ? 'يتضمن سؤالًا للمتابعين مع أن أسلوب هذه الحكاية لا يستخدم سؤالًا' : 'تحقق من أن البداية تفصيلة موثقة لا إعلان مباشر للإنجاز', hasLink ? 'تحقق من بقاء الرابط مرة واحدة في سطر أخير مستقل' : 'أضف الرابط العام في سطر أخير مستقل إذا كان متاحًا'],
     variants: [
-      { objective: 'replies', label: 'لزيادة الردود', text: `${base}\n\nما الجانب الذي ترون أنه يصنع الأثر الأكبر في هذا الإنجاز؟`, score: Math.min(96, originalScore + 10), rationale: 'سؤال محدد يفتح نقاشًا مرتبطًا بالمحتوى.' },
-      { objective: 'shares', label: 'لزيادة المشاركة', text: `${base}\n\nخلاصة تستحق الاحتفاظ بها ومشاركتها مع المهتمين بهذا المجال.`, score: Math.min(94, originalScore + 8), rationale: 'يوضح القيمة العملية للمشاركة دون طلب مباشر للتفاعل.' },
-      { objective: 'follows', label: 'لزيادة المتابعة', text: `${base}\n\nنواصل توثيق الإنجازات السعودية وما تفتحه من فرص للمستقبل.`, score: Math.min(92, originalScore + 7), rationale: 'يمنح القارئ سببًا واضحًا لمتابعة الحساب.' },
+      { objective: 'replies', label: 'حكاية أكثر تشويقًا', text: base, score: Math.min(96, originalScore + 6), rationale: 'يفتح بتفصيلة موثقة ويكشف الإنجاز تدريجيًا بلا سؤال.' },
+      { objective: 'shares', label: 'صياغة مرجعية موجزة', text: base, score: Math.min(94, originalScore + 5), rationale: 'تحافظ على الوقائع وتوضح قيمتها دون دعوة مباشرة للمشاركة.' },
+      { objective: 'follows', label: 'صياغة بصوت الحساب', text: base, score: Math.min(92, originalScore + 4), rationale: 'تختم بمعنى مرتبط بالحكاية دون وعد بنتيجة أو مبالغة.' },
     ],
   }
 }
@@ -272,7 +273,7 @@ export async function optimizeXDraft(draft: string, userId: string): Promise<Dra
     const completion = await chatComplete(getOpenAI(), {
       model: process.env.OPENAI_TEXT_MODEL || 'gpt-5.2',
       messages: [
-        { role: 'system', content: 'أنت محرر نمو لحساب First1Saudi على X. حلل المسودة دون اختلاق حقائق. أخرج JSON فقط: originalScore رقم 0-100، strengths مصفوفة قصيرة، risks مصفوفة قصيرة، variants ثلاث عناصر objectives بالترتيب replies/shares/follows ولكل منها label وtext وscore وrationale. اجعل كل نسخة عربية رسمية دافئة، أقل من 280 حرفًا، لا تطلب إعجابًا أو إعادة نشر، ولا تستخدم تلاعبًا أو وعودًا غير موثقة. نسخة الردود تسأل سؤالًا نوعيًا، نسخة المشاركة تقدم قيمة مرجعية، ونسخة المتابعة توضح وعد الحساب التحريري.' },
+        { role: 'system', content: `أنت محرر نمو لحساب First1Saudi على X. حلل المسودة دون اختلاق حقائق. أخرج JSON فقط: originalScore رقم 0-100، strengths مصفوفة قصيرة، risks مصفوفة قصيرة، variants ثلاث عناصر objectives بالترتيب replies/shares/follows ولكل منها label وtext وscore وrationale. اجعل النسخ الثلاث بدائل حقيقية للافتتاحية مع الحفاظ على بقية الوقائع، واستخدم أسلوب الحكاية المشترك التالي: ${STUDIO_TWEET_STORY_STYLE} لا تطلب إعجابًا أو إعادة نشر، ولا تستخدم تلاعبًا أو وعودًا غير موثقة. ضع #أول_سعودي ووسمًا واحدًا باسم صاحب الإنجاز، والرابط العام مرة واحدة في سطر مستقل أخير إن توفر؛ راع حد X الموزون 280 حرفًا مع احتساب الرابط 23 حرفًا، ولا تقطع جملة.` },
         { role: 'user', content: draft.trim() },
       ],
       response_format: { type: 'json_object' },

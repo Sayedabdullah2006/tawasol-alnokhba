@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import Button from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
+import { PageHeader, Card } from '@/components/admin/ui'
 
 interface DiscountCode {
   id: string
@@ -152,29 +153,28 @@ export default function AdminDiscountsPage() {
   const active = codes.filter(c => c.is_active && new Date(c.expires_at) > now && (c.max_uses === null || c.used_count < c.max_uses)).length
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-black text-dark">أكواد الخصم</h1>
-          <p className="text-sm text-muted mt-0.5">
+    <div className="mx-auto max-w-7xl p-4 md:p-6">
+      <PageHeader
+        title="أكواد الخصم"
+        description={
+          <>
             {active} سارية · {codes.length} إجمالي
             {quotedCount !== null && (
               <span className="ms-2 text-amber-600 font-medium">· {quotedCount} عميل بعروض منتظرة</span>
             )}
-          </p>
-        </div>
-        <Button onClick={() => setShowForm(v => !v)}>
-          {showForm ? 'إلغاء' : '+ كود جديد'}
-        </Button>
-      </div>
+          </>
+        }
+        actions={<Button onClick={() => setShowForm(v => !v)}>{showForm ? 'إلغاء' : '+ كود جديد'}</Button>}
+        className="mb-6"
+      />
 
       {/* ── نموذج الإنشاء ── */}
       {showForm && (
-        <div className="bg-card rounded-2xl border border-border p-5 mb-6">
-          <h2 className="font-bold text-dark mb-4">إنشاء كود خصم جديد</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 mb-6">
+          <h2 className="font-bold text-[var(--dark)] mb-4">إنشاء كود خصم جديد</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-muted mb-1">
+              <label className="block text-xs text-[var(--muted)] mb-1">
                 اسم الكود <span className="text-red-500">*</span>
               </label>
               <input
@@ -182,23 +182,23 @@ export default function AdminDiscountsPage() {
                 value={form.code}
                 onChange={e => setForm(f => ({ ...f, code: e.target.value.replace(/[^A-Z0-9]/gi, '').toUpperCase() }))}
                 placeholder="مثال: EID2026"
-                className="w-full px-4 py-2.5 rounded-xl border border-border text-sm bg-white"
+                className="w-full px-4 py-2.5 rounded-xl border border-[var(--hairline)] text-sm bg-white"
                 maxLength={20}
               />
-              <p className="text-xs text-muted mt-1">حروف إنجليزية كبيرة وأرقام فقط</p>
+              <p className="text-xs text-[var(--muted)] mt-1">حروف إنجليزية كبيرة وأرقام فقط</p>
             </div>
             <div>
-              <label className="block text-xs text-muted mb-1">المناسبة</label>
+              <label className="block text-xs text-[var(--muted)] mb-1">المناسبة</label>
               <input
                 type="text"
                 value={form.occasion}
                 onChange={e => setForm(f => ({ ...f, occasion: e.target.value }))}
                 placeholder="مثال: عيد الفطر 2026"
-                className="w-full px-4 py-2.5 rounded-xl border border-border text-sm bg-white"
+                className="w-full px-4 py-2.5 rounded-xl border border-[var(--hairline)] text-sm bg-white"
               />
             </div>
             <div>
-              <label className="block text-xs text-muted mb-1">
+              <label className="block text-xs text-[var(--muted)] mb-1">
                 نسبة الخصم % <span className="text-red-500">*</span>
               </label>
               <input
@@ -207,29 +207,29 @@ export default function AdminDiscountsPage() {
                 onChange={e => setForm(f => ({ ...f, discount_pct: e.target.value }))}
                 placeholder="مثال: 15"
                 min="1" max="100"
-                className="w-full px-4 py-2.5 rounded-xl border border-border text-sm bg-white"
+                className="w-full px-4 py-2.5 rounded-xl border border-[var(--hairline)] text-sm bg-white"
               />
             </div>
             <div>
-              <label className="block text-xs text-muted mb-1">
+              <label className="block text-xs text-[var(--muted)] mb-1">
                 تاريخ الانتهاء <span className="text-red-500">*</span>
               </label>
               <input
                 type="datetime-local"
                 value={form.expires_at}
                 onChange={e => setForm(f => ({ ...f, expires_at: e.target.value }))}
-                className="w-full px-4 py-2.5 rounded-xl border border-border text-sm bg-white"
+                className="w-full px-4 py-2.5 rounded-xl border border-[var(--hairline)] text-sm bg-white"
               />
             </div>
             <div>
-              <label className="block text-xs text-muted mb-1">الحد الأقصى للاستخدام</label>
+              <label className="block text-xs text-[var(--muted)] mb-1">الحد الأقصى للاستخدام</label>
               <input
                 type="number"
                 value={form.max_uses}
                 onChange={e => setForm(f => ({ ...f, max_uses: e.target.value }))}
                 placeholder="اتركه فارغاً لاستخدام بلا حد"
                 min="1"
-                className="w-full px-4 py-2.5 rounded-xl border border-border text-sm bg-white"
+                className="w-full px-4 py-2.5 rounded-xl border border-[var(--hairline)] text-sm bg-white"
               />
             </div>
           </div>
@@ -244,7 +244,7 @@ export default function AdminDiscountsPage() {
       {codes.length === 0 ? (
         <div className="text-center py-20">
           <div className="text-6xl mb-4 opacity-20">🏷️</div>
-          <p className="text-muted">لا توجد أكواد خصم — أنشئ أول كود</p>
+          <p className="text-[var(--muted)]">لا توجد أكواد خصم — أنشئ أول كود</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -255,18 +255,18 @@ export default function AdminDiscountsPage() {
             const isSending = sendingFor === dc.id
 
             return (
-              <div key={dc.id} className={`bg-card rounded-2xl border transition-opacity ${isValid ? 'border-border' : 'border-border opacity-60'}`}>
+              <div key={dc.id} className={`bg-[var(--surface)] rounded-2xl border transition-opacity ${isValid ? 'border-[var(--hairline)]' : 'border-[var(--hairline)] opacity-60'}`}>
                 {/* ── الكارت الرئيسية ── */}
                 <div className="p-4 md:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <span className="font-black text-dark text-lg font-mono tracking-widest">{dc.code}</span>
-                        <span className="bg-green/10 text-green text-xs font-bold px-2 py-0.5 rounded-full">
+                        <span className="font-black text-[var(--dark)] text-lg font-mono tracking-widest">{dc.code}</span>
+                        <span className="bg-[var(--success-soft)] text-[var(--success)] text-xs font-bold px-2 py-0.5 rounded-full">
                           -{dc.discount_pct}%
                         </span>
                         {isValid ? (
-                          <span className="bg-green/10 text-green text-xs px-2 py-0.5 rounded-full">✓ ساري</span>
+                          <span className="bg-[var(--success-soft)] text-[var(--success)] text-xs px-2 py-0.5 rounded-full">✓ ساري</span>
                         ) : expired ? (
                           <span className="bg-red-100 text-red-600 text-xs px-2 py-0.5 rounded-full">منتهي</span>
                         ) : exhausted ? (
@@ -276,15 +276,15 @@ export default function AdminDiscountsPage() {
                         )}
                       </div>
 
-                      {dc.occasion && <p className="text-sm text-muted">{dc.occasion}</p>}
+                      {dc.occasion && <p className="text-sm text-[var(--muted)]">{dc.occasion}</p>}
 
-                      <div className="flex flex-wrap gap-4 mt-2 text-xs text-muted">
+                      <div className="flex flex-wrap gap-4 mt-2 text-xs text-[var(--muted)]">
                         <span>
-                          الاستخدام: <strong className="text-dark">{dc.used_count}</strong>
+                          الاستخدام: <strong className="text-[var(--dark)]">{dc.used_count}</strong>
                           {dc.max_uses !== null && ` / ${dc.max_uses}`}
                         </span>
                         <span>
-                          ينتهي: <strong className="text-dark">
+                          ينتهي: <strong className="text-[var(--dark)]">
                             {new Date(dc.expires_at).toLocaleString('ar-SA', {
                               year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
                             })}
@@ -328,12 +328,12 @@ export default function AdminDiscountsPage() {
 
                 {/* ── لوحة الإرسال ── */}
                 {isSending && (
-                  <div className="border-t border-border bg-blue-50/50 p-4 md:p-5 rounded-b-2xl">
+                  <div className="border-t border-[var(--hairline)] bg-blue-50/50 p-4 md:p-5 rounded-b-2xl">
                     <div className="flex items-center gap-2 mb-3">
                       <span className="text-blue-600 text-lg">📧</span>
                       <div>
-                        <p className="text-sm font-bold text-dark">إرسال كود الخصم بالبريد الإلكتروني</p>
-                        <p className="text-xs text-muted">
+                        <p className="text-sm font-bold text-[var(--dark)]">إرسال كود الخصم بالبريد الإلكتروني</p>
+                        <p className="text-xs text-[var(--muted)]">
                           {quotedCount !== null
                             ? `سيُرسَل لـ ${quotedCount} عميل لديهم عروض بانتظار الموافقة`
                             : 'جارٍ جلب عدد العملاء...'}
@@ -343,7 +343,7 @@ export default function AdminDiscountsPage() {
 
                     {/* معاينة الكود في الرسالة */}
                     <div className="bg-white rounded-xl border border-blue-200 p-3 mb-3">
-                      <p className="text-xs text-muted mb-2">معاينة بطاقة الكود في الإيميل:</p>
+                      <p className="text-xs text-[var(--muted)] mb-2">معاينة بطاقة الكود في الإيميل:</p>
                       <div className="bg-[#0E2855] rounded-xl p-4 text-center">
                         <p className="text-[#C9A961] text-xs font-bold mb-2">كود الخصم الخاص بك</p>
                         <div className="bg-white rounded-lg px-4 py-2 inline-block mb-2 border-2 border-[#C9A961]">
@@ -357,7 +357,7 @@ export default function AdminDiscountsPage() {
                     </div>
 
                     <div className="mb-3">
-                      <label className="block text-xs font-medium text-dark mb-1">
+                      <label className="block text-xs font-medium text-[var(--dark)] mb-1">
                         رسالتك للعملاء <span className="text-red-500">*</span>
                       </label>
                       <textarea
@@ -367,7 +367,7 @@ export default function AdminDiscountsPage() {
                         className="w-full px-4 py-3 rounded-xl border border-blue-200 text-sm bg-white min-h-[90px] resize-y"
                         maxLength={500}
                       />
-                      <div className="flex justify-between text-xs text-muted mt-1">
+                      <div className="flex justify-between text-xs text-[var(--muted)] mt-1">
                         <span>ستظهر هذه الرسالة في مقدمة الإيميل</span>
                         <span>{sendMessage.length}/500</span>
                       </div>

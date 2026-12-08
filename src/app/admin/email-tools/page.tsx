@@ -104,12 +104,12 @@ export default function EmailToolsPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-black text-dark mb-6">🚀 أدوات اختبار الإيميل المحسن</h1>
+      <h1 className="text-2xl font-black text-[var(--dark)] mb-6">🚀 أدوات اختبار الإيميل المحسن</h1>
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Email Test Section */}
-        <div className="bg-card rounded-2xl border border-border p-6">
-          <h2 className="text-lg font-bold text-dark mb-4">📧 اختبار الإرسال</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6">
+          <h2 className="text-lg font-bold text-[var(--dark)] mb-4">📧 اختبار الإرسال</h2>
 
           <div className="space-y-4">
             <Input
@@ -176,8 +176,8 @@ export default function EmailToolsPage() {
         </div>
 
         {/* Content Validation Section */}
-        <div className="bg-card rounded-2xl border border-border p-6">
-          <h2 className="text-lg font-bold text-dark mb-4">🔍 تحليل المحتوى</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6">
+          <h2 className="text-lg font-bold text-[var(--dark)] mb-4">🔍 تحليل المحتوى</h2>
 
           <div className="space-y-4">
             <Input
@@ -187,11 +187,11 @@ export default function EmailToolsPage() {
             />
 
             <div>
-              <label className="block text-sm font-medium text-dark mb-1">محتوى HTML</label>
+              <label className="block text-sm font-medium text-[var(--dark)] mb-1">محتوى HTML</label>
               <textarea
                 id="test-html"
                 rows={4}
-                className="w-full px-3 py-2 border border-border rounded-lg resize-none"
+                className="w-full px-3 py-2 border border-[var(--hairline)] rounded-lg resize-none"
                 placeholder="<div>اكتب محتوى الرسالة هنا...</div>"
               />
             </div>
@@ -250,8 +250,8 @@ export default function EmailToolsPage() {
         </div>
 
         {/* Best Practices Section */}
-        <div className="bg-card rounded-2xl border border-border p-6 md:col-span-2">
-          <h2 className="text-lg font-bold text-dark mb-4">📚 أفضل الممارسات</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6 md:col-span-2">
+          <h2 className="text-lg font-bold text-[var(--dark)] mb-4">📚 أفضل الممارسات</h2>
 
           <Button
             onClick={handleGetBestPractices}

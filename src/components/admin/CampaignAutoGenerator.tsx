@@ -26,6 +26,7 @@ export default function CampaignAutoGenerator({ request, onFinished }: { request
   }
 
   const generatePost = async (post: any, postIndex: number) => {
+    const wantsX = Array.isArray(request?.channels) && request.channels.includes('x')
     const existingDesigns = Array.isArray(request?.ai_posts?.[postIndex]?.designs)
       ? request.ai_posts[postIndex].designs
       : []
@@ -49,14 +50,15 @@ export default function CampaignAutoGenerator({ request, onFinished }: { request
     const concepts = Array.isArray(conceptsResult.concepts) ? conceptsResult.concepts : []
     if (!concepts.length) throw new Error('لم تُقترح اتجاهات تصميم لهذا الخبر')
 
-    const designs: Array<{ title: string; imageUrl: string; brief: string; generationRound: string }> = []
-    for (let index = 0; index < concepts.length; index += 1) {
-      const concept = concepts[index] ?? {}
-      setPostState(postIndex, 'running', `توليد التصميم ${index + 1}/${concepts.length}…`)
+    const selectedConcepts = wantsX ? concepts.slice(0, 1) : concepts
+    const designs: Array<{ title: string; imageUrl: string; imageUrls?: string[]; brief: string; generationRound: string }> = []
+    for (let index = 0; index < selectedConcepts.length; index += 1) {
+      const concept = selectedConcepts[index] ?? {}
+      setPostState(postIndex, 'running', wantsX ? 'توليد اللوحة الرئيسية والشريط المرافق لـ X…' : `توليد التصميم ${index + 1}/${selectedConcepts.length}…`)
       const brief = String(concept.brief ?? concept.title ?? '')
-      const imageResult = await call({ ...base, step: 'image', chosenConcept: brief })
+      const imageResult = await call({ ...base, step: 'image', chosenConcept: brief, xPair: wantsX })
       if (typeof imageResult.imageUrl === 'string') {
-        designs.push({ title: String(concept.title ?? `اتجاه ${index + 1}`), imageUrl: imageResult.imageUrl, brief, generationRound })
+        designs.push({ title: wantsX ? 'لوحة X مع الشريط المرافق' : String(concept.title ?? `اتجاه ${index + 1}`), imageUrl: imageResult.imageUrl, ...(Array.isArray(imageResult.imageUrls) ? { imageUrls: imageResult.imageUrls } : {}), brief, generationRound })
         await fetch('/api/admin/save-studio-state', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ requestId: request.id, postIndex, designs: [...existingDesigns, ...designs] }),
@@ -89,14 +91,14 @@ export default function CampaignAutoGenerator({ request, onFinished }: { request
   return (
     <div className="bg-green/5 border border-green/25 rounded-2xl p-5 space-y-3" dir="rtl">
       <div>
-        <h4 className="font-bold text-dark">⚡ توليد الحملة تلقائياً</h4>
-        <p className="text-sm text-muted mt-1">يولد كل خبر بالتتابع: تحليل، نص مختلف، ثم 3 تصاميم. تُمرر عناوين ومضامين بقية الحملة للنموذج حتى لا تتكرر المعلومة أو زاوية الخبر.</p>
+        <h4 className="font-bold text-[var(--dark)]">⚡ توليد الحملة تلقائياً</h4>
+        <p className="text-sm text-[var(--muted)] mt-1">يولد كل خبر بالتتابع: تحليل وصياغة ثم التصاميم المناسبة. إذا كانت X ضمن قنوات الطلب يُنتج لوحة رئيسية واحدة مع شريطها كملفين متكاملين؛ بقية الطلبات تحتفظ باتجاهاتها الثلاثة. تُمرر عناوين ومضامين الحملة للنموذج لتجنب تكرار المعلومة أو زاوية الخبر.</p>
       </div>
       <div className="space-y-1.5">
         {posts.map((post: any, index: number) => {
           const entry = states[index]
           const icon = entry?.state === 'done' ? '✓' : entry?.state === 'failed' ? '!' : entry?.state === 'running' ? '…' : '•'
-          const color = entry?.state === 'done' ? 'text-green' : entry?.state === 'failed' ? 'text-red-600' : entry?.state === 'running' ? 'text-blue-600' : 'text-muted'
+          const color = entry?.state === 'done' ? 'text-green' : entry?.state === 'failed' ? 'text-red-600' : entry?.state === 'running' ? 'text-blue-600' : 'text-[var(--muted)]'
           return <div key={index} className="flex items-center gap-2 text-xs"><span className={`w-5 text-center font-bold ${color}`}>{icon}</span><span className="min-w-0 flex-1 truncate">{index + 1}. {post?.title || `منشور ${index + 1}`}</span><span className={`${color} whitespace-nowrap`}>{entry?.message ?? 'بانتظار البدء'}</span></div>
         })}
       </div>

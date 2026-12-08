@@ -1,0 +1,223 @@
+{
+  "assessedAt": "2026-10-20",
+  "status": "sizing-candidate-not-load-tested",
+  "tawasol": {
+    "storage": [
+      {
+        "id": "content-images",
+        "bytes": 6303634957,
+        "public": true,
+        "objects": 3985
+      },
+      {
+        "id": "inventor-store-deliverables",
+        "bytes": 0,
+        "public": false,
+        "objects": 0
+      },
+      {
+        "id": "membership-contracts",
+        "bytes": 344632,
+        "public": false,
+        "objects": 2
+      },
+      {
+        "id": "receipts",
+        "bytes": 4156916,
+        "public": false,
+        "objects": 18
+      },
+      {
+        "id": "service-invoices",
+        "bytes": 10697565,
+        "public": false,
+        "objects": 98
+      },
+      {
+        "id": "workforce-knowledge-files",
+        "bytes": 229292,
+        "public": false,
+        "objects": 2
+      },
+      {
+        "id": "workforce-private",
+        "bytes": 166151,
+        "public": false,
+        "objects": 2
+      },
+      {
+        "id": "workforce-task-files",
+        "bytes": 0,
+        "public": false,
+        "objects": 0
+      }
+    ],
+    "cron_jobs": [
+      {
+        "jobid": 1,
+        "active": true,
+        "schedule": "0 * * * *"
+      },
+      {
+        "jobid": 3,
+        "active": true,
+        "schedule": "0 5-9 * * *"
+      },
+      {
+        "jobid": 6,
+        "active": true,
+        "schedule": "* * * * *"
+      }
+    ],
+    "auth_users": 382,
+    "extensions": [
+      {
+        "name": "plpgsql",
+        "version": "1.0"
+      },
+      {
+        "name": "pg_stat_statements",
+        "version": "1.11"
+      },
+      {
+        "name": "uuid-ossp",
+        "version": "1.1"
+      },
+      {
+        "name": "pgcrypto",
+        "version": "1.3"
+      },
+      {
+        "name": "supabase_vault",
+        "version": "0.3.1"
+      },
+      {
+        "name": "pg_cron",
+        "version": "1.6.4"
+      },
+      {
+        "name": "pg_net",
+        "version": "0.20.0"
+      }
+    ],
+    "captured_at": "2026-10-20T18:26:19.282746+00:00",
+    "project_ref": "rbyglvwbojitxyazmgap",
+    "policy_counts": {
+      "cron": 2,
+      "public": 83,
+      "storage": 4
+    },
+    "postgres_version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+    "vault_secret_count": 2,
+    "database_size_bytes": 50687123
+  },
+  "monjez": {
+    "users": 104,
+    "app_tables": 212,
+    "extensions": [
+      "plpgsql",
+      "vector",
+      "pgsodium",
+      "pg_trgm",
+      "pg_cron",
+      "pg_stat_statements",
+      "pgcrypto",
+      "pg_net",
+      "supabase_vault",
+      "uuid-ossp"
+    ],
+    "project_ref": "wdejpventobppcxrsyck",
+    "storage_bytes": 403299050,
+    "storage_objects": 583,
+    "postgres_version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit",
+    "database_size_bytes": 345975955
+  },
+  "platform": {
+    "users": 36,
+    "app_tables": 40,
+    "extensions": [
+      "plpgsql",
+      "pg_stat_statements",
+      "uuid-ossp",
+      "pgcrypto",
+      "supabase_vault",
+      "pg_cron",
+      "pg_net"
+    ],
+    "project_ref": "ydtieqhjywcoyrkseqrt",
+    "storage_bytes": 70978606,
+    "storage_objects": 284,
+    "postgres_version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+    "database_size_bytes": 70167699
+  },
+  "monjezInference": {
+    "source": "C:/Users/sayed/LogistiEPM2026/docs/ASSISTANT_PRODUCTION_OPERATIONS.md",
+    "evidenceType": "repository operations document; live memory not measured in this turn",
+    "previousObservedRamGB": [
+      9.1,
+      15.8
+    ],
+    "containerLimitGB": 24,
+    "models": [
+      "gemma4:e2b",
+      "qwen2.5:7b-instruct-q4_K_M",
+      "qwen3-embedding:0.6b"
+    ],
+    "persistentModelVolumeGB": 100
+  },
+  "wafaiObservedMonthlyExVat": {
+    "generalJeddah": [
+      {
+        "plan": "bv.s6",
+        "cpu": 4,
+        "ramGB": 8,
+        "diskGB": 240,
+        "bandwidthGB": 250,
+        "sar": 250
+      },
+      {
+        "plan": "bv.s7",
+        "cpu": 4,
+        "ramGB": 16,
+        "diskGB": 320,
+        "bandwidthGB": 300,
+        "sar": 370
+      },
+      {
+        "plan": "bv.s8",
+        "cpu": 8,
+        "ramGB": 16,
+        "diskGB": 480,
+        "bandwidthGB": 400,
+        "sar": 490
+      },
+      {
+        "plan": "bv.s9",
+        "cpu": 8,
+        "ramGB": 32,
+        "diskGB": 640,
+        "bandwidthGB": 1000,
+        "sar": 730
+      },
+      {
+        "plan": "bv.s10",
+        "cpu": 16,
+        "ramGB": 48,
+        "diskGB": 820,
+        "bandwidthGB": 1000,
+        "sar": 970
+      },
+      {
+        "plan": "bv.s11",
+        "cpu": 16,
+        "ramGB": 64,
+        "diskGB": 1000,
+        "bandwidthGB": 1000,
+        "sar": 1210
+      }
+    ],
+    "url": "https://wafaicloud.com/order/general-cloud-virtual-machine/bvs3",
+    "backupPrice": "not confirmed for this product",
+    "diskType": "General category says Disk; NVMe/IOPS not verified"
+  }
+}

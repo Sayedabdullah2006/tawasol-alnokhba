@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui/Toast'
 import Button from '@/components/ui/Button'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import ImageLightbox from '@/components/ui/ImageLightbox'
+import { isPartnerStudioImageRef } from '@/lib/partners/studio-media'
 import { StepHead } from '@/components/admin/StudioStep'
 
 interface ConceptItem {
@@ -14,7 +15,7 @@ interface ConceptItem {
   brief?: string
   imagePrompt?: string
 }
-interface DesignResult { title: string; imageUrl: string; brief: string; preparedPrompt?: string; generationRound?: string }
+interface DesignResult { title: string; imageUrl: string; imageUrls?: string[]; brief: string; preparedPrompt?: string; generationRound?: string }
 
 interface Props {
   request: any
@@ -40,6 +41,8 @@ export default function AIStudioPanel({
   const supabase = createClient()
 
   const isPost = postIndex !== undefined
+  const isPartnerOrder = !isPost && Boolean(request.partner_id)
+  const requestId = request.id
 
   // الحالة المحفوظة سابقاً — من ai_posts[postIndex] (حملة) أو أعمدة الطلب (مفرد)
   const saved = isPost
@@ -52,6 +55,7 @@ export default function AIStudioPanel({
         sourceImage: savedStudio?.source_image ?? null,
         selectedImages: Array.isArray(savedStudio?.selected_images) ? savedStudio.selected_images : [],
         imageUrl: '', // المعاينة المفردة للجلسة فقط؛ الحفظ عبر designs
+        imageUrls: Array.isArray(savedStudio?.image_urls) ? savedStudio.image_urls : [],
         designs: Array.isArray(savedStudio?.designs) ? savedStudio.designs : [],
         uploadedImages: Array.isArray(savedStudio?.uploaded_images) ? savedStudio.uploaded_images : [],
         revised: savedStudio?.revised ?? null,
@@ -65,6 +69,7 @@ export default function AIStudioPanel({
         sourceImage: request.ai_source_image ?? null,
         selectedImages: [],
         imageUrl: '',
+        imageUrls: Array.isArray(request.ai_designs?.at?.(-1)?.imageUrls) ? request.ai_designs.at(-1).imageUrls : [],
         designs: Array.isArray(request.ai_designs) ? request.ai_designs : [],
         uploadedImages: Array.isArray(request.ai_uploaded_images) ? request.ai_uploaded_images : [],
         revised: request.ai_revised_designs ?? null,
@@ -77,8 +82,26 @@ export default function AIStudioPanel({
   // الصور التي رفعها الأدمن يدوياً (محفوظة وتبقى بعد إعادة التحميل)
   const [uploadedImages, setUploadedImages] = useState<string[]>(saved.uploadedImages)
   const [uploading, setUploading] = useState(false)
-  // قائمة صور المصدر المعروضة = الأصلية + المرفوعة (دون تكرار)
-  const contentImages: string[] = [...baseImages, ...uploadedImages.filter(u => !baseImages.includes(u))]
+  const [partnerImages, setPartnerImages] = useState<string[]>([])
+  const [partnerImagesStatus, setPartnerImagesStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const contentImages = [...new Set([...baseImages, ...partnerImages, ...uploadedImages])]
+
+  useEffect(() => {
+    if (!isPartnerOrder) return
+    const controller = new AbortController()
+    fetch(`/api/admin/partner-orders/${requestId}?studio=1`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error()
+        const { images } = await response.json()
+        if (controller.signal.aborted) return
+        setPartnerImages(images.filter(isPartnerStudioImageRef))
+        setPartnerImagesStatus('ready')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPartnerImagesStatus('error')
+      })
+    return () => controller.abort()
+  }, [isPartnerOrder, requestId])
 
   // حفظ حالة الاستوديو (تصاميم/صور مرفوعة) في قاعدة البيانات لتبقى بعد إعادة التحميل
   const persistStudioState = (patch: { designs?: any[]; uploadedImages?: string[]; selectedImages?: string[] }) => {
@@ -120,7 +143,8 @@ export default function AIStudioPanel({
         return next
       })
       setSelectedImages(prev => {
-        const next = prev.includes(data.publicUrl) ? prev : [...prev, data.publicUrl]
+        const current = prev ?? defaultPartnerSelection
+        const next = current.includes(data.publicUrl) ? current : [...current, data.publicUrl]
         persistStudioState({ selectedImages: next })
         return next
       })
@@ -134,15 +158,21 @@ export default function AIStudioPanel({
 
   // ── State (prefilled from saved studio state when re-opened) ──
   // يمكن اختيار أكثر من صورة مصدر تُضمَّن جميعها ويُبنى عليها التحليل والاتجاهات والتصميم.
-  const [selectedImages, setSelectedImages] = useState<string[]>(
-    saved.selectedImages.length
+  const [imageSelection, setSelectedImages] = useState<string[] | null>(
+    isPartnerOrder ? null : saved.selectedImages.length
       ? saved.selectedImages.filter((url: string) => contentImages.includes(url))
       : (saved.sourceImage && contentImages.includes(saved.sourceImage) ? [saved.sourceImage] : (contentImages.length === 1 ? [contentImages[0]] : []))
   )
+  const defaultPartnerSelection = saved.sourceImage && contentImages.includes(saved.sourceImage)
+    ? [saved.sourceImage as string]
+    : contentImages.length === 1 ? [contentImages[0]] : []
+  const selectedImages = imageSelection ?? defaultPartnerSelection
   const [extraInfo, setExtraInfo] = useState('')
+  const [xPair, setXPair] = useState(true)
   const toggleImage = (url: string) =>
     setSelectedImages(prev => {
-      const next = prev.includes(url) ? prev.filter(u => u !== url) : [...prev, url]
+      const current = prev ?? defaultPartnerSelection
+      const next = current.includes(url) ? current.filter(u => u !== url) : [...current, url]
       persistStudioState({ selectedImages: next })
       return next
     })
@@ -155,6 +185,7 @@ export default function AIStudioPanel({
   const [chosenConcept, setChosenConcept] = useState<string>(saved.chosenConcept?.text ?? '')
   const [chosenPreparedPrompt, setChosenPreparedPrompt] = useState<string | undefined>()
   const [imageUrl, setImageUrl] = useState<string>(saved.imageUrl ?? '')
+  const [singleImageUrls, setSingleImageUrls] = useState<string[]>(saved.imageUrls ?? [])
   const [imagePrompt, setImagePrompt] = useState<string>(saved.imagePrompt ?? '')
 
   const [loadingStep, setLoadingStep] = useState<StepKey | null>(null)
@@ -169,12 +200,14 @@ export default function AIStudioPanel({
   const [publishedCover, setPublishedCover] = useState<string | null>(null)
   // نافذة معاينة/تعديل قبل النشر
   const [publishCover, setPublishCover] = useState<string | null>(null)
+  const [publishImageUrls, setPublishImageUrls] = useState<string[]>([])
   const [publishText, setPublishText] = useState('')
 
   // يفتح نافذة المعاينة: التصميم + النص القابل للتعديل قبل النشر.
-  const openPublish = (cover: string) => {
+  const openPublish = (cover: string, imageUrls?: string[]) => {
     setPublishText(selectedTweet || '')
     setPublishCover(cover)
+    setPublishImageUrls(imageUrls?.length ? imageUrls : [cover])
   }
 
   // ينفّذ النشر الفعلي بالنص المعروض (بعد التعديل) إلى كل القنوات المربوطة.
@@ -190,6 +223,7 @@ export default function AIStudioPanel({
         body: JSON.stringify({
           content: publishText,
           imageUrl: cover,
+          imageUrls: publishImageUrls,
           requestId: request.id,
           postIndex: isPost ? postIndex : undefined,
         }),
@@ -234,7 +268,7 @@ export default function AIStudioPanel({
   // توليد الاتجاهات الثلاثة دفعة واحدة + الاختيار منها للإرسال
   // تُعاد تهيئتها من الحالة المحفوظة (saved.designs) فتبقى بعد إعادة التحميل
   const initialDesigns: DesignResult[] = (saved.designs as any[]).map(
-    (d, i) => ({ title: d.title ?? `تصميم ${i + 1}`, imageUrl: d.imageUrl ?? d.url ?? '', brief: d.brief ?? '', preparedPrompt: d.preparedPrompt, generationRound: d.generationRound ?? 'legacy' })
+    (d, i) => ({ title: d.title ?? `تصميم ${i + 1}`, imageUrl: d.imageUrl ?? d.url ?? '', imageUrls: Array.isArray(d.imageUrls) ? d.imageUrls : undefined, brief: d.brief ?? '', preparedPrompt: d.preparedPrompt, generationRound: d.generationRound ?? 'legacy' })
   ).filter(d => d.imageUrl)
   const [batchResults, setBatchResults] = useState<DesignResult[]>(initialDesigns)
   const roundIds = Array.from(new Set(initialDesigns.map(design => design.generationRound ?? 'legacy')))
@@ -283,6 +317,7 @@ export default function AIStudioPanel({
           extraInfo,
           chosenConcept: step === 'image' ? chosenConcept : undefined,
           preparedPrompt: step === 'image' ? chosenPreparedPrompt : undefined,
+          xPair: step === 'image' ? xPair : undefined,
           postIndex: isPost ? postIndex : undefined,
         }),
       })
@@ -304,10 +339,11 @@ export default function AIStudioPanel({
         showToast('تم اقتراح الاتجاهات', 'success')
       } else if (step === 'image') {
         setImageUrl(data.imageUrl)
+        setSingleImageUrls(Array.isArray(data.imageUrls) ? data.imageUrls : [data.imageUrl])
         setImagePrompt(data.prompt)
         // أضِف التصميم المفرد إلى القائمة المحفوظة ليبقى بعد إعادة التحميل
         setBatchResults(prev => {
-          const next = [...prev, { title: 'تصميم مفرد', imageUrl: data.imageUrl, brief: chosenConcept, preparedPrompt: chosenPreparedPrompt, generationRound: activeRound }]
+          const next = [...prev, { title: 'تصميم مفرد', imageUrl: data.imageUrl, imageUrls: data.imageUrls, brief: chosenConcept, preparedPrompt: chosenPreparedPrompt, generationRound: activeRound }]
           persistStudioState({ designs: next })
           return next
         })
@@ -328,7 +364,7 @@ export default function AIStudioPanel({
   }
 
   // يولّد تصميماً واحداً لاتجاه محدّد ويعيد رابط الصورة (يُستخدم في التوليد المجمّع وإعادة التوليد بالملاحظة)
-  const generateOneDesign = async (conceptBrief: string, note?: string, preparedPrompt?: string): Promise<string | null> => {
+  const generateOneDesign = async (conceptBrief: string, note?: string, preparedPrompt?: string): Promise<{ imageUrl: string; imageUrls?: string[] } | null> => {
     const res = await fetch('/api/admin/ai-generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -340,6 +376,7 @@ export default function AIStudioPanel({
         chosenConcept: conceptBrief,
         preparedPrompt,
         note: note?.trim() || undefined,
+        xPair,
         postIndex: isPost ? postIndex : undefined,
       }),
     })
@@ -348,7 +385,7 @@ export default function AIStudioPanel({
       showToast(data.error ?? 'فشل توليد أحد التصاميم', 'error')
       return null
     }
-    return data.imageUrl as string
+    return { imageUrl: data.imageUrl as string, imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : undefined }
   }
 
   // ⚡ التوليد التلقائي: ينفّذ الخطوات تباعاً (تحليل → تغريدات → اتجاهات → تصميم كل الاتجاهات)
@@ -370,15 +407,16 @@ export default function AIStudioPanel({
         showToast('لم تُقترح اتجاهات — أعد المحاولة', 'error')
         return
       }
-      // 4) توليد تصميم لكل اتجاه
+      // 4) عند تفعيل صيغة X نولّد لوحة رئيسية واحدة مع شريطها؛ بقية القنوات تحتفظ بالاتجاهات الثلاثة.
       const roundId = beginDesignRound()
       const results: DesignResult[] = []
-      for (let i = 0; i < concepts.length; i++) {
-        setAutoStage(`٤/٤ — توليد التصميم ${i + 1}/${concepts.length}…`)
-        const brief = concepts[i].brief ?? concepts[i].title ?? ''
-        const url = await generateOneDesign(brief, undefined, concepts[i].imagePrompt)
-        if (url) {
-          const result = { title: concepts[i].title ?? `اتجاه ${i + 1}`, imageUrl: url, brief, preparedPrompt: concepts[i].imagePrompt, generationRound: roundId }
+      const conceptsToRender = xPair ? concepts.slice(0, 1) : concepts
+      for (let i = 0; i < conceptsToRender.length; i++) {
+        setAutoStage(xPair ? '٤/٤ — توليد لوحة X الواحدة والشريط المرافق…' : `٤/٤ — توليد التصميم ${i + 1}/${conceptsToRender.length}…`)
+        const brief = conceptsToRender[i].brief ?? conceptsToRender[i].title ?? ''
+        const generated = await generateOneDesign(brief, undefined, conceptsToRender[i].imagePrompt)
+        if (generated) {
+          const result = { title: xPair ? 'لوحة X + الشريط' : conceptsToRender[i].title ?? `اتجاه ${i + 1}`, ...generated, brief, preparedPrompt: conceptsToRender[i].imagePrompt, generationRound: roundId }
           results.push(result)
           setBatchResults(prev => {
             const next = [...prev, result]
@@ -388,7 +426,7 @@ export default function AIStudioPanel({
           })
         }
       }
-      if (results.length) showToast(`اكتمل التوليد التلقائي — ${results.length} تصاميم جاهزة`, 'success')
+      if (results.length) showToast(xPair ? 'اكتملت لوحة X الواحدة مع الشريط المرافق' : `اكتمل التوليد التلقائي — ${results.length} تصاميم جاهزة`, 'success')
     } catch {
       showToast('تعذّر إكمال التوليد التلقائي', 'error')
     } finally {
@@ -397,19 +435,23 @@ export default function AIStudioPanel({
     }
   }
 
-  // يولّد تصميماً لكل اتجاه من الاتجاهات الثلاثة ثم يعرضها للاختيار
+  // صيغة X تنتج لوحة واحدة مع شريط مرافق؛ بقية المسارات تتيح الاتجاهات الثلاثة.
   const designAll = async () => {
     if (!conceptItems.length) return
     setBatchLoading(true)
       const roundId = beginDesignRound()
     try {
       const results: DesignResult[] = []
-      for (let i = 0; i < conceptItems.length; i++) {
-        setBatchProgress(`جارٍ توليد ${i + 1}/${conceptItems.length}…`)
-        const brief = conceptItems[i].brief ?? conceptItems[i].title ?? ''
-        const url = await generateOneDesign(brief, undefined, conceptItems[i].imagePrompt)
-        if (url) {
-          const result = { title: conceptItems[i].title ?? `اتجاه ${i + 1}`, imageUrl: url, brief, preparedPrompt: conceptItems[i].imagePrompt, generationRound: roundId }
+      const selectedConceptIndex = conceptItems.findIndex(item => (item.brief ?? item.title ?? '') === chosenConcept)
+      const conceptsToRender = xPair
+        ? [conceptItems[selectedConceptIndex >= 0 ? selectedConceptIndex : 0]]
+        : conceptItems
+      for (let i = 0; i < conceptsToRender.length; i++) {
+        setBatchProgress(xPair ? 'جارٍ توليد لوحة X الواحدة والشريط المرافق…' : `جارٍ توليد ${i + 1}/${conceptsToRender.length}…`)
+        const brief = conceptsToRender[i].brief ?? conceptsToRender[i].title ?? ''
+        const generated = await generateOneDesign(brief, undefined, conceptsToRender[i].imagePrompt)
+        if (generated) {
+          const result = { title: xPair ? 'لوحة X + الشريط' : conceptsToRender[i].title ?? `اتجاه ${i + 1}`, ...generated, brief, preparedPrompt: conceptsToRender[i].imagePrompt, generationRound: roundId }
           results.push(result)
           setBatchResults(prev => {
             const next = [...prev, result]
@@ -420,7 +462,7 @@ export default function AIStudioPanel({
         }
       }
       setNoteByIndex({})
-      if (results.length) showToast(`تم توليد ${results.length} تصاميم`, 'success')
+      if (results.length) showToast(xPair ? 'تم توليد لوحة X واحدة مع شريطها' : `تم توليد ${results.length} تصاميم`, 'success')
     } catch {
       showToast('حدث خطأ أثناء التوليد المجمّع', 'error')
     } finally {
@@ -446,10 +488,10 @@ export default function AIStudioPanel({
     if (!note) { showToast('اكتب ملاحظة لإعادة التوليد', 'error'); return }
     setRegenIndex(i)
     try {
-      const url = await generateOneDesign(r.brief, note, r.preparedPrompt)
-      if (url) {
+      const generated = await generateOneDesign(r.brief, note, r.preparedPrompt)
+      if (generated) {
         setBatchResults(prev => {
-          const next = prev.map((x, idx) => (idx === i ? { ...x, imageUrl: url } : x))
+          const next = prev.map((x, idx) => (idx === i ? { ...x, ...generated } : x))
           persistStudioState({ designs: next }) // حفظ التحديث
           return next
         })
@@ -497,10 +539,10 @@ export default function AIStudioPanel({
       const updated = [...batchResults]
       for (let i = 0; i < updated.length; i++) {
         setBulkProgress(`جارٍ إعادة التوليد ${i + 1}/${updated.length}…`)
-        const url = await generateOneDesign(updated[i].brief, note, updated[i].preparedPrompt)
-        if (url) {
-          updated[i] = { ...updated[i], imageUrl: url }
-          setBatchResults(prev => prev.map((x, idx) => idx === i ? { ...x, imageUrl: url } : x))
+        const generated = await generateOneDesign(updated[i].brief, note, updated[i].preparedPrompt)
+        if (generated) {
+          updated[i] = { ...updated[i], ...generated }
+          setBatchResults(prev => prev.map((x, idx) => idx === i ? { ...x, ...generated } : x))
           setSelectedBatch(prev => new Set(prev).add(i))
         }
       }
@@ -518,19 +560,19 @@ export default function AIStudioPanel({
     if (!chosenConcept.trim()) { showToast('لا يوجد اتجاه معتمد', 'error'); return }
     setRegenSingle(true)
     try {
-      const url = await generateOneDesign(chosenConcept, note, chosenPreparedPrompt)
-      if (url) { setImageUrl(url); showToast('تم إعادة توليد التصميم بناءً على ملاحظتك', 'success') }
+      const generated = await generateOneDesign(chosenConcept, note, chosenPreparedPrompt)
+      if (generated) { setImageUrl(generated.imageUrl); setSingleImageUrls(generated.imageUrls ?? [generated.imageUrl]); showToast('تم إعادة توليد التصميم بناءً على ملاحظتك', 'success') }
     } finally {
       setRegenSingle(false)
     }
   }
 
-  const cardCls = 'bg-card rounded-2xl border border-border p-5 space-y-3 shadow-sm'
+  const cardCls = 'bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3 shadow-sm'
 
   return (
     <div className="space-y-4" dir="rtl">
       <div className="flex items-center gap-2 flex-wrap">
-        <h3 className="text-lg font-black text-dark">🤖 استوديو الذكاء الاصطناعي</h3>
+        <h3 className="text-lg font-black text-[var(--dark)]">🤖 استوديو الذكاء الاصطناعي</h3>
         {isPost && (
           <span className="text-xs bg-green/10 text-green-700 font-bold px-2 py-0.5 rounded-full">
             منشور {(postIndex as number) + 1}
@@ -541,14 +583,16 @@ export default function AIStudioPanel({
 
       {/* ── اختيار صور المصدر (يمكن اختيار أكثر من صورة) ── */}
       <div className={cardCls}>
-        <h4 className="font-bold text-dark">اختيار صور المصدر</h4>
+        <h4 className="font-bold text-[var(--dark)]">اختيار صور المصدر</h4>
+        {isPartnerOrder && partnerImagesStatus === 'loading' && <p role="status" className="text-sm text-[var(--muted)]">جارٍ تحميل صور الخبر…</p>}
+        {isPartnerOrder && partnerImagesStatus === 'error' && <p role="alert" className="text-sm text-red-700">تعذر تحميل صور الخبر. أعد فتح الاستديو للمحاولة مجددًا.</p>}
         {contentImages.length === 0 ? (
-          <p className="text-sm text-muted">
+          <p className="text-sm text-[var(--muted)]">
             الصورة المرجعية اختيارية. بدونها سيُستخدم رسم رمزي للمجال بلا وجوه مولّدة.
           </p>
         ) : (
           <>
-            <p className="text-xs text-muted">اختر صورة أو أكثر لتُضمَّن جميعها في التصميم ويُبنى عليها التحليل والاتجاهات:</p>
+            <p className="text-xs text-[var(--muted)]">اختر صورة أو أكثر لتُضمَّن جميعها في التصميم ويُبنى عليها التحليل والاتجاهات:</p>
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
               {contentImages.map((url) => {
                 const on = selectedImages.includes(url)
@@ -558,7 +602,7 @@ export default function AIStudioPanel({
                     type="button"
                     onClick={() => toggleImage(url)}
                     className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all ${
-                      on ? 'border-green ring-2 ring-green/30' : 'border-border'
+                      on ? 'border-green ring-2 ring-green/30' : 'border-[var(--hairline)]'
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -579,7 +623,7 @@ export default function AIStudioPanel({
         )}
 
         {/* رفع صورة مصدر من الأدمن */}
-        <label className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-border text-sm text-muted hover:border-green hover:text-green cursor-pointer transition-colors">
+        <label className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-[var(--hairline)] text-sm text-[var(--muted)] hover:border-green hover:text-green cursor-pointer transition-colors">
           <input
             type="file"
             accept="image/png,image/jpeg,image/jpg,image/webp"
@@ -592,12 +636,12 @@ export default function AIStudioPanel({
 
         {/* معلومات إضافية قبل التحليل */}
         <div className="pt-1">
-          <label className="block text-xs font-medium text-dark mb-1">معلومات إضافية (اختياري):</label>
+          <label className="block text-xs font-medium text-[var(--dark)] mb-1">معلومات إضافية (اختياري):</label>
           <textarea
             value={extraInfo}
             onChange={(e) => setExtraInfo(e.target.value)}
             placeholder="أضِف أي معلومات تُراعى في التحليل والاتجاهات والتصميم (سياق، أسماء، تفاصيل غير موجودة بالخبر...)"
-            className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[70px] resize-y"
+            className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[70px] resize-y"
           />
         </div>
       </div>
@@ -606,8 +650,8 @@ export default function AIStudioPanel({
       <div className={cardCls}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h4 className="font-bold text-dark">⚡ توليد تلقائي لكل الخطوات</h4>
-            <p className="text-xs text-muted mt-0.5">
+            <h4 className="font-bold text-[var(--dark)]">⚡ توليد تلقائي لكل الخطوات</h4>
+            <p className="text-xs text-[var(--muted)] mt-0.5">
               ينفّذ الخطوات تباعاً: تحليل ← تغريدات ← اتجاهات ← تصميم كل الاتجاهات.
             </p>
           </div>
@@ -621,7 +665,7 @@ export default function AIStudioPanel({
           </Button>
         </div>
         {autoRunning && (
-          <div className="flex items-center gap-2 text-sm text-muted">
+          <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
             <LoadingSpinner size="sm" />
             <span>{autoStage || 'جارٍ التنفيذ…'}</span>
           </div>
@@ -633,12 +677,12 @@ export default function AIStudioPanel({
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
       {/* ── الخطوة 1 — تحليل الخبر ── */}
-      <details className="group bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-cream/40">
+      <details className="group bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] shadow-sm overflow-hidden">
+        <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-[var(--surface-2)]/40">
           <div className="flex-1"><StepHead n={1} title="تحليل الخبر" subtitle="استخراج عناصر الخبر لبناء المحتوى" done={!!analysis} /></div>
           <span className="w-7 h-7 rounded-full border border-green/30 text-green flex items-center justify-center font-bold group-open:rotate-45 transition-transform">+</span>
         </summary>
-        <div className="border-t border-border p-4 space-y-3">
+        <div className="border-t border-[var(--hairline)] p-4 space-y-3">
         <Button
           onClick={() => callStep('analyze')}
           loading={loadingStep === 'analyze'}
@@ -650,7 +694,7 @@ export default function AIStudioPanel({
         {analysis && (
           <pre
             dir="rtl"
-            className="bg-cream rounded-xl p-3 text-xs text-dark whitespace-pre-wrap max-h-72 overflow-y-auto border border-border"
+            className="bg-[var(--surface-2)] rounded-xl p-3 text-xs text-[var(--dark)] whitespace-pre-wrap max-h-72 overflow-y-auto border border-[var(--hairline)]"
           >
             {JSON.stringify(analysis, null, 2)}
           </pre>
@@ -659,12 +703,12 @@ export default function AIStudioPanel({
       </details>
 
       {/* ── الخطوة 2 — التغريدات ── */}
-      <details className="group bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-cream/40">
+      <details className="group bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] shadow-sm overflow-hidden">
+        <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-[var(--surface-2)]/40">
           <div className="flex-1"><StepHead n={2} title="التغريدات" subtitle="٣ تغريدات بزوايا ومطالع متنوّعة" done={!!tweets} /></div>
           <span className="w-7 h-7 rounded-full border border-green/30 text-green flex items-center justify-center font-bold group-open:rotate-45 transition-transform">+</span>
         </summary>
-        <div className="border-t border-border p-4 space-y-3">
+        <div className="border-t border-[var(--hairline)] p-4 space-y-3">
         <Button
           onClick={() => callStep('tweets')}
           loading={loadingStep === 'tweets'}
@@ -677,17 +721,17 @@ export default function AIStudioPanel({
           <div className="space-y-2">
             <pre
               dir="rtl"
-              className="bg-cream rounded-xl p-3 text-xs text-dark whitespace-pre-wrap max-h-60 overflow-y-auto border border-border"
+              className="bg-[var(--surface-2)] rounded-xl p-3 text-xs text-[var(--dark)] whitespace-pre-wrap max-h-60 overflow-y-auto border border-[var(--hairline)]"
             >
               {tweets}
             </pre>
-            <label className="block text-xs font-medium text-dark">
+            <label className="block text-xs font-medium text-[var(--dark)]">
               التغريدة المختارة (عدّلها قبل الإرسال):
             </label>
             <textarea
               value={selectedTweet}
               onChange={(e) => setSelectedTweet(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[90px] resize-y"
+              className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[90px] resize-y"
             />
           </div>
         )}
@@ -695,12 +739,12 @@ export default function AIStudioPanel({
       </details>
 
       {/* ── الخطوة 3 — اتجاهات التصميم ── */}
-      <details className="group bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-cream/40">
+      <details className="group bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] shadow-sm overflow-hidden">
+        <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-[var(--surface-2)]/40">
           <div className="flex-1"><StepHead n={3} title="اتجاهات التصميم" subtitle="٣ اتجاهات مختلفة بناءً على الخبر والصورة" done={conceptItems.length > 0} /></div>
           <span className="w-7 h-7 rounded-full border border-green/30 text-green flex items-center justify-center font-bold group-open:rotate-45 transition-transform">+</span>
         </summary>
-        <div className="border-t border-border p-4 space-y-3">
+        <div className="border-t border-[var(--hairline)] p-4 space-y-3">
         <Button
           onClick={() => callStep('concepts')}
           loading={loadingStep === 'concepts'}
@@ -718,19 +762,19 @@ export default function AIStudioPanel({
                 <div
                   key={i}
                   className={`rounded-xl border p-3 text-xs space-y-1 transition-all ${
-                    isChosen ? 'border-green ring-2 ring-green/30 bg-green/5' : 'border-border bg-cream'
+                    isChosen ? 'border-green ring-2 ring-green/30 bg-green/5' : 'border-[var(--hairline)] bg-[var(--surface-2)]'
                   }`}
                 >
-                  <div className="font-bold text-dark">{c.title ?? `اتجاه ${i + 1}`}</div>
+                  <div className="font-bold text-[var(--dark)]">{c.title ?? `اتجاه ${i + 1}`}</div>
                   {c.mood && <div className="text-[11px] text-green-700">{c.mood}</div>}
-                  <p className="text-[11px] text-muted whitespace-pre-wrap max-h-32 overflow-y-auto">
+                  <p className="text-[11px] text-[var(--muted)] whitespace-pre-wrap max-h-32 overflow-y-auto">
                     {brief}
                   </p>
                   <button
                     type="button"
                     onClick={() => { setChosenConcept(brief); setChosenPreparedPrompt(c.imagePrompt) }}
                     className={`mt-1 w-full rounded-lg py-1 text-[11px] font-bold transition-colors ${
-                      isChosen ? 'bg-green text-white' : 'bg-white border border-border text-dark hover:border-green'
+                      isChosen ? 'bg-green text-white' : 'bg-white border border-[var(--hairline)] text-[var(--dark)] hover:border-green'
                     }`}
                   >
                     {isChosen ? '✓ معتمد للمفرد' : 'اعتمد للمفرد'}
@@ -740,14 +784,14 @@ export default function AIStudioPanel({
             })}
           </div>
         )}
-        <label className="block text-xs font-medium text-dark">
+        <label className="block text-xs font-medium text-[var(--dark)]">
           الاتجاه المعتمد (للتصميم المفرد — عدّله إن شئت):
         </label>
         <textarea
           value={chosenConcept}
           onChange={(e) => { setChosenConcept(e.target.value); setChosenPreparedPrompt(undefined) }}
           placeholder="اضغط «اعتمد للمفرد» على أحد الاتجاهات أعلاه، أو اكتب اتجاهاً يدوياً."
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[80px] resize-y"
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[80px] resize-y"
         />
         </div>
       </details>
@@ -755,7 +799,12 @@ export default function AIStudioPanel({
 
       {/* ── الخطوة 4 — توليد التصميم ── */}
       <div className={cardCls}>
-        <StepHead n={4} title="توليد التصميم" subtitle="صمّم الاتجاهات الثلاثة أو الاتجاه المعتمد" done={batchResults.length > 0 || !!imageUrl} />
+        <StepHead n={4} title="توليد التصميم" subtitle={xPair ? 'لوحة X رئيسية واحدة مع شريط مستقل ملاصق' : 'صمّم الاتجاهات الثلاثة أو الاتجاه المعتمد'} done={batchResults.length > 0 || !!imageUrl} />
+
+        <label className="flex items-start gap-2 rounded-xl border border-[var(--hairline)] bg-white p-3 text-sm">
+          <input type="checkbox" checked={xPair} onChange={e => setXPair(e.target.checked)} className="mt-1 accent-green" />
+          <span><b>لوحة X واحدة مع شريطها</b><span className="block text-xs text-[var(--muted)]">ملفان متجاوران لمنشور واحد: شريط 240×1600 بنسيج هندسي هادئ، رمز أصلي كبير أعلى الشريط، وعبارة عربية واحدة عمودية تضم اسمًا مختصرًا كبيرًا ووصفًا ليمونيًا. تذييل الشريط العاجي واسم First1Saudi يطابقان خط تذييل اللوحة الرئيسية. لا تتغير اللوحة الرئيسية 1200×1600 أو تذييلها. يرسل PostPulse الملفين إلى X واللوحة الرئيسية وحدها إلى بقية القنوات.</span></span>
+        </label>
 
         {/* توليد الاتجاهات الثلاثة دفعة واحدة */}
         <div className="space-y-2">
@@ -765,10 +814,10 @@ export default function AIStudioPanel({
             disabled={batchLoading || loadingStep !== null || !analysis || conceptItems.length === 0}
             size="sm"
           >
-            🎨 صمّم الاتجاهات الثلاثة
+            {xPair ? '🎨 توليد اللوحة الواحدة والشريط' : '🎨 صمّم الاتجاهات الثلاثة'}
           </Button>
           {batchLoading && (
-            <div className="flex items-center gap-2 text-sm text-muted">
+            <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
               <LoadingSpinner size="sm" />
               <span>{batchProgress || 'جارٍ التوليد المجمّع…'}</span>
             </div>
@@ -781,21 +830,21 @@ export default function AIStudioPanel({
           )}
           {activeRoundResults.length > 0 && (
             <div ref={designResultsRef} className="space-y-3">
-              <p className="text-xs text-muted">اختر التصاميم لإرسالها للعميل، أو اكتب ملاحظة وأعد توليد أي تصميم:</p>
+              <p className="text-xs text-[var(--muted)]">اختر التصاميم لإرسالها للعميل، أو اكتب ملاحظة وأعد توليد أي تصميم:</p>
               {designRounds.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto border-b border-border pb-2" aria-label="جولات توليد التصاميم">
+                <div className="flex gap-2 overflow-x-auto border-b border-[var(--hairline)] pb-2" aria-label="جولات توليد التصاميم">
                   {designRounds.map((roundId, roundIndex) => {
                     const count = batchResults.filter(design => (design.generationRound ?? 'legacy') === roundId).length
                     const generatedRoundNumber = designRounds.filter(id => id !== 'legacy').indexOf(roundId) + 1
-                    return <button key={roundId} type="button" onClick={() => setActiveRound(roundId)} className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${activeRound === roundId ? 'border-green bg-green text-white' : 'border-border bg-white text-dark'}`}>{roundId === 'legacy' ? 'التصاميم السابقة' : `جولة توليد ${generatedRoundNumber}`} <span className="opacity-80">({count})</span></button>
+                    return <button key={roundId} type="button" onClick={() => setActiveRound(roundId)} className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${activeRound === roundId ? 'border-green bg-green text-white' : 'border-[var(--hairline)] bg-white text-[var(--dark)]'}`}>{roundId === 'legacy' ? 'التصاميم السابقة' : `جولة توليد ${generatedRoundNumber}`} <span className="opacity-80">({count})</span></button>
                   })}
                 </div>
               )}
               {/* إعادة توليد كل التصاميم بملاحظة واحدة (حذف نص/إضافة نص/تعديل عام) */}
               <div className="rounded-xl border border-green/40 bg-green/5 p-3 space-y-2">
-                <p className="text-[11px] text-muted">✍️ ملاحظة تُطبَّق على كل التصاميم معاً — مثل: احذف نص «كذا»، أضِف «كذا»، أو تعديل عام على التصميم.</p>
+                <p className="text-[11px] text-[var(--muted)]">✍️ ملاحظة تُطبَّق على كل التصاميم معاً — مثل: احذف نص «كذا»، أضِف «كذا»، أو تعديل عام على التصميم.</p>
                 <textarea value={bulkNote} onChange={e => setBulkNote(e.target.value)} disabled={bulkBusy}
-                  placeholder="اكتب ملاحظة لإعادة توليد كل التصاميم..." className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[60px] resize-y" />
+                  placeholder="اكتب ملاحظة لإعادة توليد كل التصاميم..." className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[60px] resize-y" />
                 <div className="flex items-center gap-2">
                   <Button onClick={regenerateAllWithNote} loading={bulkBusy} disabled={bulkBusy || regenIndex !== null || batchLoading || !bulkNote.trim()} size="sm">
                     🔁 أعد توليد الكل بالملاحظة
@@ -808,16 +857,21 @@ export default function AIStudioPanel({
                   const on = selectedBatch.has(i)
                   const regenerating = regenIndex === i
                   return (
-                    <div key={i} className={`rounded-xl border-2 p-2 transition-all ${on ? 'border-green bg-green/5' : 'border-border'}`}>
+                    <div key={i} className={`rounded-xl border-2 p-2 transition-all ${on ? 'border-green bg-green/5' : 'border-[var(--hairline)]'}`}>
                       <div className="flex gap-3">
                         <button
                           type="button"
                           onClick={() => toggleBatch(i)}
-                          className="relative w-24 flex-shrink-0 rounded-lg overflow-hidden border border-border"
+                          className="relative w-[115px] flex-shrink-0 rounded-lg overflow-hidden border border-[var(--hairline)]"
                           title={on ? 'مختار للإرسال' : 'اضغط للاختيار'}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={r.imageUrl} alt={r.title} className="w-full aspect-[4/5] object-cover" />
+                          {r.imageUrls?.length === 2
+                            ? <div className="flex h-32 w-[115px] items-stretch overflow-hidden bg-[#FCFAF3]">
+                                <img src={r.imageUrls[0]} alt={`${r.title} — الشريط الجانبي لـ X`} className="h-32 w-[19px] object-cover" />
+                                <img src={r.imageUrls[1]} alt={`${r.title} — اللوحة الرئيسية لـ X`} className="h-32 w-24 object-cover" />
+                              </div>
+                            : <img src={r.imageUrl} alt={r.title} className="w-full aspect-[3/4] object-cover" />}
                           {on && (
                             <span className="absolute top-1 left-1 w-5 h-5 rounded-full bg-green text-white text-xs flex items-center justify-center">✓</span>
                           )}
@@ -827,14 +881,14 @@ export default function AIStudioPanel({
                         </button>
                         <div className="flex-1 min-w-0 space-y-1.5">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-dark text-xs truncate">{r.title}</span>
+                            <span className="font-bold text-[var(--dark)] text-xs truncate">{r.title}</span>
                             <button type="button" onClick={() => setLightbox(r.imageUrl)} className="text-[11px] text-green hover:underline">⛶ تكبير</button>
                           </div>
                           <textarea
                             value={noteByIndex[i] ?? ''}
                             onChange={e => setNoteByIndex(prev => ({ ...prev, [i]: e.target.value }))}
                             placeholder="التعديل المطلوب (مثال: احذف كلمة «كذا»، أضِف «كذا»، كبّر الاسم، اجعل الخلفية أغمق...)"
-                            className="w-full px-2 py-1.5 rounded-lg border border-border bg-white text-xs min-h-[52px] resize-y"
+                            className="w-full px-2 py-1.5 rounded-lg border border-[var(--hairline)] bg-white text-xs min-h-[52px] resize-y"
                           />
                           <div className="flex flex-wrap gap-2">
                             <Button
@@ -864,7 +918,7 @@ export default function AIStudioPanel({
                               {featuredCover === r.imageUrl ? '⭐ مميّز في المجلة' : '⭐ ضمّن في المجلة'}
                             </Button>
                             <Button
-                              onClick={() => openPublish(r.imageUrl)}
+                              onClick={() => openPublish(r.imageUrl, r.imageUrls)}
                               loading={publishingCover === r.imageUrl}
                               disabled={publishingCover !== null}
                               variant={publishedCover === r.imageUrl ? 'secondary' : 'outline'}
@@ -881,7 +935,7 @@ export default function AIStudioPanel({
               </div>
               <Button
                 onClick={() => {
-                  const urls = activeRoundResults.filter(({ index }) => selectedBatch.has(index)).map(({ design }) => design.imageUrl)
+                  const urls = activeRoundResults.filter(({ index }) => selectedBatch.has(index)).flatMap(({ design }) => design.imageUrls ?? [design.imageUrl])
                   if (!urls.length) { showToast('اختر تصميماً واحداً على الأقل', 'error'); return }
                   onUsedContent(selectedTweet, urls, isPost ? (postIndex as number) : 0)
                 }}
@@ -894,8 +948,8 @@ export default function AIStudioPanel({
           )}
         </div>
 
-        <div className="border-t border-border pt-3 space-y-2">
-          <p className="text-xs text-muted">أو صمّم الاتجاه المعتمد فقط (تصميم واحد):</p>
+        <div className="border-t border-[var(--hairline)] pt-3 space-y-2">
+          <p className="text-xs text-[var(--muted)]">أو صمّم الاتجاه المعتمد فقط (تصميم واحد):</p>
           <Button
             onClick={() => callStep('image')}
             loading={loadingStep === 'image'}
@@ -908,7 +962,7 @@ export default function AIStudioPanel({
             صمّم الصورة (مفرد)
           </Button>
           {loadingStep === 'image' && (
-            <div className="flex items-center gap-2 text-sm text-muted">
+            <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
               <LoadingSpinner size="sm" />
               <span>جارٍ توليد التصميم… قد يستغرق دقيقة</span>
             </div>
@@ -920,27 +974,28 @@ export default function AIStudioPanel({
                 src={imageUrl}
                 alt="التصميم المولّد"
                 onClick={() => setLightbox(imageUrl)}
-                className="max-w-xs rounded-xl border border-border cursor-zoom-in"
+                className="max-w-xs rounded-xl border border-[var(--hairline)] cursor-zoom-in"
                 title="اضغط للتكبير"
               />
+              {singleImageUrls.length === 2 && <div className="grid max-w-md grid-cols-[1fr_5fr] gap-1"><img src={singleImageUrls[0]} alt="شريط X" className="h-28 w-full object-contain bg-green/10 rounded"/><img src={singleImageUrls[1]} alt="التصميم الأساسي لمنشور X" className="h-28 w-full object-contain bg-white rounded"/></div>}
               {imagePrompt && (
-                <details className="text-xs text-muted">
+                <details className="text-xs text-[var(--muted)]">
                   <summary className="cursor-pointer">عرض البرومبت المستخدم</summary>
                   <pre
                     dir="rtl"
-                    className="bg-cream rounded-xl p-3 mt-2 whitespace-pre-wrap max-h-60 overflow-y-auto border border-border"
+                    className="bg-[var(--surface-2)] rounded-xl p-3 mt-2 whitespace-pre-wrap max-h-60 overflow-y-auto border border-[var(--hairline)]"
                   >
                     {imagePrompt}
                   </pre>
                 </details>
               )}
               {/* ملاحظة وإعادة توليد التصميم المفرد */}
-              <div className="bg-cream/60 rounded-xl p-2 space-y-1.5">
+              <div className="bg-[var(--surface-2)]/60 rounded-xl p-2 space-y-1.5">
                 <textarea
                   value={singleNote}
                   onChange={e => setSingleNote(e.target.value)}
                   placeholder="ملاحظة لإعادة توليد هذا التصميم (مثال: اجعل الخلفية أغمق، كبّر الاسم...)"
-                  className="w-full px-2 py-1.5 rounded-lg border border-border bg-white text-xs min-h-[52px] resize-y"
+                  className="w-full px-2 py-1.5 rounded-lg border border-[var(--hairline)] bg-white text-xs min-h-[52px] resize-y"
                 />
                 <Button
                   onClick={regenerateSingle}
@@ -954,7 +1009,7 @@ export default function AIStudioPanel({
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
-                  onClick={() => onUsedContent(selectedTweet, [imageUrl], isPost ? (postIndex as number) : 0)}
+                  onClick={() => onUsedContent(selectedTweet, singleImageUrls.length === 2 ? singleImageUrls : [imageUrl], isPost ? (postIndex as number) : 0)}
                   variant="secondary"
                   size="sm"
                 >
@@ -970,7 +1025,7 @@ export default function AIStudioPanel({
                   {featuredCover === imageUrl ? '⭐ مميّز في المجلة' : '⭐ ضمّن في المجلة'}
                 </Button>
                 <Button
-                  onClick={() => openPublish(imageUrl)}
+                  onClick={() => openPublish(imageUrl, singleImageUrls)}
                   loading={publishingCover === imageUrl}
                   disabled={publishingCover !== null}
                   variant={publishedCover === imageUrl ? 'secondary' : 'outline'}
@@ -993,25 +1048,25 @@ export default function AIStudioPanel({
           onClick={() => publishingCover ? null : setPublishCover(null)}
         >
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-border">
-              <h3 className="font-black text-dark text-base">📣 النشر عبر القنوات</h3>
-              <p className="text-xs text-muted mt-0.5">سيُنشر النص أدناه مع التصميم في <b>كل القنوات المربوطة</b> في Post‑Pulse فوراً.</p>
+            <div className="px-5 py-4 border-b border-[var(--hairline)]">
+              <h3 className="font-black text-[var(--dark)] text-base">📣 النشر عبر القنوات</h3>
+              <p className="text-xs text-[var(--muted)] mt-0.5">سيُنشر النص أدناه مع التصميم في <b>كل القنوات المربوطة</b> في Post‑Pulse فوراً.</p>
             </div>
             <div className="px-5 py-4 overflow-y-auto space-y-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={publishCover} alt="التصميم" className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-border" />
+              <img src={publishCover} alt="التصميم" className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-[var(--hairline)]" />
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">نص المنشور (عدّله قبل النشر):</label>
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">نص المنشور (عدّله قبل النشر):</label>
                 <textarea
                   value={publishText}
                   onChange={e => setPublishText(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[140px] resize-y"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[140px] resize-y"
                   placeholder="اكتب نص المنشور..."
                 />
-                <p className="text-[11px] text-muted mt-1">{publishText.length} حرف</p>
+                <p className="text-[11px] text-[var(--muted)] mt-1">{publishText.length} حرف</p>
               </div>
             </div>
-            <div className="px-5 py-3 border-t border-border flex gap-2">
+            <div className="px-5 py-3 border-t border-[var(--hairline)] flex gap-2">
               <Button onClick={confirmPublish} loading={publishingCover === publishCover} disabled={!!publishingCover || !publishText.trim()} className="flex-1">
                 🚀 انشر الآن
               </Button>

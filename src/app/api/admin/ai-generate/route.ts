@@ -3,12 +3,11 @@ import OpenAI from 'openai'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
 import { getOpenAI, chatComplete, SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, buildConceptDirectives, buildTweetDirectives } from '@/lib/openai'
 import { logGeneratedDesign } from '@/lib/newsletter'
-import { generateImageWithOpenAI, imageGenerationErrorMessage } from '@/lib/image-generation'
-import { buildCompactImagePrompt, buildStudioSafetyFallbackPrompt, prepareConceptImagePrompts } from '@/lib/ai-studio'
-import { compositeLogoBottomRight, resizeToPoster } from '@/lib/logo-overlay'
+import { imageGenerationErrorMessage } from '@/lib/image-generation'
+import { prepareConceptImagePrompts, generateDesign } from '@/lib/ai-studio'
 import { completeGenerationJob, failGenerationJob, startGenerationJob, throwIfGenerationCancelled } from '@/lib/generation-jobs'
-import { selectEditorialTemplate } from '@/lib/editorial-template-selector'
 import { normalizeImageUrls, normalizeSupportingDocuments } from '@/lib/request-attachments'
+import { isPartnerStudioImage, isPartnerStudioImageRef, partnerStudioImageRef } from '@/lib/partners/studio-media'
 import { greetingCopyFromNewsText } from '@/lib/studio-print-copy'
 
 export const dynamic = 'force-dynamic'
@@ -38,6 +37,7 @@ export async function POST(req: Request) {
     preparedPrompt?: string
     postIndex?: number
     note?: string
+    xPair?: boolean
   }
   try {
     body = await req.json()
@@ -52,13 +52,12 @@ export async function POST(req: Request) {
 
   // ── دعم اختيار أكثر من صورة مصدر تُضمَّن جميعها في التحليل والاتجاهات والتصميم ──
   // التوافق الخلفي: إن لم تُرسل sourceImages نستخدم sourceImage المفردة.
-  const requestedSourceImages: string[] = normalizeImageUrls(
-    Array.isArray(body.sourceImages) && body.sourceImages.length
-      ? body.sourceImages
-      : sourceImage
-        ? [sourceImage]
-        : [],
-  )
+  const sourceSelection = Array.isArray(body.sourceImages) && body.sourceImages.length
+    ? body.sourceImages
+    : sourceImage ? [sourceImage] : []
+  const requestedSourceImages = [...new Set(sourceSelection.flatMap(value =>
+    isPartnerStudioImageRef(value) ? [value] : normalizeImageUrls([value]),
+  ))].slice(0, 8)
   // معلومات إضافية يدخلها الأدمن قبل التحليل (تُدمج مع نص الخبر).
   const extraInfoText =
     typeof extraInfo === 'string' && extraInfo.trim()
@@ -105,11 +104,29 @@ export async function POST(req: Request) {
   )
   const supportingUrls = new Set(supportingDocuments.map(document => document.url))
   const allowedImages = new Set([...baseImages, ...adminUploads].filter(url => !supportingUrls.has(url)))
-  const sourceImages = requestedSourceImages.filter(url => allowedImages.has(url))
-  if (requestedSourceImages.length !== sourceImages.length) {
+  const partnerPaths = new Map<string, string>()
+  if (!isCampaignPost && reqRow.partner_id && requestedSourceImages.some(isPartnerStudioImageRef)) {
+    const { data: files, error } = await service.from('partner_files')
+      .select('id,path,name,mime_type').eq('request_id', requestId).eq('completed', true)
+    if (error) return NextResponse.json({ error: 'تعذر تحميل صور الخبر' }, { status: 503 })
+    for (const file of (files ?? []).filter(isPartnerStudioImage)) {
+      partnerPaths.set(partnerStudioImageRef(file.id), file.path)
+    }
+  }
+  if (requestedSourceImages.some(url => !allowedImages.has(url) && !partnerPaths.has(url))) {
     return NextResponse.json({ error: 'يمكن استخدام الصور الشخصية أو صور الاستوديو فقط كمراجع للتصميم' }, { status: 400 })
   }
-  const primarySource: string | null = sourceImages[0] ?? null
+  const resolvedImages = await Promise.all(requestedSourceImages.map(async url => {
+    const path = partnerPaths.get(url)
+    if (!path) return url
+    const { data, error } = await service.storage.from('partner-files').createSignedUrl(path, 600)
+    return error ? null : data?.signedUrl ?? null
+  }))
+  const sourceImages = resolvedImages.filter((url): url is string => url !== null)
+  if (sourceImages.length !== requestedSourceImages.length) {
+    return NextResponse.json({ error: 'تعذر فتح صور الخبر' }, { status: 503 })
+  }
+  const primarySource: string | null = requestedSourceImages[0] ?? null
 
   let newsText: string
   let priorAnalysis: unknown
@@ -130,10 +147,10 @@ export async function POST(req: Request) {
   // ── سياق الحملة: نمرّر بقية المنشورات لمنع تكرار المعلومة أو الزاوية ──
   let campaignContext = ''
   if (isCampaignPost) {
-    const posts = Array.isArray(reqRow.campaign_posts) ? reqRow.campaign_posts : []
-    const otherPosts: Array<{ post: any; index: number }> = posts
-      .map((post: any, index: number) => ({ post, index }))
-      .filter((entry: { post: any; index: number }) => entry.index !== postIndex)
+    const posts: Array<{ title?: string | null; content?: string | null }> = Array.isArray(reqRow.campaign_posts) ? reqRow.campaign_posts : []
+    const otherPosts = posts
+      .map((post, index) => ({ post, index }))
+      .filter(entry => entry.index !== postIndex)
       .slice(0, 8)
     if (otherPosts.length) {
       campaignContext =
@@ -348,61 +365,20 @@ export async function POST(req: Request) {
       }
 
       // Fetch the brand logo URL (if configured) so we can reference it in the prompt.
-      const { data: brand } = await service
-        .from('brand_settings')
-        .select('first1saudi_logo_url')
-        .eq('id', 1)
-        .single()
-      const logoUrl: string | null = brand?.first1saudi_logo_url ?? null
-
       // Persist the chosen concept immediately.
       await saveStep({ chosenConcept: { text: chosenConcept } })
-
-      const templateDirective = await selectEditorialTemplate({
-        sourceImageUrls: sourceImages,
-        variantKey: `${chosenConcept}:${note ?? ''}`,
-      })
-      // البرومبتات المحفوظة مع المفاهيم القديمة قد تحتوي أوامر تعديل حساسة على
-      // الأشخاص. نستخدم الحقائق والاتجاه الحاليين فقط لبناء موجّه قصير وآمن.
-      void preparedPrompt
-      const designPrompt = buildCompactImagePrompt({
+      // يولد الشريط من الشعار والعنوان الموثق، ويولد التصميم الرئيسي بالصورة الأصلية.
+      const result = await generateDesign(openai, {
         analysis: priorAnalysis,
         chosenConcept: String(chosenConcept ?? ''),
+        sourceImages,
         sourceText: newsText,
         note,
-        templateDirective,
+        preparedPrompt: typeof preparedPrompt === 'string' ? preparedPrompt : undefined,
+        xPair: body.xPair === true,
       })
-
+      const { imageUrl, imageUrls, prompt: designPrompt } = result
       await saveStep({ imagePrompt: designPrompt })
-
-      // 2) توليد الصورة عبر OpenAI Images.
-      // نمرّر الصورة الشخصية الحقيقية فقط كمرجع. لا نمرّر اللوقو إطلاقاً لأن
-      // النموذج يُعيد رسمه ويُشوّه نصه العربي — سنُركّبه برمجياً بعد التوليد.
-      const referenceImages = sourceImages
-      // لا نفرض نسبة 4:5 على النموذج — فرضها يجعله يُعيد تكوين المشهد ويتجاهل الصورة الحقيقية.
-      // المقاس النهائي يُضبط بـ sharp إلى 1080×1350 لاحقاً.
-      const { b64 } = await generateImageWithOpenAI(designPrompt, referenceImages, {
-        quality: 'high',
-        safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis: priorAnalysis, chosenConcept: String(chosenConcept ?? ''), sourceText: newsText }),
-      })
-
-      // 3) ضبط المقاس إلى 1080×1350 بالضبط، ثم تركيب لوقو أول سعودي أسفل اليمين (إن وُجد).
-      const rawImage = Buffer.from(b64, 'base64')
-      const posterBase = await resizeToPoster(rawImage)
-      const { buffer: finalImage, mimeType: finalMime } = logoUrl
-        ? await compositeLogoBottomRight(posterBase, logoUrl)
-        : { buffer: posterBase, mimeType: 'image/png' }
-
-      const ext = finalMime.includes('jpeg') || finalMime.includes('jpg') ? 'jpg' : 'png'
-      const suffix = isCampaignPost ? `-p${postIndex}` : ''
-      const path = `ai-${requestId}${suffix}-${Date.now()}.${ext}`
-      const { error: uploadErr } = await service.storage
-        .from('content-images')
-        .upload(path, finalImage, { contentType: finalMime })
-      if (uploadErr) throw new Error(`فشل رفع الصورة: ${uploadErr.message}`)
-
-      const { data: pub } = service.storage.from('content-images').getPublicUrl(path)
-      const imageUrl = pub.publicUrl
 
       // 4) Append to proposed_images and record the per-post/image state.
       const existing: string[] = Array.isArray(reqRow.proposed_images)
@@ -427,12 +403,12 @@ export async function POST(req: Request) {
           content: post?.content ?? reqRow.content ?? null,
           category: reqRow.category ?? null,
           imageUrl,
-          sourceImageUrl: primarySource,
+          sourceImageUrl: isPartnerStudioImageRef(primarySource) ? null : primarySource,
           requestId,
         })
       }
 
-      return success({ imageUrl, prompt: designPrompt })
+      return success({ imageUrl, imageUrls, prompt: designPrompt })
     }
 
     return failure('خطوة غير معروفة')

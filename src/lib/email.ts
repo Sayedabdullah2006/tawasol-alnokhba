@@ -3,6 +3,7 @@
 // throw, so a missing key or transient network blip never blocks the request
 // pipeline that triggered the email.
 
+import { firstSaudiReviewDestination, partnerFollowUpHtml } from './partners/notifications'
 import { createServiceRoleClient } from './supabase-server'
 import * as templates from './email-templates'
 import { sendEnhancedEmail, htmlToText } from './email-deliverability'
@@ -12,7 +13,7 @@ const ADMIN_CC_EMAIL = process.env.ADMIN_CC_EMAIL?.trim() || ADMIN_EMAIL // نس
 
 export type EmailAttachment = { filename: string; content: string; contentType?: string }
 
-export async function sendEmail(to: string | string[], subject: string, html: string, attachments?: EmailAttachment[]): Promise<boolean> {
+export async function sendEmail(to: string | string[], subject: string, html: string, attachments?: EmailAttachment[], brand?: 'awwal-saudi'): Promise<boolean> {
   if (!to || (Array.isArray(to) && to.length === 0)) return false
 
   try {
@@ -31,6 +32,7 @@ export async function sendEmail(to: string | string[], subject: string, html: st
         html,
         cc,
         attachments,
+        brand,
       },
     })
 
@@ -81,10 +83,10 @@ export async function notifyFreeGiftToClient(args: {
 }
 
 export async function notifyPaymentConfirmedToClient(args: {
-  email: string; requestNumber: string; clientName: string; total: number
+  requestId?: string; email: string; requestNumber: string; clientName: string; total: number
 }) {
   const t = templates.paymentConfirmedToClient(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 export async function notifyFreeApprovedToClient(args: {
@@ -102,24 +104,24 @@ export async function notifyQuoteApprovedAwaitingPaymentToClient(args: {
 }
 
 export async function notifyInProgressToClient(args: {
-  email: string; requestNumber: string; clientName: string
+  requestId?: string; email: string; requestNumber: string; clientName: string
 }) {
   const t = templates.inProgressToClient(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 export async function notifyCompletedToClient(args: {
-  email: string; requestNumber: string; clientName: string
+  requestId?: string; email: string; requestNumber: string; clientName: string
 }) {
   const t = templates.completedToClient(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 export async function notifyRejectedToClient(args: {
-  email: string; requestNumber: string; clientName: string; reason: string
+  requestId?: string; email: string; requestNumber: string; clientName: string; reason: string
 }) {
   const t = templates.rejectedToClient(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 export async function sendRegistrationCode(args: {
@@ -158,19 +160,25 @@ export async function sendResetPasswordCode(args: {
 }
 
 export async function notifyStatusUpdateToClient(args: {
-  email: string; requestNumber: string; clientName: string; status: string; statusLabel: string; adminNotes?: string
+  requestId?: string; email: string; requestNumber: string; clientName: string; status: string; statusLabel: string; adminNotes?: string
 }) {
   const t = templates.statusUpdateToClient(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 // ─── Content Review Email Functions ───
 
 export async function notifyContentReadyForReview(args: {
-  email: string; requestNumber: string; clientName: string; proposedContent: string; proposedImages: string[]; edited?: boolean
+  email: string; requestNumber: string; clientName: string; proposedContent: string; proposedImages: string[]; edited?: boolean; requestId?: string; partnerId?: string | null
 }) {
+  if (args.partnerId === 'awwal-saudi' && args.requestId) {
+    const reviewUrl = firstSaudiReviewDestination(args.requestId)
+    if (!reviewUrl) return null
+    const t = templates.firstSaudiContentReadyForReview({ ...args, reviewUrl })
+    return sendEmail(args.email, t.subject, t.html, undefined, 'awwal-saudi')
+  }
   const t = templates.contentReadyForReview(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 export async function sendRequestReviewEmail(args: {
@@ -181,10 +189,10 @@ export async function sendRequestReviewEmail(args: {
 }
 
 export async function notifyRefundUpdateToClient(args: {
-  email: string; requestNumber: string; clientName: string; amount: number; timing: string; isPending: boolean
+  requestId?: string; email: string; requestNumber: string; clientName: string; amount: number; timing: string; isPending: boolean
 }) {
   const t = templates.refundUpdateToClient(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 export async function notifyCampaignReadyForReview(args: {
@@ -198,9 +206,7 @@ export async function notifyCampaignReadyForReview(args: {
   return sendEmail(args.email, t.subject, t.html)
 }
 
-export async function notifyContentApprovedToAdmin(args: {
-  requestNumber: string; clientName: string
-}) {
+export async function notifyContentApprovedToAdmin(args: templates.AdminApprovalEmailData) {
   const t = templates.contentApprovedToAdmin(args)
   return sendEmail(ADMIN_EMAIL, t.subject, t.html)
 }
@@ -212,18 +218,16 @@ export async function notifyContentApprovedToClient(args: {
   return sendEmail(args.email, t.subject, t.html)
 }
 
-export async function notifyContentChangesRequested(args: {
-  requestNumber: string; clientName: string; feedback: string; proposedContent: string
-}) {
+export async function notifyContentChangesRequested(args: templates.AdminChangesEmailData) {
   const t = templates.contentChangesRequested(args)
   return sendEmail(ADMIN_EMAIL, t.subject, t.html)
 }
 
 export async function notifyInfoRequestedToClient(args: {
-  email: string; requestNumber: string; clientName: string; message: string
+  requestId?: string; email: string; requestNumber: string; clientName: string; message: string
 }) {
   const t = templates.infoRequestedToClient(args)
-  return sendEmail(args.email, t.subject, t.html)
+  return sendEmail(args.email, t.subject, await partnerFollowUpHtml(t.html, args.requestId))
 }
 
 export async function notifyMotivateUser(args: { email: string; clientName?: string }) {

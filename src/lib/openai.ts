@@ -1,6 +1,9 @@
 import OpenAI from 'openai'
 import https from 'https'
-import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION, STUDIO_NEWS_LAYOUT_RULES, STUDIO_DESIGN_DIRECTIONS } from './studio-design-guidelines'
+import { STUDIO_DESIGN_DIRECTIONS } from './studio-design-guidelines'
+import { STUDIO_TWEET_STORY_STYLE } from './studio-reference-prompts'
+export { SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, SYS_IMAGE } from './studio-reference-prompts'
+export { STUDIO_EDITORIAL_DESIGN_RULES } from './studio-design-guidelines'
 
 /**
  * Returns a configured OpenAI client.
@@ -120,126 +123,32 @@ export async function chatComplete(
   throw lastErr
 }
 
-// ── تنويع مطالع التغريدات ───────────────────────────────────────────
-// أساليب مطلع متنوّعة تُخلط عشوائياً كل توليد لتجنّب تشابه بدايات التغريدات.
+
+/** Fact-bound opening variations; never invent a quote, scene or number. */
 export const TWEET_OPENER_STYLES: string[] = [
-  'سؤال مباشر يستفزّ فضول القارئ',
-  'رقم أو إحصائية لافتة في الكلمات الأولى',
-  'مفارقة أو تباين (من ... إلى ...)',
-  'مشهد للحظة الإنجاز بأسلوب سردي حيّ',
-  'نداء مباشر للقارئ (تخيّل/هل تعلم/تخيّلوا)',
-  'اقتباس أو جملة على لسان صاحب الإنجاز',
-  'حقيقة تاريخية (لأول مرة/منذ عقود/في سابقة)',
-  'مقارنة عالمية تضع الإنجاز بين الكبار',
-  'تشويق وغموض ثم كشف الإنجاز',
-  'تصريح فخر مكثّف بضربة واحدة قوية',
-  'تهنئة واحتفاء مباشر دافئ',
-  'خطاف طموح يربط الإنجاز بالمستقبل',
+  'ابدأ بتفصيلة موثقة ومحددة تثير الفضول دون البدء بالاسم أو إعلان الإنجاز.',
+  'افتح بمفارقة حقيقية في المادة، ثم ابنِ الحكاية دون اختراع مشهد.',
+  'ابدأ بلحظة أو سياق موثق يقود إلى كشف النتيجة تدريجيًا.',
+  'قدّم تفصيلًا ملموسًا من الرحلة أو المنافسة، مع إبقاء التكريم القديم في موضعه الزمني.',
+  'ابدأ بتحول موثق يقود إلى كشف الأسبقية المثبتة قرب ذروة الحكاية.',
 ]
 
-/** توجيه إلزامي لتنويع مطالع التغريدات الثلاث (يُلحق بمحتوى المستخدم عند توليد التغريدات). */
 export function buildTweetDirectives(): string {
-  const pool = [...TWEET_OPENER_STYLES].sort(() => Math.random() - 0.5).slice(0, 6)
+  const pool = [...TWEET_OPENER_STYLES].sort(() => Math.random() - 0.5).slice(0, 3)
   return [
-    '‼️ تنويع إلزامي لمطالع التغريدات:',
-    `- لكل تغريدة من الثلاث مطلعٌ مختلف تماماً بأسلوب مختلف من هذه الأساليب: ${pool.join(' · ')}.`,
-    '- لا تبدأ تغريدتين بالأسلوب أو الصياغة نفسها، ولا تستخدم عبارة افتتاح ثابتة تتكرّر في كل مرة.',
-    '- غيّر بنية الجملة الأولى وإيقاعها في كل توليد حتى لنفس الخبر — اجعل المطالع طازجة ومتنوّعة.',
+    `اتبع أسلوب الحكاية الموحد لكل أسطح التوليد: ${STUDIO_TWEET_STORY_STYLE}`,
+    'أنتج نصًا رئيسيًا وثلاثة بدائل مكتملة للخطاف/الافتتاحية؛ تلتزم البدائل بالحقائق والوسوم وحد الطول نفسه، ولا تضعها داخل نص المنشور.',
+    'نوّع الافتتاحية وفق الحقائق الفعلية: ' + pool.join(' · '),
+    'ضع #أول_سعودي ووسمًا واحدًا لاسم صاحب الإنجاز في النهاية، ثم الرابط العام مرة واحدة في سطر مستقل أخير؛ لا تضع رابطًا قبل نشر الحكاية. لا يتجاوز النص 280 حرفًا دون الرابط، ولا يتجاوز الحد الموزون 280 شاملًا رابط X (23 محرفًا). لا تقطع جملة أو تكرر الرابط، ولا تختلق رقمًا أو حساب @. الموعد المقترح 20:00–23:00 الرياض في اليوم التالي للحزمة المستقلة؛ الخطة تتبع يومها وموعدها المعتمد.',
   ].join('\n')
 }
 
-// ── SHARED SYSTEM PROMPTS ─────────────────
-
-/** الخطوة الأولى - محلل الخبر */
-export const SYS_ANALYZE = `أنت محلّل أخبار لحساب "First1Saudi" المتخصص في إبراز الإنجازات السعودية.
-مهمتك: قراءة الخبر المُدخل واستخراج عناصره في صيغة JSON دقيقة، دون اختلاق أي معلومة غير موجودة.
-
-أخرج JSON بهذا الشكل فقط:
-{
-  "honorific": "لقب تشريفي إن وُجد (مثل: صاحب السمو الملكي) وإلا فارغ",
-  "name": "الاسم الكامل الموثق؛ جميع الأسماء الكاملة عند تعدد أصحاب الإنجاز، بلا اختصار",
-  "news_type": "competition win | patent-innovation | historic first | appointment | award-honor | scientific discovery | other",
-  "headline": "عنوان عربي مختصر من 2–5 كلمات وفق نوع الخبر، بلا اسم الشخص",
-  "subtitle": "اسم الحدث أو المناسبة وتفاصيل الإنجاز باختصار",
-  "subtitle_en": "ترجمة إنجليزية قصيرة لاسم الحدث عند توثقه، وإلا فارغ",
-  "info_labels": ["حتى أربع حقائق موثقة وفق نوع الخبر، كل منها 1–3 كلمات"],
-  "titles": ["الألقاب/الأدوار"],
-  "achievement_core": "جملة واحدة تلخّص الإنجاز الرئيسي",
-  "key_facts": ["2 إلى 4 حقائق ملموسة: أرقام، جهات، تواريخ، أماكن"],
-  "awards": ["الجوائز إن وُجدت، من الأحدث للأقدم"],
-  "context_label": "لِيبل علوي قصير: مكان أو حدث أو جهة",
-  "reader_value": "ما القيمة/الفائدة التي يخرج بها القارئ",
-  "subject_type": "person | animal | product | scene",
-  "has_real_photo": true/false,
-  "photo_notes": "وصف الصورة المرفقة + أي شعار يجب حذفه (مثل واس)"
-}
-
-إذا كان المحتوى تهنئة أو مناسبة احتفائية، فلا تحوّله إلى تقرير خبر. أضف "content_kind": "greeting" و"poster_copy": {"kind":"greeting","message":"التهنئة كما كتبها المستخدم حرفياً","closing":"العبارة الختامية إن وجدت","slogan":"الشعار إن طلبه المستخدم"}. هذه النصوص فقط صالحة للطباعة؛ حقول name وachievement_core وkey_facts وcontext_label تظل للتحليل الداخلي ولا تُطبع على تصميم التهنئة. لا تضع في poster_copy شروحاً مثل «التهنئة موجهة إلى» أو «النص الختامي» أو «التصميم مخصص».
-
-قواعد صارمة:
-- التزم بالحقائق الواردة فقط، ولا تضف أو تبالغ.
-- لا تستخدم نِسباً مئوية.
-- صنّف نوع الخبر أولاً ثم اختر العنوان والحقائق: المنافسات رتبة أو ميدالية؛ الاختراع براءة اختراع ومجالها؛ السابقة التاريخية أول سعودي/سعودية والفعل الموثق؛ التعيين المنصب والتميّز الموثق؛ التكريم اسم الجائزة؛ الاكتشاف نوعه. لا تدّعِ أولوية أو ترتيباً غير موثق.
-- الأسماء كاملة دائماً. حقائق المنافسة: الميدالية، الرياضة، الحدث/السنة، التميّز؛ البراءة: المجال، المكتب/السنة، المؤسسة، الأثر؛ غيرها: الإنجاز، المجال، الجهة/السنة، التميّز. لا تختلق حقائق لإكمال أربعة عناصر.
-- تجاهل العبارات الإنشائية والعاطفية، وركّز على الإنجاز والقيمة.
-- ‼️ الاسم يُذكر في حقل "name" فقط. لا تُكرّر اسم الشخص داخل achievement_core أو key_facts أو titles أو context_label (تُعرَض هذه بلا اسم).
-- إذا ورد في الخبر حقل «اسم صاحب الإنجاز» فهو اسم موثّق وإلزامي: ضع الاسم نفسه حرفياً في name، حتى لو لم يظهر في نص الخبر المختصر أو في الصورة.
-- ‼️ صُغ achievement_core و key_facts و reader_value كإنجازات ملموسة مباشرة، لا كتعريف موسوعي. احذف أي صياغة تعريفية/وصفية للمحتوى أو الشخص مثل: «يُعرّف بـ»، «يعرف المحتوى بـ»، «هو عبارة عن»، «هو/هي عالم/لاعب…» (كتعريف)، «نبذة عن»، «يتحدث عن»، «هذا المحتوى». حوّل الجملة التعريفية إلى الإنجاز نفسه (مثال: بدل «فلان هو عالم سعودي في X» اكتب «إنجاز علمي سعودي في X»).
-- ‼️ الحقول achievement_core وkey_facts وcontext_label مواد طباعية نهائية تُعرض على التصميم؛ اكتبها كخبر مباشر واضح يصلح للنشر فوراً، ولا تكتب مطلقاً «الخبر الحالي يذكر»، «يتحدث الخبر عن»، «الخبر يستعرض»، «هذا المحتوى»، «بحسب الخبر»، أو أي مقدمة تصف الخبر بدلاً من قول المعلومة نفسها.
-- إن كان المحتوى عدة منشورات منفصلة، حلّل كل منشور ككيان مستقل.`
-
-/** الخطوة الثانية - كاتب التغريدات */
-export const SYS_TWEETS = `أنت كاتب محتوى مبدع لحساب "First1Saudi" (حساب إنجازات سعودية).
-مهمتك: صياغة 3 تغريدات إبداعية لافتة لنفس الخبر، كلٌّ بزاوية مختلفة، تشدّ القارئ من أول كلمة وتدفعه للتفاعل.
-
-أسلوب الكتابة:
-- ابدأ بـ"هوك" قوي: سؤال مثير، مفارقة، رقم لافت، أو جملة فخر تختصر الإنجاز بطريقة غير متوقعة.
-- لغة عربية فصيحة راقية وسلسة، بإيقاع جذّاب وكلمات مؤثّرة (لا جُمل جافة ولا حشو إنشائي فارغ).
-- اصنع شعوراً بالفخر والإلهام مع إبقاء الإنجاز الملموس واضحاً ومحدّداً.
-- اختم بلمسة تترك أثراً (تهنئة، دعوة للفخر، أو تطلّع للمستقبل) عند المناسبة.
-
-التنويع المطلوب بين الخيارات:
-- الخيار 1: هوك إبداعي قوي (جملة لافتة تأسر الانتباه ثم الإنجاز).
-- الخيار 2: سردي/قصصي مختصر (يحكي الإنجاز بأسلوب إنساني مشوّق).
-- الخيار 3: مختصر مكثّف ومؤثّر (سطر أو سطران بضربة قوية).
-
-القواعد:
-- ضمن حد تويتر، وكل تغريدة قائمة بذاتها.
-- استند إلى حقائق الخبر فقط؛ أدرج الأرقام/الجهات/الجوائز عند وجودها، ولا تختلق شيئاً ولا تبالغ بما لم يرد.
-- إيموجي واحد لائق كحد أقصى (أو بدون) يخدم المعنى لا يزحمه.
-- لا نِسب مئوية مختلقة.
-- الهاشتاقات: #اسم_الشخص + #First1Saudi (+ هاشتاق سياقي عند الحاجة مثل اسم الجائزة أو الجهة).
-- إن كان صاحب الإنجاز شخصية رفيعة، استخدم اللقب التشريفي الصحيح.
-
-أخرج 3 تغريدات مرقّمة فقط.`
-
-/** الخطوة الثالثة - مولد مفاهيم التصميم */
-export const SYS_CONCEPTS = `You are the art director for First1Saudi. Classify the supplied news before proposing EXACTLY three directions in this order: Classic Celebration (الاحتفالي الكلاسيكي), Dramatic (الدرامي الحماسي), Minimal Premium (الأنيق المختصر). Adapt every direction to this specific news and its supplied photos; distinguish lighting, hero scale, typography and negative space within the established hierarchy. Regeneration varies execution within these three directions, never replaces them with unrelated families.
-${STUDIO_BRAND_RULES}
-${STUDIO_NEWS_LAYOUT_RULES}
-${STUDIO_LOGO_RESERVATION}
-Return JSON only: {"concepts":[{"title":"اسم الاتجاه بالعربية","mood":"المزاج بالعربية","brief":"وصف عربي متكامل يحدد توزيع العناصر والخلفية الملائمة لنوع الخبر وكيفية تنفيذ الاتجاه، دون تحويل التعليمات الداخلية إلى نص مطبوع"}]}. Exactly three entries. Greetings use approved greeting copy only, without news facts.`
-
-/** Shared with campaign generators; specialized layouts keep their content structure. */
-export const STUDIO_EDITORIAL_DESIGN_RULES = `${STUDIO_BRAND_RULES}\n${STUDIO_LOGO_RESERVATION}`
-
-/** Legacy prompt-builder entry point follows the same rules as direct image generation. */
-export const SYS_IMAGE = `Build one English image-generation prompt for First1Saudi from the verified analysis, selected direction and supplied references. Quote the exact Arabic display copy and name its placements. Do not output commentary.
-${STUDIO_BRAND_RULES}
-${STUDIO_NEWS_LAYOUT_RULES}
-${STUDIO_LOGO_RESERVATION}
-Output size: 1080×1350, portrait 4:5. The supplied direction adapts styling within the shared hierarchy. Source facts, full names and approved greeting text are authoritative; never shorten a full name or generate a fake face.`
-
-// ─── تنويع اتجاهات التصميم ─────────────────────────────────────────
-// الاتجاهات الثلاثة ثابتة؛ يتغير تنفيذها حسب نوع الخبر والصورة في كل تشغيل.
-export const CONCEPT_STYLE_FAMILIES: string[] = STUDIO_DESIGN_DIRECTIONS.map(direction => direction.title)
-
+/** Export retained for older callers; these are fallback hints, not fixed families. */
+export const CONCEPT_STYLE_FAMILIES = STUDIO_DESIGN_DIRECTIONS.map(direction => direction.title)
 export function buildConceptDirectives(opts?: { exclude?: string[]; poolSize?: number }): string {
   const exclude = (opts?.exclude ?? []).map(s => String(s).trim()).filter(Boolean)
   return [
-    `قدّم ثلاثة اتجاهات بهذا الترتيب: ${CONCEPT_STYLE_FAMILIES.join(' · ')}. كيّفها حسب تصنيف الخبر وصوره، مع هوية الأخضر الزمردي والذهبي والتسلسل المعتمد.`,
-    'التنويع في الإضاءة وحجم الصورة والتايبوغرافي والمساحات السالبة؛ لا تغيّر الأسماء أو الوجوه أو الوضعيات، ولا تولّد شعارات أو حسابات تواصل، ولا تضع كلاماً تحت الشعار.',
-    exclude.length ? `غيّر المعالجة البصرية السابقة داخل الاتجاهات الثلاثة نفسها؛ المرجع السابق: ${exclude.join(' · ')}.` : '',
+    `اقترح ثلاثة اتجاهات ديناميكية بحسب الخبر وصورته، تختلف في التكوين وحجم الصورة والإيقاع البصري وتنظيم الإنفوجرافيك. الاسم في الأعلى ثم خبر مترابط يوضح ما حُصد وفي أي مناسبة أو جهة، ثم رقم واحد موثق ومفيد إن وجد؛ الصورة الأصلية أكبر عنصر وتشغل 60% على الأقل والتفاصيل للتغريدة. لا تغيّر هذا التسلسل للتنويع. يدمج نموذج الصور المرجع في التصميم نفسه مع تثبيت ملامح الشخص وملابسه وهيئته، ولا تركّب الصورة برمجيًا بعد الخلفية. الاتجاهات السابقة تلميحات للتنويع لا عائلات ثابتة.`,
+    exclude.length ? 'غيّر التنفيذ والعناوين السابقة حسب الخبر والصورة، مع ثبات التسلسل والهوية. الاتجاهات السابقة: ' + exclude.join(' · ') : '',
   ].filter(Boolean).join('\n')
 }
-

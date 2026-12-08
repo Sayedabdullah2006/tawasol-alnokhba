@@ -707,6 +707,34 @@ function formatDateAr(iso: string): string {
 
 // ─── Content Review Templates ───
 
+export function firstSaudiContentReadyForReview(d: {
+  requestNumber: string; clientName: string; edited?: boolean; reviewUrl: string
+}) {
+  const title = d.edited ? 'النسخة المحدّثة جاهزة للمراجعة' : 'المحتوى جاهز للمراجعة'
+  return {
+    subject: `${title} · طلب ${d.requestNumber} · أول سعودي`,
+    html: `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>أول سعودي</title></head>
+<body style="margin:0;background:#f2f5ee;color:#183d2d;font-family:Tahoma,Arial,sans-serif">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+    <tr><td align="center" style="padding:24px 12px">
+      <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="width:100%;max-width:560px;background:#fff">
+        <tr><td align="center" style="background:#183d2d;color:#fff;padding:24px;font-size:24px;font-weight:bold">أول سعودي</td></tr>
+        <tr><td style="padding:28px;text-align:right;line-height:1.8">
+          <p>مرحبًا ${escapeHtml(d.clientName)}،</p>
+          <h1 style="font-size:22px;margin:0">${title}</h1>
+          <p>يمكنك مراجعة النص والتصاميم المقترحة للطلب <b dir="ltr">${escapeHtml(d.requestNumber)}</b>، ثم اعتمادها أو طلب تعديلها من حسابك في أول سعودي.</p>
+          <a href="${escapeHtml(d.reviewUrl)}" style="display:inline-block;background:#183d2d;color:#fff;text-decoration:none;padding:10px 22px;border-radius:6px;font-weight:bold">فتح الطلب في أول سعودي</a>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+  }
+}
+
 export function contentReadyForReview(d: {
   email: string; requestNumber: string; clientName: string; proposedContent: string; proposedImages: string[]; edited?: boolean
 }) {
@@ -731,7 +759,7 @@ export function contentReadyForReview(d: {
       <div style="background:#F8FAFC; border-radius:12px; padding:20px; margin:24px 0;">
         <h3 style="margin:0 0 12px 0; color:${BRAND_NAVY}; font-size:16px;">النص المقترح</h3>
         <div style="background:#FFFFFF; border-radius:8px; padding:16px; border-right:4px solid ${BRAND_GOLD};">
-          <p style="margin:0; color:${BRAND_NAVY}; font-size:14px; line-height:1.8; white-space:pre-line;">${d.proposedContent}</p>
+          <p style="margin:0; color:${BRAND_NAVY}; font-size:14px; line-height:1.8; white-space:pre-line;">${escapeHtml(d.proposedContent)}</p>
         </div>
       </div>
 
@@ -892,24 +920,37 @@ export function campaignReadyForReview(d: {
   }
 }
 
-export function contentApprovedToAdmin(d: {
-  requestNumber: string; clientName: string
-}) {
+export type AdminApprovalEmailData = {
+  requestNumber: string
+  clientName: string
+  requestId?: string
+  selectedDesign?: { url: string; position: number }
+}
+
+export function contentApprovedToAdmin(d: AdminApprovalEmailData) {
+  const orderUrl = d.requestId ? `${SITE_URL}/admin/requests/${encodeURIComponent(d.requestId)}` : `${SITE_URL}/admin/requests`
+  const design = d.selectedDesign
+  const designUrl = design && /^https:\/\//i.test(design.url) ? escapeHtml(design.url) : null
   return {
     subject: `تم اعتماد المحتوى - طلب ${d.requestNumber}`,
     html: wrap(`
       <div style="text-align:center; margin:20px 0;">
         <div style="font-size:48px; margin-bottom:16px;">✅</div>
         <h2 style="margin:0 0 8px 0; color:${BRAND_NAVY}; font-size:20px;">تم اعتماد المحتوى</h2>
-        <p style="margin:0; color:#6B7C99; font-size:14px;">طلب ${d.requestNumber}</p>
+        <p style="margin:0; color:#6B7C99; font-size:14px;">طلب ${escapeHtml(d.requestNumber)}</p>
       </div>
 
       <p style="font-size:14px; color:#6B7C99; line-height:1.6; margin:16px 0;">
-        قام العميل <strong style="color:${BRAND_NAVY};">${d.clientName}</strong> بالموافقة على المحتوى المقترح. يمكنك الآن المتابعة مع عملية النشر.
+        قام العميل <strong style="color:${BRAND_NAVY};">${escapeHtml(d.clientName)}</strong> بالموافقة على المحتوى المقترح. يمكنك الآن المتابعة مع عملية النشر.
       </p>
 
+      ${design ? `
+        <p style="font-size:14px; font-weight:bold;">التصميم الذي اختاره العميل: التصميم ${design.position}</p>
+        ${designUrl ? `<a href="${designUrl}"><img src="${designUrl}" alt="التصميم المعتمد" width="200" style="width:200px;max-width:100%;height:auto;border-radius:8px;"></a>` : ''}
+      ` : ''}
+
       <div style="margin:32px 0; text-align:center;">
-        <a href="${SITE_URL}/admin/requests" style="display:inline-block; background:${BRAND_NAVY}; color:#FFFFFF; padding:14px 28px; text-decoration:none; border-radius:8px; font-weight:bold; font-size:14px;">
+        <a href="${orderUrl}" style="display:inline-block; background:${BRAND_NAVY}; color:#FFFFFF; padding:14px 28px; text-decoration:none; border-radius:8px; font-weight:bold; font-size:14px;">
           عرض الطلب
         </a>
       </div>
@@ -952,36 +993,43 @@ export function contentApprovedToClient(d: {
   }
 }
 
-export function contentChangesRequested(d: {
-  requestNumber: string; clientName: string; feedback: string; proposedContent: string
-}) {
+export type AdminChangesEmailData = {
+  requestNumber: string
+  requestId?: string
+  clientName: string
+  feedback: string
+  proposedContent: string
+}
+
+export function contentChangesRequested(d: AdminChangesEmailData) {
+  const orderUrl = d.requestId ? `${SITE_URL}/admin/requests/${encodeURIComponent(d.requestId)}` : `${SITE_URL}/admin/requests`
   return {
     subject: `طلب تعديلات على المحتوى - طلب ${d.requestNumber}`,
     html: wrap(`
       <div style="text-align:center; margin:20px 0;">
         <div style="font-size:48px; margin-bottom:16px;">✏️</div>
         <h2 style="margin:0 0 8px 0; color:${BRAND_NAVY}; font-size:20px;">طلب تعديلات على المحتوى</h2>
-        <p style="margin:0; color:#6B7C99; font-size:14px;">طلب ${d.requestNumber}</p>
+        <p style="margin:0; color:#6B7C99; font-size:14px;">طلب ${escapeHtml(d.requestNumber)}</p>
       </div>
 
       <p style="font-size:14px; color:#6B7C99; line-height:1.6; margin:16px 0;">
-        طلب العميل <strong style="color:${BRAND_NAVY};">${d.clientName}</strong> تعديلات على المحتوى المقترح.
+        طلب العميل <strong style="color:${BRAND_NAVY};">${escapeHtml(d.clientName)}</strong> تعديلات على المحتوى المقترح.
       </p>
 
       <div style="background:#FFF3CD; border-radius:12px; padding:20px; margin:24px 0; border-right:4px solid #856404;">
         <h3 style="margin:0 0 8px 0; color:#856404; font-size:16px;">ملاحظات العميل</h3>
-        <p style="margin:0; color:#856404; font-size:14px; line-height:1.6; white-space:pre-line;">${d.feedback}</p>
+        <p style="margin:0; color:#856404; font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(d.feedback)}</p>
       </div>
 
       <div style="background:#F8FAFC; border-radius:12px; padding:20px; margin:24px 0;">
         <h3 style="margin:0 0 8px 0; color:${BRAND_NAVY}; font-size:16px;">المحتوى الأصلي المقترح</h3>
         <div style="background:#FFFFFF; border-radius:8px; padding:16px;">
-          <p style="margin:0; color:#6B7C99; font-size:14px; line-height:1.6; white-space:pre-line;">${d.proposedContent}</p>
+          <p style="margin:0; color:#6B7C99; font-size:14px; line-height:1.6; white-space:pre-line;">${escapeHtml(d.proposedContent)}</p>
         </div>
       </div>
 
       <div style="margin:32px 0; text-align:center;">
-        <a href="${SITE_URL}/admin/requests" style="display:inline-block; background:${BRAND_NAVY}; color:#FFFFFF; padding:14px 28px; text-decoration:none; border-radius:8px; font-weight:bold; font-size:14px;">
+        <a href="${orderUrl}" style="display:inline-block; background:${BRAND_NAVY}; color:#FFFFFF; padding:14px 28px; text-decoration:none; border-radius:8px; font-weight:bold; font-size:14px;">
           عرض الطلب وإرسال المحتوى المعدل
         </a>
       </div>
@@ -1261,7 +1309,8 @@ export function negotiatedQuoteToClient(d: {
   email: string; requestNumber: string; clientName: string; originalPrice: number; newPrice: number; discountPercentage: number; adminMessage: string; priceSource?: string
 }) {
   const isClientAccepted = d.priceSource === 'client_accepted'
-  const title = isClientAccepted ? 'تم قبول عرضك المقترح' : 'عرض معدل بخصم خاص'
+  const isCustomPrice = d.priceSource === 'admin_price'
+  const title = isClientAccepted ? 'تم قبول عرضك المقترح' : isCustomPrice ? 'عرض معدل بسعر جديد' : 'عرض معدل بخصم خاص'
   const emoji = isClientAccepted ? '✅' : '🎯'
 
   return {
@@ -1277,7 +1326,9 @@ export function negotiatedQuoteToClient(d: {
       <p style="font-size:14px; color:#6B7C99; line-height:1.6; margin:16px 0;">
         ${isClientAccepted
           ? 'تم مراجعة طلبك للتفاوض، ويسعدنا أن نقبل السعر الذي اقترحته.'
-          : 'تم مراجعة طلبك للتفاوض، ويسعدنا أن نقدم لك عرضاً معدلاً بخصم خاص.'}
+          : isCustomPrice
+            ? 'تم مراجعة طلبك للتفاوض، ويسعدنا أن نقدم لك عرضاً معدلاً بالسعر الموضح أدناه.'
+            : 'تم مراجعة طلبك للتفاوض، ويسعدنا أن نقدم لك عرضاً معدلاً بخصم خاص.'}
       </p>
 
       <div style="background:#E8F5E8; border-radius:12px; padding:20px; margin:24px 0; border-right:4px solid #059669;">
@@ -1296,7 +1347,7 @@ export function negotiatedQuoteToClient(d: {
             <td style="padding:8px 0; color:#059669; font-size:20px; font-weight:bold; text-align:left;">${d.newPrice} ر.س</td>
           </tr>
         </table>
-        ${d.discountPercentage > 0 ? `
+        ${!isCustomPrice && d.discountPercentage > 0 ? `
           <div style="background:#059669; color:#FFFFFF; padding:8px 12px; border-radius:8px; text-align:center; font-weight:bold;">
             ${isClientAccepted ? 'وفرت' : 'خصم خاص'} ${d.discountPercentage}% 🏷️
           </div>

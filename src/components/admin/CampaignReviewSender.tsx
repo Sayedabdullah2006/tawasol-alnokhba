@@ -70,19 +70,19 @@ export default function CampaignReviewSender({ request, onSent }: { request: any
   return (
     <div className="bg-green/5 border border-green/25 rounded-2xl p-5 space-y-3" dir="rtl">
       <div>
-        <h4 className="font-bold text-dark">📬 إرسال الحملة كاملة للمراجعة</h4>
-        <p className="text-sm text-muted mt-1">حدد مواعيد النشر، ثم راجع نص كل خبر والتصاميم المختارة في نافذة واحدة قبل وصولها للعميل.</p>
+        <h4 className="font-bold text-[var(--dark)]">📬 إرسال الحملة كاملة للمراجعة</h4>
+        <p className="text-sm text-[var(--muted)] mt-1">حدد مواعيد النشر، ثم راجع نص كل خبر والتصاميم المختارة في نافذة واحدة قبل وصولها للعميل.</p>
       </div>
       <div className="space-y-2 rounded-xl bg-white/70 border border-green/15 p-3">
-        <p className="text-xs font-bold text-dark">مواعيد النشر المقترحة لكل خبر</p>
+        <p className="text-xs font-bold text-[var(--dark)]">مواعيد النشر المقترحة لكل خبر</p>
         {posts.map((post: any, index: number) => (
-          <label key={index} className="flex flex-wrap items-center gap-2 text-xs text-dark">
+          <label key={index} className="flex flex-wrap items-center gap-2 text-xs text-[var(--dark)]">
             <span className="min-w-0 flex-1 truncate">{index + 1}. {post?.title || `منشور ${index + 1}`}</span>
             <input type="datetime-local" value={dates[index] ?? ''} onChange={event => setDates(previous => ({ ...previous, [index]: event.target.value }))}
-              className="w-[145px] rounded-lg border border-border bg-white px-2 py-1.5 text-xs" />
+              className="w-[145px] rounded-lg border border-[var(--hairline)] bg-white px-2 py-1.5 text-xs" />
           </label>
         ))}
-        <p className="text-[11px] text-muted">{loadingSuggestions ? 'جارٍ فحص التقويم واقتراح المواعيد…' : 'الأول في أقرب وقت مناسب غير مزدحم، ثم فاصل يومين على الأقل. يمكنك تعديل أي موعد قبل الإرسال.'}</p>
+        <p className="text-[11px] text-[var(--muted)]">{loadingSuggestions ? 'جارٍ فحص التقويم واقتراح المواعيد…' : 'الأول في أقرب وقت مناسب غير مزدحم، ثم فاصل يومين على الأقل. يمكنك تعديل أي موعد قبل الإرسال.'}</p>
         {!loadingSuggestions && suggestions.length > 0 && <p className="text-[11px] text-green-700">✓ تم اقتراح المواعيد من التقويم الحالي.</p>}
       </div>
       <Button onClick={() => setReviewOpen(true)} disabled={sending} className="w-full">👁️ مراجعة الحملة قبل الإرسال ({posts.length} أخبار · {designsCount} تصاميم)</Button>
@@ -90,21 +90,21 @@ export default function CampaignReviewSender({ request, onSent }: { request: any
       {reviewOpen && (
         <div className="fixed inset-0 z-50 bg-black/55 p-3 sm:p-6 flex items-end sm:items-center justify-center" onClick={() => !sending && setReviewOpen(false)}>
           <div className="w-full max-w-4xl max-h-[94vh] overflow-hidden bg-white rounded-2xl shadow-2xl flex flex-col" onClick={event => event.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-border flex items-center gap-3"><div className="min-w-0 flex-1"><h3 className="font-black text-dark">مراجعة الحملة قبل الإرسال</h3><p className="text-xs text-muted mt-1">عدّل النص واختر التصاميم التي ستصل للعميل لكل خبر.</p></div><button type="button" onClick={() => setReviewOpen(false)} disabled={sending} className="text-muted text-xl">×</button></div>
+            <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-center gap-3"><div className="min-w-0 flex-1"><h3 className="font-black text-[var(--dark)]">مراجعة الحملة قبل الإرسال</h3><p className="text-xs text-[var(--muted)] mt-1">عدّل النص واختر التصاميم التي ستصل للعميل لكل خبر.</p></div><button type="button" onClick={() => setReviewOpen(false)} disabled={sending} className="text-[var(--muted)] text-xl">×</button></div>
             <div className="overflow-y-auto p-4 sm:p-5 space-y-4">
               {posts.map((post: any, index: number) => {
                 const studio = request?.ai_posts?.[index] ?? {}
                 const allImages: string[] = Array.isArray(studio?.designs) ? studio.designs.map((design: any) => design?.imageUrl).filter(Boolean) : []
                 const item = items[index] ?? { content: '', images: [] }
-                return <section key={index} className="rounded-xl border border-border p-3 sm:p-4 space-y-3">
-                  <div className="flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-green/10 text-green text-xs font-bold flex items-center justify-center">{index + 1}</span><h4 className="font-bold text-dark text-sm flex-1">{post?.title || `منشور ${index + 1}`}</h4><span className="text-[11px] text-muted">{dates[index] || 'بلا موعد'}</span></div>
+                return <section key={index} className="rounded-xl border border-[var(--hairline)] p-3 sm:p-4 space-y-3">
+                  <div className="flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-green/10 text-green text-xs font-bold flex items-center justify-center">{index + 1}</span><h4 className="font-bold text-[var(--dark)] text-sm flex-1">{post?.title || `منشور ${index + 1}`}</h4><span className="text-[11px] text-[var(--muted)]">{dates[index] || 'بلا موعد'}</span></div>
                   <textarea value={item.content} onChange={event => setItems(previous => ({ ...previous, [index]: { ...item, content: event.target.value } }))}
-                    className="w-full min-h-[110px] rounded-xl border border-border p-3 text-sm leading-relaxed resize-y" />
-                  <div><p className="text-xs font-bold text-dark mb-2">التصاميم التي ستصل للعميل</p>{allImages.length ? <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">{allImages.map((image, imageIndex) => { const checked = item.images.includes(image); return <button type="button" key={image} onClick={() => toggleImage(index, image)} className={`relative aspect-[4/5] overflow-hidden rounded-lg border-2 ${checked ? 'border-green ring-2 ring-green/30' : 'border-border opacity-55'}`}><img src={image} alt={`تصميم ${imageIndex + 1}`} className="w-full h-full object-cover" />{checked && <span className="absolute top-1 left-1 w-5 h-5 rounded-full bg-green text-white text-xs flex items-center justify-center">✓</span>}</button> })}</div> : <p className="text-xs text-red-600">لا توجد تصاميم مولّدة لهذا الخبر.</p>}</div>
+                    className="w-full min-h-[110px] rounded-xl border border-[var(--hairline)] p-3 text-sm leading-relaxed resize-y" />
+                  <div><p className="text-xs font-bold text-[var(--dark)] mb-2">التصاميم التي ستصل للعميل</p>{allImages.length ? <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">{allImages.map((image, imageIndex) => { const checked = item.images.includes(image); return <button type="button" key={image} onClick={() => toggleImage(index, image)} className={`relative aspect-[4/5] overflow-hidden rounded-lg border-2 ${checked ? 'border-green ring-2 ring-green/30' : 'border-[var(--hairline)] opacity-55'}`}><img src={image} alt={`تصميم ${imageIndex + 1}`} className="w-full h-full object-cover" />{checked && <span className="absolute top-1 left-1 w-5 h-5 rounded-full bg-green text-white text-xs flex items-center justify-center">✓</span>}</button> })}</div> : <p className="text-xs text-red-600">لا توجد تصاميم مولّدة لهذا الخبر.</p>}</div>
                 </section>
               })}
             </div>
-            <div className="border-t border-border p-4 flex gap-2"><Button onClick={send} loading={sending} disabled={sending} className="flex-1">📬 إرسال الحملة للمراجعة</Button><Button variant="ghost" onClick={() => setReviewOpen(false)} disabled={sending}>إلغاء</Button></div>
+            <div className="border-t border-[var(--hairline)] p-4 flex gap-2"><Button onClick={send} loading={sending} disabled={sending} className="flex-1">📬 إرسال الحملة للمراجعة</Button><Button variant="ghost" onClick={() => setReviewOpen(false)} disabled={sending}>إلغاء</Button></div>
           </div>
         </div>
       )}

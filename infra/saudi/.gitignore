@@ -1,0 +1,8 @@
+.local/
+.env*
+!.env.example
+*.sql.gz
+*.dump
+*.tar
+*.pem
+*.key

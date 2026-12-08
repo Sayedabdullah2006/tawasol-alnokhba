@@ -4,32 +4,8 @@
 import { createServiceRoleClient } from './supabase-server'
 import { sendEnhancedEmail, htmlToText } from './email-deliverability'
 import { generateRequestNumber } from './utils'
-import { waitingForClient } from './admin-actions'
 import type { RequestStatus } from './constants'
-
-// إعدادات التذكيرات
-const REMINDER_SETTINGS = {
-  // متى نبدأ إرسال التذكيرات (بالأيام)
-  startAfterDays: {
-    'quoted': 2,           // تذكير بالعرض بعد يومين
-    'approved': 1,         // تذكير بالدفع بعد يوم واحد
-    'content_review': 3    // تذكير بمراجعة المحتوى بعد 3 أيام
-  },
-
-  // كم مرة نرسل التذكير (الحد الأقصى)
-  maxReminders: {
-    'quoted': 5,           // حتى 5 تذكيرات للعرض
-    'approved': 7,         // حتى 7 تذكيرات للدفع
-    'content_review': 4    // حتى 4 تذكيرات لمراجعة المحتوى
-  },
-
-  // الفترة بين التذكيرات (بالأيام)
-  intervalDays: {
-    'quoted': 3,           // تذكير كل 3 أيام
-    'approved': 2,         // تذكير كل يومين
-    'content_review': 4    // تذكير كل 4 أيام
-  }
-}
+import { reminderSkipReason } from '../../supabase/functions/_shared/reminder-policy'
 
 interface ReminderData {
   requestId: string
@@ -40,6 +16,9 @@ interface ReminderData {
   createdAt: string
   lastStatusChange: string
   reminderCount: number
+  lastReminderSent?: string | null
+  paymentStatus?: string | null
+  paidAt?: string | null
   adminQuotedPrice?: number
   finalTotal?: number
   proposedContent?: string
@@ -455,6 +434,9 @@ export async function getReminderData(requestId: string): Promise<ReminderData |
         status,
         created_at,
         last_status_change,
+        last_reminder_sent,
+        payment_status,
+        paid_at,
         admin_quoted_price,
         final_total,
         proposed_content,
@@ -469,11 +451,14 @@ export async function getReminderData(requestId: string): Promise<ReminderData |
     }
 
     // احصل على عدد التذكيرات السابقة
-    const { data: reminderLogs } = await supabase
+    const { data: reminderLogs, error: historyError } = await supabase
       .from('email_reminder_logs')
-      .select('id')
+      .select('reminder_number, sent_at')
       .eq('request_id', requestId)
       .eq('reminder_type', request.status)
+      .order('sent_at', { ascending: false })
+
+    if (historyError) throw new Error('Reminder history unavailable')
 
     return {
       requestId: request.id,
@@ -483,7 +468,10 @@ export async function getReminderData(requestId: string): Promise<ReminderData |
       status: request.status,
       createdAt: request.created_at,
       lastStatusChange: request.last_status_change || request.created_at,
-      reminderCount: reminderLogs?.length || 0,
+      reminderCount: Math.max(0, ...(reminderLogs ?? []).map(log => log.reminder_number)),
+      lastReminderSent: [reminderLogs?.[0]?.sent_at, request.last_reminder_sent].filter(Boolean).sort().at(-1) ?? null,
+      paymentStatus: request.payment_status,
+      paidAt: request.paid_at,
       adminQuotedPrice: request.admin_quoted_price,
       finalTotal: request.final_total,
       proposedContent: request.proposed_content,
@@ -498,39 +486,16 @@ export async function getReminderData(requestId: string): Promise<ReminderData |
 
 // دالة للتحقق من إمكانية إرسال تذكير
 export function shouldSendReminder(data: ReminderData): boolean {
-  const settings = REMINDER_SETTINGS
-  const status = data.status as keyof typeof settings.startAfterDays
-
-  // تحقق من أن الحالة تحتاج تذكير
-  if (!waitingForClient(status)) {
-    return false
-  }
-
-  // تحقق من الحد الأقصى للتذكيرات
-  if (data.reminderCount >= settings.maxReminders[status]) {
-    return false
-  }
-
-  // تحقق من الفترة الزمنية منذ آخر تغيير حالة
-  const daysSinceChange = Math.floor(
-    (Date.now() - new Date(data.lastStatusChange).getTime()) / (1000 * 60 * 60 * 24)
-  )
-
-  // للتذكير الأول، انتظر startAfterDays
-  if (data.reminderCount === 0) {
-    return daysSinceChange >= settings.startAfterDays[status]
-  }
-
-  // للتذكيرات التالية، انتظر intervalDays
-  return daysSinceChange >= (
-    settings.startAfterDays[status] +
-    (data.reminderCount * settings.intervalDays[status])
-  )
+  return reminderSkipReason(data) === null
 }
 
 // دالة إرسال التذكير
 export async function sendReminder(data: ReminderData): Promise<boolean> {
   try {
+    // Re-read before sending so manual/test callers cannot bypass eligibility or use stale status.
+    const current = await getReminderData(data.requestId)
+    if (!current || !shouldSendReminder(current)) return false
+    data = current
     const reminderNumber = data.reminderCount + 1
     let reminderContent: { subject: string; html: string }
 
@@ -552,6 +517,8 @@ export async function sendReminder(data: ReminderData): Promise<boolean> {
 
     // إرسال البريد الإلكتروني مع نسخة للإدارة
     const emailSent = await sendEnhancedEmail({
+      requestId: data.requestId,
+      notificationKey: `reminder:${data.requestId}:${data.status}:${reminderNumber}`,
       to: data.clientEmail,
       subject: reminderContent.subject,
       html: reminderContent.html,

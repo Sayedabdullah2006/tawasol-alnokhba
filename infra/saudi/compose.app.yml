@@ -1,0 +1,33 @@
+# Local rehearsal only. Coolify uses the Dockerfile as a non-Compose Application
+# to enable application-level rolling replacement.
+name: nukhba-saudi-rehearsal
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: infra/saudi/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Set staging Supabase URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?Set staging anon key}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set staging site URL}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY:-}
+        DEPLOYMENT_ID: ${DEPLOYMENT_ID:-local-preview}
+    env_file:
+      - .env.app
+    ports:
+      - "127.0.0.1:3100:3000"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 45s
+    cpus: 2
+    mem_limit: 2g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,386 @@
+{
+  "environmentNamesAndLocations": {
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": [
+      "src/app/admin/social/inso-2026/page.tsx",
+      "src/app/api/debug/env-check/route.ts",
+      "src/lib/supabase-server.ts",
+      "src/lib/supabase.ts",
+      "src/proxy.ts"
+    ],
+    "NEXT_PUBLIC_SUPABASE_URL": [
+      "src/app/admin/social/inso-2026/page.tsx",
+      "src/app/api/debug/env-check/route.ts",
+      "src/lib/supabase-server.ts",
+      "src/lib/supabase.ts",
+      "src/proxy.ts"
+    ],
+    "X_AI_REPLY_AUTOMATION_APPROVED": [
+      "src/app/api/admin/x-radar/route.ts"
+    ],
+    "CRON_API_KEY": [
+      "src/app/api/cron/daily-education/route.ts",
+      "src/app/api/cron/daily-reminders/route.ts",
+      "src/app/api/cron/daily-social/route.ts",
+      "src/app/api/cron/manhom-enrich/route.ts",
+      "src/app/api/cron/weekly-newsletter/route.ts",
+      "src/app/api/cron/x-archive/route.ts",
+      "src/app/api/cron/x-growth/route.ts",
+      "src/app/api/cron/x-radar/route.ts"
+    ],
+    "SOCIAL_DEDUP_WINDOW_DAYS": [
+      "src/app/api/cron/daily-social/route.ts"
+    ],
+    "SOCIAL_ENTITY_DEDUP_WINDOW_DAYS": [
+      "src/app/api/cron/daily-social/route.ts"
+    ],
+    "FIRECRAWL_API_KEY": [
+      "src/app/api/cron/manhom-enrich/route.ts",
+      "src/lib/firecrawl.ts"
+    ],
+    "NODE_ENV": [
+      "src/app/api/debug/direct-update/route.ts",
+      "src/app/api/debug/env-check/route.ts",
+      "src/app/api/debug/moyasar/route.ts",
+      "src/app/api/debug/moyasar-config/route.ts",
+      "src/app/api/debug/payment/route.ts",
+      "src/app/api/health/route.ts",
+      "src/app/debug/payment/page.tsx",
+      "src/app/request/start/route.ts",
+      "src/lib/moyasar.ts",
+      "src/lib/tamara-server.ts",
+      "src/lib/tamara.ts"
+    ],
+    "MOYASAR_SECRET_KEY": [
+      "src/app/api/debug/env-check/route.ts",
+      "src/app/api/debug/moyasar-config/route.ts",
+      "src/lib/moyasar.ts"
+    ],
+    "MOYASAR_SECRET_KEY_T": [
+      "src/app/api/debug/env-check/route.ts",
+      "src/app/api/debug/moyasar-config/route.ts",
+      "src/lib/moyasar.ts"
+    ],
+    "NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY": [
+      "src/app/api/debug/env-check/route.ts",
+      "src/app/api/debug/moyasar-config/route.ts",
+      "src/lib/moyasar.ts"
+    ],
+    "NEXT_PUBLIC_SITE_URL": [
+      "src/app/api/debug/env-check/route.ts",
+      "src/app/api/debug/moyasar-config/route.ts",
+      "src/app/request/start/route.ts",
+      "src/hooks/useMoyasar.ts",
+      "src/lib/membership-payment.ts",
+      "src/lib/membership-topup-payment.ts",
+      "src/lib/moyasar.ts",
+      "src/lib/reminder-templates.ts",
+      "src/lib/tamara.ts"
+    ],
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": [
+      "src/app/api/debug/env-check/route.ts",
+      "src/app/auth/login/page.tsx",
+      "src/components/ui/TurnstileWidget.tsx",
+      "src/lib/turnstile.ts"
+    ],
+    "RESEND_API_KEY": [
+      "src/app/api/debug/env-check/route.ts",
+      "supabase/functions/send-email/index.ts",
+      "supabase/functions/send-enhanced-email/index.ts",
+      "supabase/functions/test-email/index.ts"
+    ],
+    "SUPABASE_SERVICE_ROLE_KEY": [
+      "src/app/api/debug/env-check/route.ts",
+      "src/lib/supabase-server.ts",
+      "supabase/functions/daily-reminders/index.ts"
+    ],
+    "TURNSTILE_SECRET_KEY": [
+      "src/app/api/debug/env-check/route.ts",
+      "src/lib/turnstile.ts"
+    ],
+    "MOYASAR_WEBHOOK_SECRET": [
+      "src/app/api/debug/moyasar-config/route.ts",
+      "src/app/api/webhooks/moyasar/route.ts"
+    ],
+    "APP_BASE_URL": [
+      "src/app/request/start/route.ts",
+      "src/lib/auto-revise.ts",
+      "src/lib/auto-studio.ts"
+    ],
+    "POSTPULSE_WEBHOOK_SECRET": [
+      "src/app/webhooks/postpulse/route.ts"
+    ],
+    "ADMIN_EMAIL": [
+      "src/lib/constants.ts"
+    ],
+    "ADMIN_CC_EMAIL": [
+      "src/lib/email.ts"
+    ],
+    "ADMIN_NOTIFICATION_EMAIL": [
+      "src/lib/email.ts"
+    ],
+    "X_ARCHIVE_WINDOWS_PER_RUN": [
+      "src/lib/first1-x-archive.ts"
+    ],
+    "X_ARCHIVE_WINDOW_DAYS": [
+      "src/lib/first1-x-archive.ts"
+    ],
+    "OPENAI_API_KEY": [
+      "src/lib/image-generation.ts",
+      "src/lib/openai.ts"
+    ],
+    "OPENAI_BASE_URL": [
+      "src/lib/image-generation.ts"
+    ],
+    "OPENAI_IMAGE_MODEL": [
+      "src/lib/image-generation.ts"
+    ],
+    "OPENAI_IMAGE_QUALITY": [
+      "src/lib/image-generation.ts"
+    ],
+    "OPENAI_ORGANIZATION": [
+      "src/lib/image-generation.ts",
+      "src/lib/openai.ts"
+    ],
+    "OPENAI_ORG_ID": [
+      "src/lib/image-generation.ts",
+      "src/lib/openai.ts"
+    ],
+    "OPENAI_PROJECT_ID": [
+      "src/lib/image-generation.ts",
+      "src/lib/openai.ts"
+    ],
+    "POSTPULSE_CLIENT_ID": [
+      "src/lib/postpulse.ts"
+    ],
+    "POSTPULSE_CLIENT_SECRET": [
+      "src/lib/postpulse.ts"
+    ],
+    "POSTPULSE_REDIRECT_URI": [
+      "src/lib/postpulse.ts"
+    ],
+    "TAMARA_API_TOKEN": [
+      "src/lib/tamara-server.ts"
+    ],
+    "TAMARA_API_TOKEN_SANDBOX": [
+      "src/lib/tamara-server.ts"
+    ],
+    "TAMARA_NOTIFICATION_TOKEN": [
+      "src/lib/tamara-server.ts"
+    ],
+    "OPENAI_TEXT_MODEL": [
+      "src/lib/x-growth.ts",
+      "src/lib/x-radar.ts"
+    ],
+    "X_CLIENT_ID": [
+      "src/lib/x-oauth.ts"
+    ],
+    "X_CLIENT_SECRET": [
+      "src/lib/x-oauth.ts"
+    ],
+    "X_REDIRECT_URI": [
+      "src/lib/x-oauth.ts"
+    ],
+    "X_TOKEN_ENCRYPTION_KEY": [
+      "src/lib/x-oauth.ts"
+    ],
+    "SUPABASE_URL": [
+      "supabase/functions/daily-reminders/index.ts"
+    ],
+    "RESEND_KEY": [
+      "supabase/functions/send-email/index.ts",
+      "supabase/functions/send-enhanced-email/index.ts",
+      "supabase/functions/test-email/index.ts"
+    ],
+    "Resend_Key": [
+      "supabase/functions/send-email/index.ts",
+      "supabase/functions/send-enhanced-email/index.ts",
+      "supabase/functions/test-email/index.ts"
+    ],
+    "GMAIL_APP_PASSWORD": [
+      "supabase/functions/send-email-gmail/index.ts"
+    ],
+    "GMAIL_USER": [
+      "supabase/functions/send-email-gmail/index.ts"
+    ]
+  },
+  "envFileVariableNamesOnly": {
+    ".env.example": [
+      "CRON_API_KEY",
+      "MOYASAR_SECRET_KEY",
+      "MOYASAR_SECRET_KEY_Test",
+      "NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY",
+      "NEXT_PUBLIC_SITE_URL",
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "NEXT_PUBLIC_SUPABASE_URL",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "TAMARA_API_TOKEN",
+      "TAMARA_API_TOKEN_SANDBOX",
+      "TAMARA_NOTIFICATION_TOKEN",
+      "X_CLIENT_ID",
+      "X_CLIENT_SECRET",
+      "X_REDIRECT_URI",
+      "X_TOKEN_ENCRYPTION_KEY"
+    ],
+    ".env.local": [
+      "ACCOUNT_NAME",
+      "ADMIN_EMAIL",
+      "BANK_IBAN",
+      "BANK_NAME",
+      "MOYASAR_SECRET_KEY",
+      "MOYASAR_WEBHOOK_SECRET",
+      "NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY",
+      "NEXT_PUBLIC_SITE_URL",
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "NEXT_PUBLIC_SUPABASE_URL",
+      "PLATFORM_NAME_AR",
+      "PLATFORM_NAME_EN",
+      "PLATFORM_TAGLINE",
+      "RESEND_API_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY"
+    ],
+    ".env.production": [
+      "ACCOUNT_NAME",
+      "ADMIN_EMAIL",
+      "BANK_IBAN",
+      "BANK_NAME",
+      "MOYASAR_SECRET_KEY",
+      "NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY",
+      "NEXT_PUBLIC_SITE_URL",
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "NEXT_PUBLIC_SUPABASE_URL",
+      "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+      "PLATFORM_NAME_AR",
+      "PLATFORM_NAME_EN",
+      "PLATFORM_TAGLINE",
+      "RESEND_API_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "TURNSTILE_SECRET_KEY"
+    ]
+  },
+  "workflows": [
+    {
+      "file": ".github/workflows/daily-education.yml",
+      "schedulesUtc": [],
+      "secretNames": [
+        "APP_BASE_URL",
+        "CRON_API_KEY"
+      ]
+    },
+    {
+      "file": ".github/workflows/daily-reminders.yml",
+      "schedulesUtc": [
+        "0 6 * * *"
+      ],
+      "secretNames": [
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ]
+    },
+    {
+      "file": ".github/workflows/daily-social.yml",
+      "schedulesUtc": [
+        "0 5 * * *"
+      ],
+      "secretNames": [
+        "APP_BASE_URL",
+        "CRON_API_KEY"
+      ]
+    },
+    {
+      "file": ".github/workflows/x-archive.yml",
+      "schedulesUtc": [
+        "15 2 * * *"
+      ],
+      "secretNames": [
+        "APP_BASE_URL",
+        "CRON_API_KEY"
+      ]
+    },
+    {
+      "file": ".github/workflows/x-radar.yml",
+      "schedulesUtc": [
+        "0 * * * *"
+      ],
+      "secretNames": [
+        "APP_BASE_URL",
+        "CRON_API_KEY"
+      ]
+    }
+  ],
+  "deployedEdgeComparison": [
+    {
+      "file": "_shared/workforce-email.ts",
+      "deployedSha256": "9be253d5b4527cbe16362034d2079f35441ad76a9a08ea0ee591328748a270cb",
+      "localPresent": false,
+      "localMatches": false,
+      "environmentNames": []
+    },
+    {
+      "file": "daily-reminders/index.ts",
+      "deployedSha256": "00951fe44b32fe76933a324e8c652166ea6043c309f728b53b255ca1cc2e9419",
+      "localPresent": true,
+      "localMatches": false,
+      "environmentNames": [
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ]
+    },
+    {
+      "file": "debug-simple/index.ts",
+      "deployedSha256": "f2b7302ed699d0f4ce20bb324eea6a6bbe7a01bdd43018fe3d7dc133c78e269e",
+      "localPresent": true,
+      "localMatches": true,
+      "environmentNames": []
+    },
+    {
+      "file": "send-email/index.ts",
+      "deployedSha256": "000518bf6da9d4c89b744ccbe686269ba879342c52183c32d730be8aa61b64f0",
+      "localPresent": true,
+      "localMatches": true,
+      "environmentNames": [
+        "RESEND_API_KEY",
+        "RESEND_KEY",
+        "Resend_Key"
+      ]
+    },
+    {
+      "file": "send-enhanced-email/index.ts",
+      "deployedSha256": "09ed2d0057ee0e24e3d5f3bea831634f92a7bc7b71858ae07ce6ef22503bec04",
+      "localPresent": true,
+      "localMatches": false,
+      "environmentNames": [
+        "RESEND_API_KEY",
+        "RESEND_KEY",
+        "Resend_Key"
+      ]
+    },
+    {
+      "file": "test-email/index.ts",
+      "deployedSha256": "98f9fa69d248db94fb5f791f6280079c77bdecffce752d3f9ccd9f28e7f7eeeb",
+      "localPresent": true,
+      "localMatches": true,
+      "environmentNames": [
+        "RESEND_API_KEY",
+        "RESEND_KEY",
+        "Resend_Key"
+      ]
+    },
+    {
+      "file": "workforce-notifications/index.ts",
+      "deployedSha256": "fd1b75fa92b5613e9d93b5fdaee9f7e9714841141edc2fb3b98f61d09d0c8de9",
+      "localPresent": false,
+      "localMatches": false,
+      "environmentNames": [
+        "RESEND_API_KEY",
+        "RESEND_KEY",
+        "Resend_Key",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "SUPABASE_URL"
+      ]
+    }
+  ],
+  "notes": [
+    "No values, user rows, token contents, cron commands or vault values included.",
+    "Source snapshots are ignored under .local; review deployed code before preparing target functions."
+  ]
+}

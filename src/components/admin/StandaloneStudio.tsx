@@ -13,7 +13,7 @@ import { SECTION_NAMES } from '@/lib/showcase-sections'
 
 type StepKey = 'analyze' | 'tweets' | 'concepts' | 'image'
 interface ConceptItem { title?: string; mood?: string; brief?: string; imagePrompt?: string }
-interface DesignResult { title: string; imageUrl: string; brief: string; preparedPrompt?: string }
+interface DesignResult { title: string; imageUrl: string; imageUrls?: string[]; brief: string; preparedPrompt?: string }
 interface StudioHistoryItem {
   id: string
   title: string | null
@@ -37,6 +37,7 @@ export default function StandaloneStudio() {
   const [images, setImages] = useState<string[]>([])
   const [selectedImages, setSelectedImages] = useState<string[]>([])
   const [extraInfo, setExtraInfo] = useState('')
+  const [xPair, setXPair] = useState(true)
   const [hasVideo, setHasVideo] = useState(false)
   const [videoOrientation, setVideoOrientation] = useState<'landscape' | 'portrait'>('landscape')
   const [uploading, setUploading] = useState(false)
@@ -46,6 +47,7 @@ export default function StandaloneStudio() {
   const [featuringCover, setFeaturingCover] = useState<string | null>(null)
   // النشر عبر القنوات
   const [publishCover, setPublishCover] = useState<string | null>(null)
+  const [publishImageUrls, setPublishImageUrls] = useState<string[]>([])
   const [publishText, setPublishText] = useState('')
   const [publishingCover, setPublishingCover] = useState<string | null>(null)
   const [publishedCover, setPublishedCover] = useState<string | null>(null)
@@ -146,6 +148,7 @@ export default function StandaloneStudio() {
   const [autoStage, setAutoStage] = useState('')
   // 🗓️ جدولة المنشور بتوقيت السعودية
   const [scheduleCover, setScheduleCover] = useState<string | null>(null)
+  const [scheduleImageUrls, setScheduleImageUrls] = useState<string[]>([])
   const [scheduleText, setScheduleText] = useState('')
   const [scheduleWhen, setScheduleWhen] = useState('')
   const [schedulingCover, setSchedulingCover] = useState<string | null>(null)
@@ -198,6 +201,7 @@ export default function StandaloneStudio() {
       const data = await post({
         step, title, content, sourceImages: selectedImages, extraInfo, analysis,
         chosenConcept: step === 'image' ? chosenConcept : undefined,
+        xPair: step === 'image' ? (xPair && !hasVideo) : undefined,
         preparedPrompt: step === 'image' ? chosenPreparedPrompt : undefined,
         hasVideo,
         videoOrientation,
@@ -209,16 +213,16 @@ export default function StandaloneStudio() {
       else if (step === 'tweets') { setTweets(data.tweets); setSelectedTweet(data.tweets); showToast('تم توليد التغريدات', 'success') }
       else if (step === 'concepts') { setConceptItems(Array.isArray(data.concepts) ? data.concepts : []); showToast('تم اقتراح الاتجاهات', 'success') }
       else if (step === 'image') {
-        setBatchResults(prev => [...prev, { title: 'تصميم مفرد', imageUrl: data.imageUrl, brief: chosenConcept, preparedPrompt: chosenPreparedPrompt }])
+        setBatchResults(prev => [...prev, { title: 'تصميم مفرد', imageUrl: data.imageUrl, imageUrls: data.imageUrls, brief: chosenConcept, preparedPrompt: chosenPreparedPrompt }])
         showToast('تم توليد التصميم', 'success')
       }
     } finally { setLoadingStep(null) }
   }
 
   // توليد تصميم واحد بقيمة تحليل صريحة (لاستخدامه في المسار التلقائي قبل تحديث الحالة)
-  const genOneWith = async (brief: string, analysisVal: any, note?: string, preparedPrompt?: string): Promise<string | null> => {
-    const data = await post({ step: 'image', title, content, sourceImages: selectedImages, extraInfo, analysis: analysisVal, chosenConcept: brief, note, hasVideo, videoOrientation, preparedPrompt })
-    return data?.imageUrl ?? null
+  const genOneWith = async (brief: string, analysisVal: any, note?: string, preparedPrompt?: string): Promise<{ imageUrl: string; imageUrls?: string[] } | null> => {
+    const data = await post({ step: 'image', title, content, sourceImages: selectedImages, extraInfo, analysis: analysisVal, chosenConcept: brief, note, hasVideo, videoOrientation, preparedPrompt, xPair: xPair && !hasVideo })
+    return data?.imageUrl ? { imageUrl: data.imageUrl, imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : undefined } : null
   }
   const genOne = (brief: string, note?: string, preparedPrompt?: string) => genOneWith(brief, analysis, note, preparedPrompt)
 
@@ -252,9 +256,9 @@ export default function StandaloneStudio() {
       for (let i = 0; i < concepts.length; i++) {
         setAutoStage(`④ توليد التصميم ${i + 1}/${concepts.length}…`)
         const brief = concepts[i].brief ?? concepts[i].title ?? ''
-        const url = await genOneWith(brief, a, undefined, concepts[i].imagePrompt)
-        if (url) {
-          const result = { title: concepts[i].title ?? `اتجاه ${i + 1}`, imageUrl: url, brief, preparedPrompt: concepts[i].imagePrompt }
+        const generated = await genOneWith(brief, a, undefined, concepts[i].imagePrompt)
+        if (generated) {
+          const result = { title: concepts[i].title ?? `اتجاه ${i + 1}`, ...generated, brief, preparedPrompt: concepts[i].imagePrompt }
           results.push(result)
           setBatchResults(prev => [...prev, result])
         }
@@ -273,9 +277,9 @@ export default function StandaloneStudio() {
       for (let i = 0; i < conceptItems.length; i++) {
         setBatchProgress(`جارٍ توليد ${i + 1}/${conceptItems.length}…`)
         const brief = conceptItems[i].brief ?? conceptItems[i].title ?? ''
-        const url = await genOneWith(brief, analysis, undefined, conceptItems[i].imagePrompt)
-        if (url) {
-          const result = { title: conceptItems[i].title ?? `اتجاه ${i + 1}`, imageUrl: url, brief, preparedPrompt: conceptItems[i].imagePrompt }
+        const generated = await genOneWith(brief, analysis, undefined, conceptItems[i].imagePrompt)
+        if (generated) {
+          const result = { title: conceptItems[i].title ?? `اتجاه ${i + 1}`, ...generated, brief, preparedPrompt: conceptItems[i].imagePrompt }
           results.push(result)
           setBatchResults(prev => [...prev, result])
         }
@@ -289,8 +293,8 @@ export default function StandaloneStudio() {
     if (!r || !note) { showToast('اكتب ملاحظة لإعادة التوليد', 'error'); return }
     setRegenIndex(i)
     try {
-      const url = await genOne(r.brief, note, r.preparedPrompt)
-      if (url) { setBatchResults(prev => prev.map((x, idx) => idx === i ? { ...x, imageUrl: url } : x)); showToast('تم إعادة التوليد', 'success') }
+      const generated = await genOne(r.brief, note, r.preparedPrompt)
+      if (generated) { setBatchResults(prev => prev.map((x, idx) => idx === i ? { ...x, ...generated } : x)); showToast('تم إعادة التوليد', 'success') }
     } finally { setRegenIndex(null) }
   }
 
@@ -320,8 +324,8 @@ export default function StandaloneStudio() {
     try {
       for (let i = 0; i < batchResults.length; i++) {
         setBulkProgress(`جارٍ إعادة التوليد ${i + 1}/${batchResults.length}…`)
-        const url = await genOne(batchResults[i].brief, note, batchResults[i].preparedPrompt)
-        if (url) setBatchResults(prev => prev.map((x, idx) => idx === i ? { ...x, imageUrl: url } : x))
+        const generated = await genOne(batchResults[i].brief, note, batchResults[i].preparedPrompt)
+        if (generated) setBatchResults(prev => prev.map((x, idx) => idx === i ? { ...x, ...generated } : x))
       }
       showToast('تم إعادة توليد كل التصاميم بالملاحظة ✅', 'success')
     } finally { setBulkBusy(false); setBulkProgress('') }
@@ -357,7 +361,7 @@ export default function StandaloneStudio() {
   }
 
   // النشر عبر القنوات (Post-Pulse) — مع معاينة/تعديل قبل النشر
-  const openPublish = (cover: string) => { setPublishText(selectedTweet || ''); setPublishCover(cover) }
+  const openPublish = (cover: string, imageUrls?: string[]) => { setPublishText(selectedTweet || ''); setPublishCover(cover); setPublishImageUrls(imageUrls?.length ? imageUrls : [cover]) }
   const confirmPublish = async () => {
     const cover = publishCover
     if (!cover) return
@@ -367,7 +371,7 @@ export default function StandaloneStudio() {
       const res = await fetch('/api/postpulse/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: publishText, imageUrl: cover }),
+        body: JSON.stringify({ content: publishText, imageUrl: cover, imageUrls: publishImageUrls }),
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) { showToast(d.error ?? 'فشل النشر', 'error'); return }
@@ -383,7 +387,7 @@ export default function StandaloneStudio() {
   }
 
   // جدولة المنشور (Post-Pulse) بموعد محدّد بتوقيت السعودية لكل القنوات
-  const openSchedule = (cover: string) => { setScheduleText(selectedTweet || ''); setScheduleWhen(''); setScheduleCover(cover) }
+  const openSchedule = (cover: string, imageUrls?: string[]) => { setScheduleText(selectedTweet || ''); setScheduleWhen(''); setScheduleCover(cover); setScheduleImageUrls(imageUrls?.length ? imageUrls : [cover]) }
   const confirmSchedule = async () => {
     const cover = scheduleCover
     if (!cover) return
@@ -394,7 +398,7 @@ export default function StandaloneStudio() {
       const res = await fetch('/api/postpulse/schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: scheduleText, imageUrl: cover, scheduledLocal: scheduleWhen }),
+        body: JSON.stringify({ content: scheduleText, imageUrl: cover, imageUrls: scheduleImageUrls, scheduledLocal: scheduleWhen }),
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) { showToast(d.error ?? 'فشل الجدولة', 'error'); return }
@@ -409,55 +413,55 @@ export default function StandaloneStudio() {
     }
   }
 
-  const card = 'bg-card rounded-2xl border border-border p-5 space-y-3 shadow-sm'
+  const card = 'bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3 shadow-sm'
 
   return (
     <div className="space-y-4" dir="rtl">
       {/* تبويبات الاستوديو المستقل */}
-      <div className="flex max-w-full overflow-x-auto rounded-xl border border-border overscroll-x-contain">
-        <button onClick={() => selectMode('news')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'news' ? 'bg-green text-white' : 'bg-card text-dark'}`}>📰 تصميم خبر</button>
-        <button onClick={() => selectMode('info')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'info' ? 'bg-green text-white' : 'bg-card text-dark'}`}>📊 إنفوجرافيك</button>
-        <button onClick={() => selectMode('upload')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'upload' ? 'bg-green text-white' : 'bg-card text-dark'}`}>✂️ رفع وتعديل صورة</button>
-        <button onClick={() => selectMode('history')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'history' ? 'bg-green text-white' : 'bg-card text-dark'}`}>سجل المنشورات</button>
+      <div className="flex max-w-full overflow-x-auto rounded-xl border border-[var(--hairline)] overscroll-x-contain">
+        <button onClick={() => selectMode('news')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'news' ? 'bg-green text-white' : 'bg-[var(--surface)] text-[var(--dark)]'}`}>📰 تصميم خبر</button>
+        <button onClick={() => selectMode('info')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'info' ? 'bg-green text-white' : 'bg-[var(--surface)] text-[var(--dark)]'}`}>📊 إنفوجرافيك</button>
+        <button onClick={() => selectMode('upload')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'upload' ? 'bg-green text-white' : 'bg-[var(--surface)] text-[var(--dark)]'}`}>✂️ رفع وتعديل صورة</button>
+        <button onClick={() => selectMode('history')} className={`shrink-0 px-4 py-2 text-sm font-bold ${mode === 'history' ? 'bg-green text-white' : 'bg-[var(--surface)] text-[var(--dark)]'}`}>سجل المنشورات</button>
       </div>
 
       {mode === 'upload' && <ImageEditSchedule />}
 
       {mode === 'history' && <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h3 className="font-black text-dark">سجل الاستديو المستقل</h3><p className="mt-1 text-xs text-muted">كل التصاميم والنصوص التي تم توليدها سابقًا من هذا الاستديو.</p></div>
+          <div><h3 className="font-black text-[var(--dark)]">سجل الاستديو المستقل</h3><p className="mt-1 text-xs text-[var(--muted)]">كل التصاميم والنصوص التي تم توليدها سابقًا من هذا الاستديو.</p></div>
           <Button size="sm" variant="outline" onClick={() => void loadHistory()} loading={historyLoading}>تحديث</Button>
         </div>
         {historyLoading ? <div className="py-10"><LoadingSpinner /></div> : history.length ? <div className="grid gap-4 sm:grid-cols-2">
-          {history.map(item => <article key={item.id} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-            <button type="button" onClick={() => setLightbox(item.image_url)} className="block w-full bg-cream" aria-label={`تكبير تصميم ${item.title || 'الاستديو'}`}>
+          {history.map(item => <article key={item.id} className="min-w-0 overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--surface)]">
+            <button type="button" onClick={() => setLightbox(item.image_url)} className="block w-full bg-[var(--surface-2)]" aria-label={`تكبير تصميم ${item.title || 'الاستديو'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.image_url} alt={item.title || 'تصميم مولد من الاستديو'} className="aspect-[4/5] w-full object-cover" />
             </button>
-            <div className="space-y-2 p-3"><div className="flex items-start justify-between gap-2"><h4 className="min-w-0 font-bold text-dark">{item.title || 'تصميم من الاستديو'}</h4>{item.category && <span className="shrink-0 rounded-full bg-teal-50 px-2 py-1 text-[11px] font-bold text-teal-800">{item.category}</span>}</div>
-              {item.content && <p className="line-clamp-4 whitespace-pre-wrap text-xs leading-5 text-muted">{item.content}</p>}
-              <div className="flex items-center justify-between gap-2 text-[11px] text-muted"><span>{new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' }).format(new Date(item.created_at))}</span>{item.content && <button type="button" onClick={() => void navigator.clipboard?.writeText(item.content ?? '').then(() => showToast('تم نسخ النص', 'success')).catch(() => showToast('تعذّر نسخ النص', 'error'))} className="font-bold text-green hover:underline">نسخ النص</button>}</div>
+            <div className="space-y-2 p-3"><div className="flex items-start justify-between gap-2"><h4 className="min-w-0 font-bold text-[var(--dark)]">{item.title || 'تصميم من الاستديو'}</h4>{item.category && <span className="shrink-0 rounded-full bg-teal-50 px-2 py-1 text-[11px] font-bold text-teal-800">{item.category}</span>}</div>
+              {item.content && <p className="line-clamp-4 whitespace-pre-wrap text-xs leading-5 text-[var(--muted)]">{item.content}</p>}
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--muted)]"><span>{new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' }).format(new Date(item.created_at))}</span>{item.content && <button type="button" onClick={() => void navigator.clipboard?.writeText(item.content ?? '').then(() => showToast('تم نسخ النص', 'success')).catch(() => showToast('تعذّر نسخ النص', 'error'))} className="font-bold text-green hover:underline">نسخ النص</button>}</div>
             </div>
           </article>)}
-        </div> : <div className="rounded-xl border border-dashed border-border bg-cream p-8 text-center text-sm text-muted">لا توجد منشورات مولدة في سجل الاستديو حتى الآن.</div>}
+        </div> : <div className="rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-2)] p-8 text-center text-sm text-[var(--muted)]">لا توجد منشورات مولدة في سجل الاستديو حتى الآن.</div>}
       </div>}
 
       {mode === 'info' && (
         <div className="space-y-4">
           <div className={card}>
-            <h3 className="font-bold text-dark">📊 إنفوجرافيك عدّة أشخاص</h3>
-            <p className="text-xs text-muted">أضِف صورة كل شخص مع اسمه ونبذته — يلتزم التصميم بالصورة والاسم والنبذة لكل شخص بدقّة.</p>
+            <h3 className="font-bold text-[var(--dark)]">📊 إنفوجرافيك عدّة أشخاص</h3>
+            <p className="text-xs text-[var(--muted)]">أضِف صورة كل شخص مع اسمه ونبذته — يلتزم التصميم بالصورة والاسم والنبذة لكل شخص بدقّة.</p>
             <input value={infoTitle} onChange={e => setInfoTitle(e.target.value)} placeholder="عنوان الإنفوجرافيك (مثال: أوائل سعوديون هذا الأسبوع)"
-              className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm font-semibold" />
+              className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm font-semibold" />
             <div className="space-y-3">
               {people.map((p, i) => (
-                <div key={i} className="rounded-xl border border-border p-3 flex gap-3">
+                <div key={i} className="rounded-xl border border-[var(--hairline)] p-3 flex gap-3">
                   <div className="shrink-0">
                     {p.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.imageUrl} alt="" className="w-20 aspect-square object-cover rounded-lg border border-border" />
+                      <img src={p.imageUrl} alt="" className="w-20 aspect-square object-cover rounded-lg border border-[var(--hairline)]" />
                     ) : (
-                      <label className="w-20 aspect-square rounded-lg border border-dashed border-border flex items-center justify-center text-[10px] text-muted cursor-pointer text-center px-1 hover:border-green">
+                      <label className="w-20 aspect-square rounded-lg border border-dashed border-[var(--hairline)] flex items-center justify-center text-[10px] text-[var(--muted)] cursor-pointer text-center px-1 hover:border-green">
                         <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" onChange={e => uploadPersonImage(i, e)} disabled={personUploading === i} className="hidden" />
                         {personUploading === i ? 'جارٍ…' : '⬆️ صورة'}
                       </label>
@@ -465,9 +469,9 @@ export default function StandaloneStudio() {
                   </div>
                   <div className="flex-1 min-w-0 space-y-2">
                     <input value={p.name} onChange={e => updatePerson(i, { name: e.target.value })} placeholder="اسم الشخص"
-                      className="w-full px-2 py-1.5 rounded-lg border border-border bg-white text-sm font-bold" />
+                      className="w-full px-2 py-1.5 rounded-lg border border-[var(--hairline)] bg-white text-sm font-bold" />
                     <textarea value={p.blurb} onChange={e => updatePerson(i, { blurb: e.target.value })} placeholder="نبذة مختصرة عن الشخص/إنجازه"
-                      className="w-full px-2 py-1.5 rounded-lg border border-border bg-white text-xs min-h-[48px] resize-y" />
+                      className="w-full px-2 py-1.5 rounded-lg border border-[var(--hairline)] bg-white text-xs min-h-[48px] resize-y" />
                     <div className="flex gap-2">
                       {p.imageUrl && (
                         <label className="text-[11px] text-green cursor-pointer hover:underline">
@@ -485,10 +489,10 @@ export default function StandaloneStudio() {
               <button onClick={addPerson} className="text-sm font-bold text-green border border-green/30 rounded-lg px-3 py-1.5 hover:bg-green/5">➕ إضافة شخص</button>
             </div>
             <textarea value={infoExtra} onChange={e => setInfoExtra(e.target.value)} placeholder="معلومات إضافية (اختياري) تُراعى في التصميم"
-              className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[60px] resize-y" />
+              className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[60px] resize-y" />
             {/* ⚡ التوليد التلقائي لكل الخطوات دفعة واحدة (تصميم + تغريدات) */}
             <div className="rounded-xl border border-green/40 bg-green/5 p-3 space-y-2">
-              <p className="text-[11px] text-muted">⚡ التوليد التلقائي: زر واحد يولّد ٣ اتجاهات تصميم + ٣ تغريدات مقترحة دفعة واحدة.</p>
+              <p className="text-[11px] text-[var(--muted)]">⚡ التوليد التلقائي: زر واحد يولّد ٣ اتجاهات تصميم + ٣ تغريدات مقترحة دفعة واحدة.</p>
               <Button onClick={genInfographic} loading={infoBusy} disabled={infoBusy} size="sm">⚡ توليد تلقائي (٣ اتجاهات + تغريدات)</Button>
               {infoBusy && <div className="flex items-center gap-2 text-sm text-green-700"><LoadingSpinner size="sm" /><span>جارٍ التوليد التلقائي… قد يستغرق دقيقتين</span></div>}
             </div>
@@ -496,13 +500,13 @@ export default function StandaloneStudio() {
 
           {infoResults.length > 0 && (
             <div className={card}>
-              <h4 className="font-bold text-dark">الاتجاهات ({infoResults.length}) — اختر تصميماً</h4>
+              <h4 className="font-bold text-[var(--dark)]">الاتجاهات ({infoResults.length}) — اختر تصميماً</h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {infoResults.map((r, i) => (
-                  <div key={i} className="rounded-xl border border-border p-2 space-y-2">
+                  <div key={i} className="rounded-xl border border-[var(--hairline)] p-2 space-y-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={r.imageUrl} alt={r.direction} onClick={() => setLightbox(r.imageUrl)} className="w-full aspect-[4/5] object-cover rounded-lg border border-border cursor-zoom-in" />
-                    <p className="text-[10px] text-muted line-clamp-1">{r.direction}</p>
+                    <img src={r.imageUrl} alt={r.direction} onClick={() => setLightbox(r.imageUrl)} className="w-full aspect-[4/5] object-cover rounded-lg border border-[var(--hairline)] cursor-zoom-in" />
+                    <p className="text-[10px] text-[var(--muted)] line-clamp-1">{r.direction}</p>
                     <div className="flex flex-wrap gap-1.5">
                       <Button onClick={() => openPublish(r.imageUrl)} loading={publishingCover === r.imageUrl} disabled={publishingCover !== null} variant={publishedCover === r.imageUrl ? 'secondary' : 'outline'} size="sm">
                         {publishedCover === r.imageUrl ? '✅ أُرسل' : '📣 نشر'}
@@ -516,12 +520,12 @@ export default function StandaloneStudio() {
                 ))}
               </div>
               {infoTweets && (
-                <div className="bg-cream rounded-xl p-3 mt-2">
+                <div className="bg-[var(--surface-2)] rounded-xl p-3 mt-2">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-bold text-green">٣ تغريدات مقترحة</span>
                     <button onClick={() => { navigator.clipboard?.writeText(infoTweets); showToast('تم النسخ') }} className="text-xs text-green font-bold hover:underline">نسخ</button>
                   </div>
-                  <p className="text-xs text-dark/80 whitespace-pre-wrap leading-relaxed">{infoTweets}</p>
+                  <p className="text-xs text-[var(--dark)]/80 whitespace-pre-wrap leading-relaxed">{infoTweets}</p>
                 </div>
               )}
             </div>
@@ -532,21 +536,21 @@ export default function StandaloneStudio() {
       {mode === 'news' && (<>
       {/* الخبر */}
       <div className={card}>
-        <h3 className="font-bold text-dark">📝 الخبر</h3>
+        <h3 className="font-bold text-[var(--dark)]">📝 الخبر</h3>
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder="عنوان الخبر"
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm font-semibold" />
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm font-semibold" />
         <textarea value={content} onChange={e => setContent(e.target.value)} placeholder="نص الخبر / التفاصيل..."
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[120px] resize-y" />
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[120px] resize-y" />
         {/* صور المصدر — يمكن اختيار أكثر من صورة لتُضمَّن جميعها في التصميم */}
         {images.length > 0 && (
           <>
-            <p className="text-xs text-muted">اختر صورة أو أكثر لتُضمَّن في التصميم ويُبنى عليها التحليل والاتجاهات:</p>
+            <p className="text-xs text-[var(--muted)]">اختر صورة أو أكثر لتُضمَّن في التصميم ويُبنى عليها التحليل والاتجاهات:</p>
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
               {images.map(url => {
                 const on = selectedImages.includes(url)
                 return (
                   <button key={url} type="button" onClick={() => toggleImage(url)}
-                    className={`relative aspect-square rounded-xl overflow-hidden border-2 ${on ? 'border-green ring-2 ring-green/30' : 'border-border'}`}>
+                    className={`relative aspect-square rounded-xl overflow-hidden border-2 ${on ? 'border-green ring-2 ring-green/30' : 'border-[var(--hairline)]'}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={url} alt="مصدر" className="w-full h-full object-cover" />
                     {on && <span className="absolute top-1 left-1 w-5 h-5 rounded-full bg-green text-white text-xs flex items-center justify-center">✓</span>}
@@ -557,24 +561,24 @@ export default function StandaloneStudio() {
             {selectedImages.length > 0 && <p className="text-[11px] text-green-700">المحددة: {selectedImages.length}</p>}
           </>
         )}
-        <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-border text-sm text-muted hover:border-green hover:text-green cursor-pointer">
+        <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-[var(--hairline)] text-sm text-[var(--muted)] hover:border-green hover:text-green cursor-pointer">
           <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" onChange={handleUpload} disabled={uploading} className="hidden" />
           {uploading ? 'جارٍ الرفع...' : '⬆️ رفع صورة المصدر'}
         </label>
         {/* معلومات إضافية قبل التحليل */}
         <textarea value={extraInfo} onChange={e => setExtraInfo(e.target.value)} placeholder="معلومات إضافية (اختياري) — تُراعى في التحليل والاتجاهات والتصميم..."
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[70px] resize-y" />
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[70px] resize-y" />
         {/* خيار الفيديو — يولّد تصميماً بمساحة فيديو عريضة فارغة + صورة الشخص في إطار */}
-        <label className={`flex items-start gap-2 px-3 py-2.5 rounded-xl border cursor-pointer transition ${hasVideo ? 'border-amber-400 bg-amber-50' : 'border-border bg-white hover:border-amber-300'}`}>
+        <label className={`flex items-start gap-2 px-3 py-2.5 rounded-xl border cursor-pointer transition ${hasVideo ? 'border-amber-400 bg-amber-50' : 'border-[var(--hairline)] bg-white hover:border-amber-300'}`}>
           <input type="checkbox" checked={hasVideo} onChange={e => setHasVideo(e.target.checked)} className="mt-0.5 w-4 h-4 accent-amber-500" />
           <span className="text-sm">
-            <span className="font-bold text-dark">🎬 الخبر يتضمّن فيديو</span>
-            <span className="block text-[11px] text-muted mt-0.5">يُحجز قالب كبير للمقطع، مع ترتيب المحتوى حوله وفق اتجاهه.</span>
+            <span className="font-bold text-[var(--dark)]">🎬 الخبر يتضمّن فيديو</span>
+            <span className="block text-[11px] text-[var(--muted)] mt-0.5">يُحجز قالب كبير للمقطع، مع ترتيب المحتوى حوله وفق اتجاهه.</span>
           </span>
         </label>
         {hasVideo && <div className="grid grid-cols-2 gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2" role="group" aria-label="اتجاه مقطع الفيديو">
-          <button type="button" onClick={() => setVideoOrientation('portrait')} className={`rounded-lg border px-3 py-2 text-sm font-bold ${videoOrientation === 'portrait' ? 'border-amber-500 bg-amber-500 text-white' : 'border-amber-200 bg-white text-dark'}`}>عمودي 9:16</button>
-          <button type="button" onClick={() => setVideoOrientation('landscape')} className={`rounded-lg border px-3 py-2 text-sm font-bold ${videoOrientation === 'landscape' ? 'border-amber-500 bg-amber-500 text-white' : 'border-amber-200 bg-white text-dark'}`}>أفقي 16:9</button>
+          <button type="button" onClick={() => setVideoOrientation('portrait')} className={`rounded-lg border px-3 py-2 text-sm font-bold ${videoOrientation === 'portrait' ? 'border-amber-500 bg-amber-500 text-white' : 'border-amber-200 bg-white text-[var(--dark)]'}`}>عمودي 9:16</button>
+          <button type="button" onClick={() => setVideoOrientation('landscape')} className={`rounded-lg border px-3 py-2 text-sm font-bold ${videoOrientation === 'landscape' ? 'border-amber-500 bg-amber-500 text-white' : 'border-amber-200 bg-white text-[var(--dark)]'}`}>أفقي 16:9</button>
         </div>}
       </div>
 
@@ -582,8 +586,8 @@ export default function StandaloneStudio() {
       <div className={`${card} border-green/40 bg-green/5`}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h4 className="font-bold text-dark">⚡ توليد تلقائي لكل الخطوات</h4>
-            <p className="text-[11px] text-muted mt-0.5">تحليل ← تغريدات ← اتجاهات ← تصميم الاتجاهات الثلاثة، دفعة واحدة.</p>
+            <h4 className="font-bold text-[var(--dark)]">⚡ توليد تلقائي لكل الخطوات</h4>
+            <p className="text-[11px] text-[var(--muted)] mt-0.5">تحليل ← تغريدات ← اتجاهات ← تصميم الاتجاهات الثلاثة، دفعة واحدة.</p>
           </div>
           <Button onClick={autoRun} loading={autoBusy} disabled={autoBusy || loadingStep !== null || batchLoading || !content.trim()} size="sm">
             ⚡ ابدأ التوليد التلقائي
@@ -597,7 +601,7 @@ export default function StandaloneStudio() {
       <div className={card}>
         <StepHead n={1} title="تحليل الخبر" subtitle="استخراج عناصر الخبر لبناء المحتوى" done={!!analysis} />
         <Button onClick={() => callStep('analyze')} loading={loadingStep === 'analyze'} disabled={autoBusy || loadingStep !== null || !content.trim()} size="sm">حلّل الخبر</Button>
-        {analysis && <pre dir="rtl" className="bg-cream rounded-xl p-3 text-xs whitespace-pre-wrap max-h-72 overflow-y-auto border border-border">{JSON.stringify(analysis, null, 2)}</pre>}
+        {analysis && <pre dir="rtl" className="bg-[var(--surface-2)] rounded-xl p-3 text-xs whitespace-pre-wrap max-h-72 overflow-y-auto border border-[var(--hairline)]">{JSON.stringify(analysis, null, 2)}</pre>}
       </div>
 
       {/* 2 تغريدات */}
@@ -606,9 +610,9 @@ export default function StandaloneStudio() {
         <Button onClick={() => callStep('tweets')} loading={loadingStep === 'tweets'} disabled={autoBusy || loadingStep !== null || !analysis} size="sm">اكتب 3 تغريدات</Button>
         {tweets && (
           <div className="space-y-2">
-            <pre dir="rtl" className="bg-cream rounded-xl p-3 text-xs whitespace-pre-wrap max-h-60 overflow-y-auto border border-border">{tweets}</pre>
+            <pre dir="rtl" className="bg-[var(--surface-2)] rounded-xl p-3 text-xs whitespace-pre-wrap max-h-60 overflow-y-auto border border-[var(--hairline)]">{tweets}</pre>
             <textarea value={selectedTweet} onChange={e => setSelectedTweet(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[80px] resize-y" />
+              className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[80px] resize-y" />
             <Button variant="outline" size="sm" onClick={() => { navigator.clipboard?.writeText(selectedTweet); showToast('تم نسخ التغريدة') }}>📋 نسخ التغريدة</Button>
           </div>
         )}
@@ -624,12 +628,12 @@ export default function StandaloneStudio() {
               const brief = c.brief ?? c.title ?? ''
               const on = chosenConcept === brief
               return (
-                <div key={i} className={`rounded-xl border p-3 text-xs space-y-1 ${on ? 'border-green ring-2 ring-green/30 bg-green/5' : 'border-border bg-cream'}`}>
-                  <div className="font-bold text-dark">{c.title ?? `اتجاه ${i + 1}`}</div>
+                <div key={i} className={`rounded-xl border p-3 text-xs space-y-1 ${on ? 'border-green ring-2 ring-green/30 bg-green/5' : 'border-[var(--hairline)] bg-[var(--surface-2)]'}`}>
+                  <div className="font-bold text-[var(--dark)]">{c.title ?? `اتجاه ${i + 1}`}</div>
                   {c.mood && <div className="text-[11px] text-green-700">{c.mood}</div>}
-                  <p className="text-[11px] text-muted whitespace-pre-wrap max-h-32 overflow-y-auto">{brief}</p>
+                  <p className="text-[11px] text-[var(--muted)] whitespace-pre-wrap max-h-32 overflow-y-auto">{brief}</p>
                   <button type="button" onClick={() => { setChosenConcept(brief); setChosenPreparedPrompt(c.imagePrompt) }}
-                    className={`mt-1 w-full rounded-lg py-1 text-[11px] font-bold ${on ? 'bg-green text-white' : 'bg-white border border-border text-dark hover:border-green'}`}>
+                    className={`mt-1 w-full rounded-lg py-1 text-[11px] font-bold ${on ? 'bg-green text-white' : 'bg-white border border-[var(--hairline)] text-[var(--dark)] hover:border-green'}`}>
                     {on ? '✓ معتمد' : 'اعتمد'}
                   </button>
                 </div>
@@ -638,17 +642,18 @@ export default function StandaloneStudio() {
           </div>
         )}
         <textarea value={chosenConcept} onChange={e => { setChosenConcept(e.target.value); setChosenPreparedPrompt(undefined) }} placeholder="الاتجاه المعتمد (اعتمد أحد الاتجاهات أو اكتب يدوياً)"
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[70px] resize-y" />
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[70px] resize-y" />
       </div>
 
       {/* 4 تصاميم */}
       <div className={card}>
         <StepHead n={4} title="التصاميم" subtitle="صمّم الاتجاهات أو الاتجاه المعتمد" done={batchResults.length > 0} />
+        <label className="flex items-start gap-2 rounded-xl border border-[var(--hairline)] bg-white p-3 text-sm"><input type="checkbox" checked={xPair} disabled={hasVideo} onChange={e => setXPair(e.target.checked)} className="mt-1 accent-green"/><span><b>لوحة X مع شريطها الجانبي</b><span className="block text-xs text-[var(--muted)]">ملفان متجاوران: شريط 240×1600 بنسيج هندسي هادئ، وشعار رمزي كبير أعلى الشريط. في الوسط عبارة عربية واحدة عمودية باسم مختصر كبير ووصف ليموني. يتطابق تذييل الشريط العاجي واسم First1Saudi مع تذييل اللوحة من دون تعديلها. تُرسل الصورتان إلى X واللوحة الرئيسية وحدها لبقية القنوات.{hasVideo ? ' غير متاحة في تصميم الفيديو.' : ''}</span></span></label>
         <Button onClick={designAll} loading={batchLoading} disabled={autoBusy || batchLoading || loadingStep !== null || !analysis || conceptItems.length === 0} size="sm">🎨 صمّم الاتجاهات الثلاثة</Button>
-        {batchLoading && <div className="flex items-center gap-2 text-sm text-muted"><LoadingSpinner size="sm" /><span>{batchProgress || 'جارٍ التوليد…'}</span></div>}
+        {batchLoading && <div className="flex items-center gap-2 text-sm text-[var(--muted)]"><LoadingSpinner size="sm" /><span>{batchProgress || 'جارٍ التوليد…'}</span></div>}
         {autoBusy && autoStage.includes('توليد التصميم') && <div className="mt-3 flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm font-bold text-teal-900"><LoadingSpinner size="sm" /><span>{autoStage}</span></div>}
-        <div className="border-t border-border pt-3">
-          <p className="text-xs text-muted mb-2">أو صمّم الاتجاه المعتمد (تصميم واحد):</p>
+        <div className="border-t border-[var(--hairline)] pt-3">
+          <p className="text-xs text-[var(--muted)] mb-2">أو صمّم الاتجاه المعتمد (تصميم واحد):</p>
           <Button onClick={() => callStep('image')} loading={loadingStep === 'image'} disabled={autoBusy || loadingStep !== null || batchLoading || !analysis || !chosenConcept.trim()} variant="outline" size="sm">صمّم الصورة (مفرد)</Button>
         </div>
 
@@ -656,9 +661,9 @@ export default function StandaloneStudio() {
           <div ref={designResultsRef} className="space-y-3 pt-2">
             {/* إعادة توليد كل التصاميم بملاحظة واحدة (حذف نص/إضافة نص/تعديل عام) */}
             <div className="rounded-xl border border-green/40 bg-green/5 p-3 space-y-2">
-              <p className="text-[11px] text-muted">✍️ ملاحظة تُطبَّق على كل التصاميم الثلاثة معاً — مثل: احذف نص «كذا»، أضِف «كذا»، أو تعديل عام على التصميم.</p>
+              <p className="text-[11px] text-[var(--muted)]">✍️ ملاحظة تُطبَّق على كل التصاميم الثلاثة معاً — مثل: احذف نص «كذا»، أضِف «كذا»، أو تعديل عام على التصميم.</p>
               <textarea value={bulkNote} onChange={e => setBulkNote(e.target.value)} disabled={bulkBusy}
-                placeholder="اكتب ملاحظة لإعادة توليد كل التصاميم..." className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[60px] resize-y" />
+                placeholder="اكتب ملاحظة لإعادة توليد كل التصاميم..." className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[60px] resize-y" />
               <div className="flex items-center gap-2">
                 <Button onClick={regenerateAllWithNote} loading={bulkBusy} disabled={bulkBusy || regenIndex !== null || !bulkNote.trim()} size="sm">
                   🔁 أعد توليد الكل بالملاحظة
@@ -667,23 +672,30 @@ export default function StandaloneStudio() {
               </div>
             </div>
             {batchResults.map((r, i) => (
-              <div key={i} className="rounded-xl border border-border p-2 flex gap-3">
+              <div key={i} className="rounded-xl border border-[var(--hairline)] p-2 flex gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={r.imageUrl} alt={r.title} onClick={() => setLightbox(r.imageUrl)} className="w-24 flex-shrink-0 aspect-[4/5] object-cover rounded-lg border border-border cursor-zoom-in" />
+                <div className="w-36 shrink-0 space-y-1">
+                  {r.imageUrls?.length === 2
+                    ? <div className="flex h-40 w-36 items-stretch overflow-hidden rounded-lg border border-[var(--hairline)] bg-[#FCFAF3]">
+                        <img src={r.imageUrls[0]} alt="الشريط الجانبي لمنشور X" onClick={() => setLightbox(r.imageUrls![0])} className="h-40 w-6 cursor-zoom-in object-cover" />
+                        <img src={r.imageUrls[1]} alt="اللوحة الرئيسية لمنشور X" onClick={() => setLightbox(r.imageUrls![1])} className="h-40 w-[120px] cursor-zoom-in object-cover" />
+                      </div>
+                    : <img src={r.imageUrl} alt={r.title} onClick={() => setLightbox(r.imageUrl)} className="w-full aspect-[3/4] object-cover rounded-lg border border-[var(--hairline)] cursor-zoom-in" />}
+                </div>
                 <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="font-bold text-dark text-xs">{r.title}</div>
+                  <div className="font-bold text-[var(--dark)] text-xs">{r.title}</div>
                   <textarea value={noteByIndex[i] ?? ''} onChange={e => setNoteByIndex(p => ({ ...p, [i]: e.target.value }))}
-                    placeholder="ملاحظة/تعديل مطلوب..." className="w-full px-2 py-1.5 rounded-lg border border-border bg-white text-xs min-h-[48px] resize-y" />
+                    placeholder="ملاحظة/تعديل مطلوب..." className="w-full px-2 py-1.5 rounded-lg border border-[var(--hairline)] bg-white text-xs min-h-[48px] resize-y" />
                   <div className="flex flex-wrap gap-2">
                     <Button onClick={() => editOne(i)} loading={editIndex === i} disabled={editIndex !== null || regenIndex !== null || !(noteByIndex[i] ?? '').trim()} size="sm">✂️ تعديل دقيق (نفس التصميم)</Button>
                     <Button onClick={() => regenerate(i)} loading={regenIndex === i} disabled={regenIndex !== null || editIndex !== null || !(noteByIndex[i] ?? '').trim()} variant="outline" size="sm">🔄 إعادة توليد (تصميم جديد)</Button>
                     <Button onClick={() => featureInMagazine(r.imageUrl)} loading={featuringCover === r.imageUrl} disabled={featuringCover !== null} variant={featuredCover === r.imageUrl ? 'secondary' : 'outline'} size="sm">
                       {featuredCover === r.imageUrl ? '⭐ مميّز في المجلة' : '⭐ ضمّن في المجلة'}
                     </Button>
-                    <Button onClick={() => openPublish(r.imageUrl)} loading={publishingCover === r.imageUrl} disabled={publishingCover !== null} variant={publishedCover === r.imageUrl ? 'secondary' : 'outline'} size="sm">
+                    <Button onClick={() => openPublish(r.imageUrl, r.imageUrls)} loading={publishingCover === r.imageUrl} disabled={publishingCover !== null} variant={publishedCover === r.imageUrl ? 'secondary' : 'outline'} size="sm">
                       {publishedCover === r.imageUrl ? '✅ أُرسل' : '📣 انشر عبر القنوات'}
                     </Button>
-                    <Button onClick={() => openSchedule(r.imageUrl)} disabled={schedulingCover !== null} variant={scheduledCover === r.imageUrl ? 'secondary' : 'outline'} size="sm">
+                    <Button onClick={() => openSchedule(r.imageUrl, r.imageUrls)} disabled={schedulingCover !== null} variant={scheduledCover === r.imageUrl ? 'secondary' : 'outline'} size="sm">
                       {scheduledCover === r.imageUrl ? '🗓️ مجدول' : '🗓️ جدولة'}
                     </Button>
                     <a href={r.imageUrl} target="_blank" rel="noopener noreferrer" download
@@ -693,10 +705,10 @@ export default function StandaloneStudio() {
               </div>
             ))}
             {/* تصنيف المجلة (يُستخدم عند تضمين التصميم في «مجلة المبدعين») */}
-            <div className="border-t border-border pt-3">
-              <label className="block text-xs font-medium text-dark mb-1">قسم المجلة عند التضمين:</label>
+            <div className="border-t border-[var(--hairline)] pt-3">
+              <label className="block text-xs font-medium text-[var(--dark)] mb-1">قسم المجلة عند التضمين:</label>
               <select value={magazineCategory} onChange={e => setMagazineCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm">
+                className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm">
                 <option value="">🪄 تلقائي (حسب المحتوى)</option>
                 {SECTION_NAMES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -711,22 +723,22 @@ export default function StandaloneStudio() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           onClick={() => publishingCover ? null : setPublishCover(null)}>
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-border">
-              <h3 className="font-black text-dark text-base">📣 النشر عبر القنوات</h3>
-              <p className="text-xs text-muted mt-0.5">سيُنشر النص أدناه مع التصميم في كل القنوات المربوطة فوراً.</p>
+            <div className="px-5 py-4 border-b border-[var(--hairline)]">
+              <h3 className="font-black text-[var(--dark)] text-base">📣 النشر عبر القنوات</h3>
+              <p className="text-xs text-[var(--muted)] mt-0.5">سيُنشر النص أدناه مع التصميم في كل القنوات المربوطة فوراً.</p>
             </div>
             <div className="px-5 py-4 overflow-y-auto space-y-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={publishCover} alt="التصميم" className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-border" />
+              <img src={publishCover} alt="التصميم" className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-[var(--hairline)]" />
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">نص المنشور (عدّله قبل النشر):</label>
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">نص المنشور (عدّله قبل النشر):</label>
                 <textarea value={publishText} onChange={e => setPublishText(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[140px] resize-y"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[140px] resize-y"
                   placeholder="اكتب نص المنشور..." />
-                <p className="text-[11px] text-muted mt-1">{publishText.length} حرف</p>
+                <p className="text-[11px] text-[var(--muted)] mt-1">{publishText.length} حرف</p>
               </div>
             </div>
-            <div className="px-5 py-3 border-t border-border flex gap-2">
+            <div className="px-5 py-3 border-t border-[var(--hairline)] flex gap-2">
               <Button onClick={confirmPublish} loading={publishingCover === publishCover} disabled={!!publishingCover || !publishText.trim()} className="flex-1">🚀 انشر الآن</Button>
               <Button variant="outline" onClick={() => setPublishCover(null)} disabled={!!publishingCover}>إلغاء</Button>
             </div>
@@ -739,29 +751,29 @@ export default function StandaloneStudio() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           onClick={() => schedulingCover ? null : setScheduleCover(null)}>
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-border">
-              <h3 className="font-black text-dark text-base">🗓️ جدولة المنشور</h3>
-              <p className="text-xs text-muted mt-0.5">يُنشر النص مع التصميم في كل القنوات المربوطة في الموعد المحدّد (توقيت السعودية).</p>
+            <div className="px-5 py-4 border-b border-[var(--hairline)]">
+              <h3 className="font-black text-[var(--dark)] text-base">🗓️ جدولة المنشور</h3>
+              <p className="text-xs text-[var(--muted)] mt-0.5">يُنشر النص مع التصميم في كل القنوات المربوطة في الموعد المحدّد (توقيت السعودية).</p>
             </div>
             <div className="px-5 py-4 overflow-y-auto space-y-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={scheduleCover} alt="التصميم" className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-border" />
+              <img src={scheduleCover} alt="التصميم" className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-[var(--hairline)]" />
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">موعد النشر (توقيت السعودية):</label>
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">موعد النشر (توقيت السعودية):</label>
                 <input type="datetime-local" value={scheduleWhen} onChange={e => setScheduleWhen(e.target.value)}
                   disabled={!!schedulingCover}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm mb-2" />
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm mb-2" />
                 <ScheduleSuggestions value={scheduleWhen} onPick={setScheduleWhen} />
               </div>
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">نص المنشور (عدّله قبل الجدولة):</label>
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">نص المنشور (عدّله قبل الجدولة):</label>
                 <textarea value={scheduleText} onChange={e => setScheduleText(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[140px] resize-y"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[140px] resize-y"
                   placeholder="اكتب نص المنشور..." />
-                <p className="text-[11px] text-muted mt-1">{scheduleText.length} حرف</p>
+                <p className="text-[11px] text-[var(--muted)] mt-1">{scheduleText.length} حرف</p>
               </div>
             </div>
-            <div className="px-5 py-3 border-t border-border flex gap-2">
+            <div className="px-5 py-3 border-t border-[var(--hairline)] flex gap-2">
               <Button onClick={confirmSchedule} loading={schedulingCover === scheduleCover} disabled={!!schedulingCover || !scheduleText.trim() || !scheduleWhen} className="flex-1">🗓️ جدولة النشر</Button>
               <Button variant="outline" onClick={() => setScheduleCover(null)} disabled={!!schedulingCover}>إلغاء</Button>
             </div>

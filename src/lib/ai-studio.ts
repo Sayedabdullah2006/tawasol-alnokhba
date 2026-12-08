@@ -10,9 +10,12 @@
 import OpenAI from 'openai'
 import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION, STUDIO_DESIGN_DIRECTIONS } from './studio-design-guidelines'
 import sharp from 'sharp'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { FACE_LOCK, EVERGREEN_NOTE, TWEET_CAMPAIGN_NOTE, STUDIO_X_IMAGE_PAIR_RULES } from './studio-reference-prompts'
 import { getOpenAI, chatComplete, SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, buildConceptDirectives, buildTweetDirectives } from './openai'
 import { generateImageWithOpenAI, generateImageFromPartsWithOpenAI } from './image-generation'
-import { compositeLogoBottomRight, resizeToPoster } from './logo-overlay'
+import { compositeLogoBottomRight, compositeCampaignLogos, createXNewsStrip, resizeToPoster, resizeXPairArtwork } from './logo-overlay'
 import { createServiceRoleClient } from './supabase-server'
 import { selectEditorialTemplate } from './editorial-template-selector'
 import { greetingCopyFromNewsText } from './studio-print-copy'
@@ -25,28 +28,7 @@ export const OPENAI_MODEL = 'gpt-5.5'
  * قفل الصورة المرجعية — تعليمة تحفظ اللقطة الأصلية داخل التكوين التحريري.
  * مكتوبة بالعربية والإنجليزية كي يتكيّف القالب مع الصورة بدلاً من إعادة رسمها.
  */
-export const FACE_LOCK =
-  'REFERENCE PHOTO RULE: treat each attached photo as an intact documentary photograph. ' +
-  'Keep any person, clothing, pose, and scene from the supplied photograph unchanged; do not redraw, restyle, replace, or synthesize a person. ' +
-  'Build the editorial layout around the photo using its natural crop and negative space. ' +
-  'بالعربية: استخدم الصورة المرجعية كما هي كلقطة وثائقية حقيقية، ولا تعِد رسم الشخص أو تغيّر ملامحه أو ملابسه أو وضعيته؛ ابنِ التصميم حولها.'
-
-/**
- * توجيه "الصياغة الدائمة" — يُحقَن في الأتمتة (إعادة نشر الأرشيف) فقط.
- * يمنع أي إيحاء بأن الخبر حدثٌ آنيّ/عاجل، لأن الخبر قد يكون قديماً.
- */
-export const EVERGREEN_NOTE =
-  '‼️ مهم — صياغة دائمة (إعادة نشر): هذا المحتوى يُعاد نشره وقد يكون الخبر قديماً. ' +
-  'اكتب بأسلوب دائم يُبرز الإنجاز كقيمة ومصدر فخر مستمر، ولا توحِ إطلاقاً بأنه حدثٌ وقع الآن أو خبرٌ عاجل. ' +
-  'تجنّب تماماً كلمات الزمن الآني مثل: (اليوم، الآن، للتو، مؤخراً، أمس، هذا الأسبوع، حديثاً، أعلن اليوم، عاجل، خبر عاجل، تزامناً مع). ' +
-  'لا تذكر تاريخاً أو فترة توحي بأن الحدث جديد. ركّز على الإنجاز نفسه وقيمته لا على توقيت وقوعه.'
-
-/** إطار الحملة للتغريدات فقط — روح فخر سعودي + هاشتاق ثابت + إيموجي، بمطالع متنوّعة (لا عبارة افتتاح واحدة متكرّرة). */
-export const TWEET_CAMPAIGN_NOTE =
-  'أضِف روح الفخر السعودي في كل تغريدة لكن بصياغة مختلفة في كل مرة — ‼️ لا تبدأ التغريدات بعبارة افتتاحية واحدة ثابتة تتكرّر (تجنّب تكرار مطلع مثل «فخرٌ سعودي لا يُنسى» في كل توليد). ' +
-  'أدرِج الهاشتاق الثابت #ذاكرة_الإنجاز ضمن هاشتاقات كل تغريدة، إلى جانب #First1Saudi و#اسم_الشخص. ' +
-  '‼️ تجاوز قاعدة «إيموجي واحد كحد أقصى»: استخدم في كل تغريدة 3 إيموجي معبّرة على الأقل ' +
-  '(وبحدٍّ أقصى نحو 4) ذات صلة بمضمون الإنجاز وموزّعة بما يخدم المعنى — دون إكثار أو حشو أو تكرار.'
+export { FACE_LOCK, EVERGREEN_NOTE, TWEET_CAMPAIGN_NOTE } from './studio-reference-prompts'
 
 export interface Concept {
   title?: string
@@ -206,7 +188,7 @@ export function conceptToString(c: Concept | undefined): string {
 }
 
 /** Keeps a moderation retry faithful to the selected studio direction instead of using a generic poster. */
-export function buildStudioSafetyFallbackPrompt(args: { analysis: unknown; chosenConcept: string; sourceText?: string; hasVideo?: boolean; videoOrientation?: VideoOrientation }): string {
+export function buildStudioSafetyFallbackPrompt(args: { analysis: unknown; chosenConcept: string; sourceText?: string; hasVideo?: boolean; videoOrientation?: VideoOrientation; xPair?: boolean }): string {
   return buildCompactImagePrompt(args)
 }
 
@@ -214,9 +196,9 @@ export function buildStudioSafetyFallbackPrompt(args: { analysis: unknown; chose
 /** الخطوة 4 — توليد التصميم عبر OpenAI Images + تركيب اللوقو + الرفع إلى التخزين. */
 export async function generateDesign(
   openai: OpenAI,
-  args: { analysis: unknown; chosenConcept: string; sourceImages: string[]; sourceText?: string; note?: string; extra?: string; hasVideo?: boolean; videoOrientation?: VideoOrientation; preparedPrompt?: string },
-): Promise<{ imageUrl: string; prompt: string }> {
-  const { analysis, chosenConcept, sourceImages, note, extra, hasVideo, videoOrientation, preparedPrompt } = args
+  args: { analysis: unknown; chosenConcept: string; sourceImages: string[]; sourceText?: string; note?: string; extra?: string; hasVideo?: boolean; videoOrientation?: VideoOrientation; preparedPrompt?: string; xPair?: boolean },
+): Promise<{ imageUrl: string; imageUrls?: string[]; prompt: string }> {
+  const { analysis, chosenConcept, sourceImages, note, extra, hasVideo, videoOrientation, preparedPrompt, xPair } = args
 
   const service = await createServiceRoleClient()
   const { data: brand } = await service.from('brand_settings').select('first1saudi_logo_url').eq('id', 1).single()
@@ -230,7 +212,7 @@ export async function generateDesign(
   // تحرير حساسة على الصورة المرجعية. نستخلص فقط الحقائق والاتجاه الآمن الحالي.
   void openai
   void preparedPrompt
-  const designPrompt = buildCompactImagePrompt({ analysis, chosenConcept, sourceText: args.sourceText, note, extra, hasVideo, videoOrientation, templateDirective })
+  const designPrompt = buildCompactImagePrompt({ analysis, chosenConcept, sourceText: args.sourceText, note, extra, hasVideo, videoOrientation, templateDirective, xPair })
 
   // قفل الصورة: يُحاط به موجّه الصورة من الطرفين حتى يبني النموذج القالب حول اللقطة الحقيقية.
   // عند وجود فيديو: نُلحق توجيه تخطيط الفيديو في النهاية (أولوية قصوى).
@@ -238,30 +220,37 @@ export async function generateDesign(
     ? `${FACE_LOCK}\n\n${designPrompt}\n\n${videoLayoutFor(videoOrientation)}\n\n${FACE_LOCK}`
     : `${FACE_LOCK}\n\n${designPrompt}\n\n${FACE_LOCK}`
   const { b64 } = await generateImageWithOpenAI(imagePrompt, sourceImages, {
+    ...(xPair ? { size: '1200x1600' } : {}),
     quality: 'high',
-    safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis, chosenConcept, sourceText: args.sourceText, hasVideo, videoOrientation }),
+    safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis, chosenConcept, sourceText: args.sourceText, hasVideo, videoOrientation, xPair }),
   })
   const rawImage = Buffer.from(b64, 'base64')
-  const posterBase = await resizeToPoster(rawImage)
-  const { buffer: finalImage, mimeType } = logoUrl
-    ? await compositeLogoBottomRight(posterBase, logoUrl)
-    : { buffer: posterBase, mimeType: 'image/png' }
+  const posterBase = xPair ? await resizeXPairArtwork(rawImage) : await resizeToPoster(rawImage)
+  const { buffer: finalImage, mimeType } = await compositeLogoBottomRight(posterBase, logoUrl ?? '')
+  const pairedMainImage = finalImage
 
-  const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png'
-  const path = `studio-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-  const { error: upErr } = await service.storage.from('content-images').upload(path, finalImage, { contentType: mimeType })
-  if (upErr) throw new Error(`فشل رفع الصورة: ${upErr.message}`)
-  const { data: pub } = service.storage.from('content-images').getPublicUrl(path)
-
-  return { imageUrl: pub.publicUrl, prompt: designPrompt }
+  const uploadPng = async (image: Buffer, suffix: string) => {
+    const path = `studio-${Date.now()}-${Math.random().toString(36).slice(2)}-${suffix}.png`
+    const { error: upErr } = await service.storage.from('content-images').upload(path, image, { contentType: 'image/png' })
+    if (upErr) throw new Error(`فشل رفع الصورة: ${upErr.message}`)
+    return service.storage.from('content-images').getPublicUrl(path).data.publicUrl
+  }
+  const mainUrl = await uploadPng(pairedMainImage, 'main')
+  if (!xPair) return { imageUrl: mainUrl, prompt: designPrompt }
+  const record = analysis && typeof analysis === 'object' ? analysis as Record<string, unknown> : {}
+  const headline = String(record.poster_headline ?? record.achievement_core ?? record.headline ?? chosenConcept).replace(/\s+/g, ' ').trim()
+  const personName = String(record.name ?? record.full_name ?? '').replace(/\s+/g, ' ').trim()
+  const strip = await createXNewsStrip(personName, headline, logoUrl ?? '')
+  const stripUrl = await uploadPng(strip, 'strip')
+  return { imageUrl: mainUrl, imageUrls: [stripUrl, mainUrl], prompt: `${STUDIO_X_IMAGE_PAIR_RULES}\n\n${designPrompt}` }
 }
 
 /**
  * تعديل دقيق لتصميم جاهز: يأخذ صورة التصميم النهائي ويطبّق التعديل المطلوب فقط
  * (حذف/إضافة كلمة، حذف عنصر…) مع إبقاء نفس التصميم والصورة والتخطيط تماماً — بلا
- * إعادة توليد من معطيات الطلب. لا يُعيد تركيب الشعار (موجود أصلاً داخل الصورة).
+ * إعادة توليد من معطيات الطلب. يعيد تركيب الأصول الرقمية الأصلية في التذييل بعد التعديل.
  */
-export async function editDesign(args: { designImageUrl: string; note: string; exactText?: string; referenceImageUrls?: string[]; preserveEdits?: string[] }): Promise<{ imageUrl: string }> {
+export async function editDesign(args: { designImageUrl: string; note: string; exactText?: string; referenceImageUrls?: string[]; preserveEdits?: string[]; campaignBranding?: boolean }): Promise<{ imageUrl: string }> {
   const { designImageUrl, note, exactText = '', referenceImageUrls = [], preserveEdits = [] } = args
   if (!designImageUrl) throw new Error('لا يوجد تصميم للتعديل')
   if (!note.trim()) throw new Error('اكتب التعديل المطلوب')
@@ -272,7 +261,7 @@ export async function editDesign(args: { designImageUrl: string; note: string; e
     '‼️ APPLY THIS CHANGE NOW — it MUST be clearly and visibly applied to the image: ' + note.trim() + '\n' +
     'بالعربية — نفّذ هذا التعديل على الصورة المرفقة فوراً بحيث يظهر واضحاً: ' + note.trim() + '\n\n' +
     (exactText.trim() ? `EXACT NEW TEXT — Add this exact Arabic phrase in a small, readable line without changing any existing text: "${exactText.trim()}". Copy every character exactly as supplied, with correct connected RTL Arabic shaping. Do not invent, shorten, translate, spell-correct, or alter it.\n` : '') +
-    'TEXT LOCK — Treat every visible Arabic and English word, number, date, hashtag, handle, logo, and typographic treatment in the current design as immutable, pixel-accurate content. Do not redraw, retype, translate, paraphrase, spell-correct, move, crop, remove, reflow, or alter any existing text, even by one letter. The only permitted text addition is the exact phrase supplied in the EXACT NEW TEXT instruction.\n' +
+    'TEXT LOCK — Treat every visible Arabic and English word, number, date, hashtag, handle, logo, and typographic treatment in the current design as immutable, pixel-accurate content. Do not redraw, retype, translate, paraphrase, spell-correct, move, crop, remove, reflow, or alter any existing text, even by one letter. Only the explicitly requested text change and exact supplied phrase are authorized; preserve every other word and its factual scope.\n' +
     'Then keep the REST of the design as close to the original as possible: same overall layout, same background and colors, ' +
     'the same person/photo and face (do not change or regenerate the person), the same footer/logo, and the same other text. ' +
     (preserveEdits.length
@@ -286,34 +275,35 @@ export async function editDesign(args: { designImageUrl: string; note: string; e
 
   const { b64 } = await generateImageWithOpenAI(prompt, [designImageUrl, ...referenceImageUrls], { allowSafetyFallback: false })
   const posterBase = await resizeToPoster(Buffer.from(b64, 'base64'))
-  const path = `studio-edit-${Date.now()}-${Math.random().toString(36).slice(2)}.png`
-  const { error } = await service.storage.from('content-images').upload(path, posterBase, { contentType: 'image/png' })
+  const { data: brand } = await service.from('brand_settings').select('first1saudi_logo_url').eq('id', 1).single()
+  const logoUrl = brand?.first1saudi_logo_url ?? ''
+  let posterWithFooter: Buffer
+  if (args.campaignBranding) {
+    const response = logoUrl ? await fetch(logoUrl) : null
+    if (response && !response.ok) throw new Error('تعذّر تحميل الشعار الأصلي')
+    const first1Logo = response ? Buffer.from(await response.arrayBuffer()) : await readFile(path.join(process.cwd(), 'public', 'brands', 'first1saudi-identity.svg'))
+    const mawhibaLogo = await readFile(path.join(process.cwd(), 'public', 'brands', 'mawhiba-inso-calligraphy.png'))
+    posterWithFooter = await compositeCampaignLogos(posterBase, [{ input: first1Logo, widthRatio: 235 / 1080 }, { input: mawhibaLogo, widthRatio: 0.145 }])
+  } else {
+    posterWithFooter = (await compositeLogoBottomRight(posterBase, logoUrl)).buffer
+  }
+  const imagePath = `studio-edit-${Date.now()}-${Math.random().toString(36).slice(2)}.png`
+  const { error } = await service.storage.from('content-images').upload(imagePath, posterWithFooter, { contentType: 'image/png' })
   if (error) throw new Error(`فشل رفع الصورة: ${error.message}`)
-  return { imageUrl: service.storage.from('content-images').getPublicUrl(path).data.publicUrl }
+  return { imageUrl: service.storage.from('content-images').getPublicUrl(imagePath).data.publicUrl }
 }
 
 export interface InfographicPerson { imageUrl: string; name: string; blurb: string }
 
-export const INFOGRAPHIC_DIRECTIONS = [
-  'الاحتفالي الكلاسيكي: بطاقات أشخاص متوازنة بإطارات ذهبية وأسماء كاملة وخلفية زمردية مرتبطة بالمجال',
-  'الدرامي الحماسي: بطاقات صور حقيقية بحضور أكبر وإضاءة ذهبية سينمائية دون تغيير الوجوه أو ترتيب الأشخاص',
-  'الأنيق المختصر: شبكة أشخاص هادئة بمساحات سالبة وتايبوغرافي راقٍ وزخارف قليلة',
-]
+export const INFOGRAPHIC_DIRECTIONS = STUDIO_DESIGN_DIRECTIONS.map(direction => `${direction.title}: ${direction.brief}`)
 
-/** يضيف رقماً دائرياً على زاوية صورة الشخص — مرساة ربط بصرية موثوقة للنموذج. */
+/** يحمّل المرجع الأصلي كاملًا؛ الربط بالاسم يعتمد على ترتيب المرفقات دون قص الصورة أو وضع رقم عليها. */
 async function badgePerson(url: string, n: number): Promise<{ mimeType: string; data: string }> {
   const resp = await fetch(url)
   if (!resp.ok) throw new Error(`تعذّر تحميل صورة الشخص ${n}`)
-  const base = await sharp(Buffer.from(await resp.arrayBuffer())).resize(560, 560, { fit: 'cover' }).png().toBuffer()
-  const badge = Buffer.from(
-    `<svg width="560" height="560" xmlns="http://www.w3.org/2000/svg">
-       <circle cx="78" cy="78" r="60" fill="#2D8B3F" stroke="#FFD700" stroke-width="6"/>
-       <text x="78" y="78" font-size="72" font-family="Arial" font-weight="bold" fill="#ffffff"
-             text-anchor="middle" dominant-baseline="central">${n}</text>
-     </svg>`,
-  )
-  const out = await sharp(base).composite([{ input: badge, top: 0, left: 0 }]).png().toBuffer()
-  return { mimeType: 'image/png', data: out.toString('base64') }
+  const buffer = Buffer.from(await resp.arrayBuffer())
+  const format = (await sharp(buffer).metadata()).format
+  return { mimeType: format === 'jpeg' ? 'image/jpeg' : `image/${format ?? 'png'}`, data: buffer.toString('base64') }
 }
 
 /**
@@ -335,25 +325,25 @@ export async function generateInfographic(
   const refs = await Promise.all(people.map((p, i) => badgePerson(p.imageUrl, i + 1)))
 
   const peopleList = people
-    .map((p, i) => `• الشخص رقم ${i + 1} (الصورة التي تحمل الرقم ${i + 1}): الاسم "${p.name}" — النبذة "${p.blurb}"`)
+    .map((p, i) => `• الشخص رقم ${i + 1} (الصورة المرفقة رقم ${i + 1}): الاسم "${p.name}" — النبذة "${p.blurb}"`)
     .join('\n')
 
   const prompt = [
     `صمّم إنفوجرافيك عمودي احترافي بهوية First1Saudi يعرض ${people.length} أشخاص — الاتجاه الإبداعي لهذا التصميم: «${direction}».`,
     `العنوان الرئيسي أعلى التصميم: "${title || 'إنفوجرافيك'}".`,
     ``,
-    `‼️ ربط إلزامي عبر الأرقام: كل صورة مرفقة عليها **رقم دائري** في زاويتها. ضع اسم ونبذة الشخص رقم N **بجانب/أسفل الصورة التي تحمل الرقم N نفسه حصراً**. لا تخلط بين الصور والأسماء إطلاقاً.`,
-    `‼️ استخدم كل صورة **مرّة واحدة فقط** بعدد ${people.length} بطاقة — لا تكرّر أي شخص أو صورة، ولا تدمج شخصين، ولا تُسقط أحداً. رتّبهم بترتيب الأرقام.`,
+    `ربط إلزامي: الصور المرفقة مرتبة بحسب قائمة الأشخاص. اربط الصورة رقم N بالاسم والنبذة رقم N فقط، دون التعرف إلى الشخص بالوجه أو خلط الأسماء. ادمج الصور داخل التكوين؛ لا تُلصق أشخاصًا بعد التوليد.`,
+    `‼️ استخدم كل صورة **مرّة واحدة فقط** بعدد ${people.length} مجموعات مترابطة دون فرض إطار صورة — لا تكرّر أي شخص أو صورة، ولا تدمج شخصين، ولا تُسقط أحداً. رتّبهم بترتيب الأرقام.`,
     `اكتب اسم كل شخص ونبذته **حرفياً كما وردا** بين علامتي الاقتباس.`,
     `⛔ استخدم الصور الحقيقية كما هي (نفس الوجه/الملامح)؛ لا تُولّد ولا تختلق وجوهاً، ولا تكتب نصاً غير الوارد أدناه.`,
-    `‼️ لا تُظهر الأرقام الدائرية في التصميم النهائي — هي للربط فقط؛ غطِّها بإطار البطاقة أو احذفها.`,
+    `لكل شخص: الاسم الكامل أولًا ثم خبره/نبذته ثم المعلومات المساندة بأيقونات، مع الحفاظ على ترتيب القائمة والصور دون ترتيب تنافسي مخترع.`,
     ``,
     `الأشخاص:`,
     peopleList,
     ``,
     STUDIO_BRAND_RULES,
     STUDIO_LOGO_RESERVATION,
-    `‼️ لا ترسم أي مربّع أبيض أو إطار فارغ للشعار في الزوايا — الشعار يُضاف برمجياً فوق التصميم، فاجعل الخلفية ممتدّة بلا فراغات بيضاء.`,
+    `اترك شريط التذييل العاجي فارغًا تمامًا لإضافة الشعار الأصلي والحسابات رقميًا. لا ترسم شعارًا أو أيقونات سوشال.`,
     `OUTPUT: عمودي 1080×1350، ultra-HD، نصوص عربية حادّة صحيحة الاتجاه (RTL)، بلا اختلاق نص ولا إيموجي.`,
     extraInfo && extraInfo.trim() ? `\nمعلومات إضافية تُراعى: ${extraInfo.trim()}` : '',
   ].filter(Boolean).join('\n')
@@ -368,7 +358,7 @@ export async function generateInfographic(
     'Use strict RTL Arabic hierarchy.',
     STUDIO_BRAND_RULES,
     STUDIO_LOGO_RESERVATION,
-    'Full-bleed artwork only, no white panel, no frame, no invented claims, flags, weapons, political or military imagery.',
+    'Use the v3 integrated-photo hierarchy and blank ivory footer; do not invent claims, people, logos or locations.',
   ].join('\n\n')
   const { b64 } = await generateImageFromPartsWithOpenAI(imagePrompt, refs, { safetyFallbackPrompt })
   const rawImage = Buffer.from(b64, 'base64')
@@ -444,6 +434,7 @@ export async function runStudioPipeline(input: {
   sourceImages: string[]
   extraInfo?: string
   note?: string
+  principalOnly?: boolean
   styleDirective?: string // نمط تصميم إلزامي لهذا المنشور (لتنويع الدفعة)
 }): Promise<StudioResult> {
   const openai = getOpenAI()
@@ -453,6 +444,9 @@ export async function runStudioPipeline(input: {
   const sourceImages = await Promise.all(input.sourceImages.map(rehostImage))
 
   const analysis = await analyzeNews(openai, { newsText, sourceImages })
+  if (input.principalOnly && (!analysis || typeof analysis !== 'object' || !('news_strength' in analysis) || analysis.news_strength !== 'A')) {
+    throw new Error('GENERAL_NEWS_DEFERRED: خبر عام أو غير مكتمل يؤجل ولا يحول إلى منشور رئيسي')
+  }
   const tweets = await generateTweets(openai, {
     analysis,
     newsText,

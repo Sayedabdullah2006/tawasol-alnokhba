@@ -7,6 +7,7 @@
  */
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import sharp from 'sharp'
+import { isStudioReviewBundle, STUDIO_REVIEW_BUNDLE_ERROR } from './studio-review-bundle'
 
 const AUTH_BASE = 'https://auth.post-pulse.com'
 const API_BASE = 'https://api.post-pulse.com'
@@ -136,7 +137,7 @@ function extractMediaPath(confirm: unknown, fallbackKey: string): string {
  * يرفع صورة أو فيديو إلى Post-Pulse عبر الرابط (presign → PUT → confirm). لا ينشر شيئاً.
  * يعيد { path, raw }: path هو مسار الوسائط المستخدم في attachmentPaths.
  */
-export async function uploadMediaFromUrl(mediaUrl: string): Promise<{ path: string; raw: unknown }> {
+export async function uploadMediaFromUrl(mediaUrl: string, options: { preserveDimensions?: boolean } = {}): Promise<{ path: string; raw: unknown }> {
   const token = await getValidAccessToken()
 
   // 1) جلب بايتات الوسيط من تخزيننا
@@ -146,7 +147,7 @@ export async function uploadMediaFromUrl(mediaUrl: string): Promise<{ path: stri
   let bytes: Buffer = Buffer.from(await mediaRes.arrayBuffer())
   // بعض المنصّات (تيك توك) ترفض أي صورة يتجاوز أحد أبعادها 1080px.
   // نصغّر أطول ضلع إلى 1080 مع الحفاظ على النسبة (بلا تكبير) لتقبلها كل القنوات.
-  if (contentType.startsWith('image/')) {
+  if (contentType.startsWith('image/') && !options.preserveDimensions) {
     try {
       const meta = await sharp(bytes).metadata()
       if (Math.max(meta.width ?? 0, meta.height ?? 0) > 1080) {
@@ -283,11 +284,13 @@ function deriveTitle(content: string): string {
 export async function publishNow(args: {
   content: string
   attachmentPaths?: string[]
+  xAttachmentPaths?: string[]
   accountIds?: number[]
   platforms?: string[] // قصر النشر على منصّات بعينها (مثل ['X_TWITTER'])
   scheduledTime?: string // ISO UTC — افتراضياً الآن (نشر فوري)
   mediaType?: 'video'
 }): Promise<{ result: unknown; accountIds: number[]; scheduleId: string | null }> {
+  if (isStudioReviewBundle(args.content)) throw new Error(STUDIO_REVIEW_BUNDLE_ERROR)
   const token = await getValidAccessToken()
 
   // نحتاج كائنات الحسابات كاملة (id + platform) لبناء إعدادات كل منصّة
@@ -304,8 +307,6 @@ export async function publishNow(args: {
   }
   if (!targets.length) throw new Error('لا توجد حسابات مطابقة في Post-Pulse')
 
-  const post: Record<string, unknown> = { content: args.content }
-  if (args.attachmentPaths && args.attachmentPaths.length) post.attachmentPaths = args.attachmentPaths
   const title = deriveTitle(args.content)
 
   const res = await fetch(`${API_BASE}/v1/posts/schedule`, {
@@ -314,11 +315,17 @@ export async function publishNow(args: {
     body: JSON.stringify({
       scheduledTime: args.scheduledTime || new Date().toISOString(), // الموعد أو الآن
       isDraft: false,
-      publications: targets.map((a) => ({
-        socialMediaAccountId: Number(a.id),
-        platformSettings: platformSettingsFor(String(a.platform ?? ''), title, args.mediaType),
-        posts: [post],
-      })),
+      publications: targets.map((a) => {
+        const isX = String(a.platform ?? '').toUpperCase() === 'X_TWITTER'
+        const attachmentPaths = isX && args.xAttachmentPaths?.length ? args.xAttachmentPaths : args.attachmentPaths
+        const post: Record<string, unknown> = { content: args.content }
+        if (attachmentPaths?.length) post.attachmentPaths = attachmentPaths
+        return {
+          socialMediaAccountId: Number(a.id),
+          platformSettings: platformSettingsFor(String(a.platform ?? ''), title, args.mediaType),
+          posts: [post],
+        }
+      }),
     }),
   })
   const text = await res.text().catch(() => '')

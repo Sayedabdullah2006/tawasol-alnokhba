@@ -1,0 +1,20 @@
+{
+  "mode": "preparation-only",
+  "cutoverEnabled": false,
+  "productionDnsChangesAllowed": false,
+  "productionWritesAllowed": false,
+  "gates": {
+    "saudiLocationAndBackupLocationConfirmed": false,
+    "serverAndAccessProvisioned": false,
+    "dockerBuildAndRuntimePassed": false,
+    "restoreAndSchemaParityPassed": false,
+    "storageBytesAndChecksumsPassed": false,
+    "passwordAndEmailCodeLoginPassed": false,
+    "rolesAndRlsIsolationPassed": false,
+    "edgeFunctionsAndSecretsPassed": false,
+    "cronAndWebhookHandoverRehearsed": false,
+    "rollingDeployAndRollbackPassed": false,
+    "backupRestoreAndRpoRtoMeasured": false,
+    "userAcceptedCutoverWindow": false
+  }
+}

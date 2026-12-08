@@ -122,11 +122,11 @@ export default function PaymentMonitor() {
   }
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-6">
+    <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-black text-dark">مراقب الدفعات</h2>
-          <p className="text-sm text-muted mt-1">
+          <h2 className="text-xl font-black text-[var(--dark)]">مراقب الدفعات</h2>
+          <p className="text-sm text-[var(--muted)] mt-1">
             فحص الطلبات المعلقة وإصلاح مشاكل الدفع تلقائياً
           </p>
         </div>
@@ -136,21 +136,21 @@ export default function PaymentMonitor() {
       </div>
 
       {lastCheck && (
-        <div className="mb-6 p-4 bg-cream rounded-xl">
-          <div className="text-sm text-muted">آخر فحص: {formatDate(lastCheck)}</div>
+        <div className="mb-6 p-4 bg-[var(--surface-2)] rounded-xl">
+          <div className="text-sm text-[var(--muted)]">آخر فحص: {formatDate(lastCheck)}</div>
           {summary && (
             <div className="grid grid-cols-3 gap-4 mt-3">
               <div className="text-center">
                 <div className="text-2xl font-bold text-blue-600">{summary.totalChecked}</div>
-                <div className="text-xs text-muted">طلب تم فحصه</div>
+                <div className="text-xs text-[var(--muted)]">طلب تم فحصه</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-green-600">{summary.fixed}</div>
-                <div className="text-xs text-muted">طلب تم إصلاحه</div>
+                <div className="text-xs text-[var(--muted)]">طلب تم إصلاحه</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-red-600">{summary.issues}</div>
-                <div className="text-xs text-muted">مشكلة تحتاج مراجعة</div>
+                <div className="text-xs text-[var(--muted)]">مشكلة تحتاج مراجعة</div>
               </div>
             </div>
           )}
@@ -190,7 +190,7 @@ export default function PaymentMonitor() {
                     <div className="font-medium text-red-700">{issue.requestNumber}</div>
                     <div className="text-sm text-red-600">{issue.client}</div>
                     <div className="text-xs text-red-500 mt-1">{issue.issue}</div>
-                    <div className="text-xs text-muted mt-1">آخر تحديث: {formatDate(issue.updatedAt)}</div>
+                    <div className="text-xs text-[var(--muted)] mt-1">آخر تحديث: {formatDate(issue.updatedAt)}</div>
                   </div>
                   <div className="text-left">
                     <div className="font-bold text-red-700">{formatNumber(issue.amount)} ر.س</div>

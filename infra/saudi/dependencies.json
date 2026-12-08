@@ -1,0 +1,68 @@
+{
+  "cron": [
+    {
+      "id": 1,
+      "name": "fix-stuck-approved-requests",
+      "active": true,
+      "schedule": "0 * * * *",
+      "uses_http": false,
+      "workforce": false,
+      "uses_vault": false,
+      "references_source": false
+    },
+    {
+      "id": 3,
+      "name": "daily-social-plan",
+      "active": true,
+      "schedule": "0 5-9 * * *",
+      "uses_http": true,
+      "workforce": false,
+      "uses_vault": false,
+      "references_source": false
+    },
+    {
+      "id": 6,
+      "name": "workforce-notifications-every-minute",
+      "active": true,
+      "schedule": "* * * * *",
+      "uses_http": false,
+      "workforce": true,
+      "uses_vault": false,
+      "references_source": false
+    }
+  ],
+  "object_counts": [
+    {
+      "count": 1,
+      "schema": "public",
+      "relkind": "v"
+    },
+    {
+      "count": 269,
+      "schema": "public",
+      "relkind": "i"
+    },
+    {
+      "count": 3,
+      "schema": "workforce_private",
+      "relkind": "i"
+    },
+    {
+      "count": 12,
+      "schema": "public",
+      "relkind": "S"
+    },
+    {
+      "count": 3,
+      "schema": "workforce_private",
+      "relkind": "r"
+    },
+    {
+      "count": 100,
+      "schema": "public",
+      "relkind": "r"
+    }
+  ],
+  "trigger_count": 39,
+  "function_count": 102
+}

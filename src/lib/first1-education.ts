@@ -1,4 +1,4 @@
-import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION } from './studio-design-guidelines'
+import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION, FACE_LOCK } from './studio-design-guidelines'
 import { OPENAI_MODEL } from '@/lib/ai-studio'
 import { generateImageWithOpenAI } from '@/lib/image-generation'
 import { compositeLogoBottomRight, resizeToPoster } from '@/lib/logo-overlay'
@@ -186,15 +186,15 @@ function normalizeTag(value: string): string | null {
 
 export async function generateEducationCopy(topic: EducationTopic): Promise<GeneratedEducation> {
   const howToDirective = topic.format === 'how-to'
-    ? 'هذا منشور «كيف تبدأ؟». اجعله دليلاً عملياً بثلاث خطوات فعلية مرتبة، لا نصيحة عامة. يبدأ العنوان وصياغة المنشور بكلمة «كيف»، وتكون كل نقطة في التصميم خطوة قصيرة قابلة للتنفيذ. لا تخترع أدوات أو أرقاماً أو متطلبات غير موجودة في الحقائق.'
-    : 'هذا منشور تثقيفي من نوع معلومة أو إضاءة عملية.'
+    ? 'هذا منشور تثقيفي عملي بثلاث خطوات فعلية مرتبة، لا نصيحة عامة. افتح بتفصيلة موثقة أو مفارقة عملية، وتكون كل نقطة في التصميم خطوة قصيرة قابلة للتنفيذ. لا تبدأ بسؤال، ولا تخترع أدوات أو أرقاماً أو متطلبات غير موجودة في الحقائق.'
+    : 'هذا منشور تثقيفي من نوع معلومة أو إضاءة عملية؛ افتح بتفصيلة موثقة تشد القارئ دون اختراع مشهد.'
   const completion = await chatComplete(getOpenAI(), {
     model: OPENAI_MODEL,
     response_format: { type: 'json_object' },
     messages: [
       {
         role: 'system',
-        content: `أنت كاتب محتوى لحساب أول سعودي. اكتب منشوراً عربياً واحداً فقط، عملياً ومشوقاً ومفيداً للمبتكرين والمخترعين ورواد الأعمال في السعودية. اكتب بأسلوب عفوي ذكي بلهجة سعودية خفيفة ومفهومة، كأنك تفتح سالفة مفيدة مع شخص طموح؛ تجنب الفصحى الرسمية والتقريرية والعبارات المعلبة. ابدأ بخطاف قصير يثير الفضول، واجعل القارئ يشعر أن المعلومة تستحق الحفظ وإعادة النشر. حافظ على الدقة ولا تضف حقائق خارج المعطيات. ممنوع ذكر المصدر أو الرابط أو اسم الجهة داخل المنشور. لا تستخدم Markdown أو النجوم أو التعداد الشكلي. أعد JSON فقط بالمفاتيح: title, caption, infographicTitle, infographicPoints, visualDirection, contentTags. caption بين 55 و100 كلمة ومن دون أي هاشتاق. contentTags مصفوفة من هاشتاقين عربيين فقط، مرتبطين مباشرة بموضوع المنشور. لا تستخدم #First1Saudi. infographicPoints مصفوفة من 3 نقاط عربية قصيرة جداً. ${howToDirective}`,
+        content: `أنت كاتب محتوى لحساب أول سعودي. اكتب نص X تثقيفيًا واحدًا بفصحى سهلة وقريبة، عمليًا ومشوقًا، من حقائق الموضوع فقط. ابدأ بتفصيلة موثقة أو مفارقة عملية، لا بالاسم أو بإعلان الخبر، ولا تخترع مشهدًا أو شعورًا أو معلومة. اكتب جملًا قصيرة، فكرة واحدة في السطر، وسطرًا فارغًا بين المقاطع. لا تسأل المتابعين. اختم بجملة موجزة مؤثرة أو عملية غير جازمة. استخدم 1–3 إيموجي مناسبة. لا تستخدم عبارات نقل مثل «يذكر المصدر». أعد JSON فقط بالمفاتيح: title, caption, infographicTitle, infographicPoints, visualDirection, contentTags. اجعل caption أقل من 200 حرف دون هاشتاقات أو رابط؛ لا يتضمن سؤالًا، ولا تنشئ ردًا أولًا أو رابطًا بديلًا. ستضاف الوسوم والرابط العام بعده. contentTags مصفوفة فيها وسم واحد عربي مناسب للمجال، دون #First1Saudi أو #أول_سعودي. infographicPoints مصفوفة من 3 نقاط عربية قصيرة جدًا، وتكون خطوات فعلية إذا كان النوع كيف-تبدأ. لا تستخدم Markdown أو النجوم ولا تكرر افتتاحية ثابتة. ${howToDirective}`,
       },
       {
         role: 'user',
@@ -213,10 +213,13 @@ export async function generateEducationCopy(topic: EducationTopic): Promise<Gene
     ? parsed.contentTags.map(tag => normalizeTag(String(tag))).filter((tag): tag is string => !!tag && tag !== '#إضاءات' && tag !== '#First1Saudi').slice(0, 2)
     : []
   if (!caption || points.length !== 3) throw new Error('تعذّر تجهيز النص التثقيفي بصيغته المطلوبة')
-  const tags = contentTags.length === 2 ? contentTags : topic.contentTags
+  const fieldTag = contentTags.find(tag => tag !== '#أول_سعودي' && tag !== '#First1Saudi') ?? normalizeTag(topic.contentTags[0]) ?? '#ابتكار'
+  const tags = ['#أول_سعودي', fieldTag]
+  const body = caption.replace(/#\S+/g, '').trim()
+  if (Array.from(body).length > 205) throw new Error('نص X التثقيفي أطول من الحد التحريري؛ أعد توليده باختصار')
   return {
     title: cleanCaption(String(parsed.title ?? topic.title)) || topic.title,
-    caption: `${caption.replace(/#\S+/g, '').trim()}\n\n#إضاءات ${tags.join(' ')}`,
+    caption: `${body}\n\n${tags.join(' ')}\n${topic.sourceUrl}`,
     infographicTitle: cleanCaption(String(parsed.infographicTitle ?? topic.title)) || topic.title,
     infographicPoints: points,
     visualDirection: cleanCaption(String(parsed.visualDirection ?? 'مخطط معلوماتي حديث وواضح')),
@@ -232,28 +235,30 @@ export async function generateEducationInfographic(content: GeneratedEducation, 
   const prompt = [
     'Create one premium 4:5 Arabic social infographic for First1Saudi, 1080x1350.',
     STUDIO_BRAND_RULES,
+    FACE_LOCK,
     STUDIO_LOGO_RESERVATION,
-    `Headline: ${content.infographicTitle}`,
-    `Use exactly these three compact Arabic callouts, each visually distinct with a simple icon or data mark: ${content.infographicPoints.map((point, index) => `${index + 1}. ${point}`).join(' | ')}`,
-    'STRICT RIGHT-TO-LEFT ARABIC LAYOUT: every Arabic text block must be right-aligned and read from right to left. For the three callouts, place number 1 on the FAR RIGHT, number 2 in the center, and number 3 on the LEFT. The visual journey must flow right-to-left; never put 1 on the left or arrange the numbered steps left-to-right. Use correctly connected Arabic letterforms and clear RTL hierarchy.',
+    `APPROVED EDUCATIONAL HEADLINE: "${content.infographicTitle}"`,
+    `Internal supporting facts ONLY, do not print these three callouts: ${content.infographicPoints.map((point, index) => `${index + 1}. ${point}`).join(' | ')}`,
+    'MINIMAL COVER: print only the approved headline and at most one useful verified number with its unit from the supplied facts, never an invented number. No detail cards or bullet duplication. Large connected RTL Arabic readable on mobile with high contrast. If a real achievement-holder photo is attached it dominates at least 60% without changing face, clothes, body or pose. Otherwise use abstract non-human graphics; do not invent a person. Vary composition and approved palette roles. Original logo and social icons with First1Saudi only in the small bottom strip.',
     `Visual direction: ${content.visualDirection}.`,
-    options.visualInstructions ?? 'Use symbolic innovation visuals such as a patent document, magnifier, prototype, blueprint, light path, or idea-to-market journey. Do not use people, flags, official seals, fake logos, sources, URLs, citations, or long paragraphs.',
+    options.visualInstructions ?? (options.referenceImageUrls?.length ? 'Integrate the actual attached reference naturally within the educational composition, preserving identity, clothing and pose. No invented people, setting, seal or logo.' : 'Use clearly illustrative innovation graphics such as a document, magnifier or prototype. Do not invent people, flags, official seals, logos, sources, URLs, citations or a documentary event.'),
     'If no portrait references are supplied, use symbolic illustrations of innovation and collaboration; never generate fake people or faces.',
 
   ].join('\n\n')
   const safetyFallbackPrompt = [
     'Create one premium 4:5 Arabic social infographic for First1Saudi.',
-    `Headline: ${content.infographicTitle}.`,
-    `Use exactly these three compact Arabic callouts: ${content.infographicPoints.map((point, index) => `${index + 1}. ${point}`).join(' | ')}`,
-    'Strict RTL: callout 1 on the far right, 2 in the centre, and 3 on the left. Use clearly connected Arabic letterforms.',
+    `APPROVED EDUCATIONAL HEADLINE: "${content.infographicTitle}".`,
+    `Internal supporting facts ONLY, not a printed detail list: ${content.infographicPoints.map((point, index) => `${index + 1}. ${point}`).join(' | ')}`,
+    'Minimal cover: one clear approved headline and at most one useful verified metric only; no detail callouts. Large mobile-readable connected RTL Arabic and high contrast. Preserve real attached people without alteration, photo dominant 60% when applicable. Original logo and social icons only in the footer.',
     `Visual direction: ${content.visualDirection}.`,
     options.referenceImageUrls?.length ? 'Preserve every supplied reference person faithfully and integrate them into the infographic, rather than making a plain portrait.' : '',
     STUDIO_BRAND_RULES,
+    FACE_LOCK,
     STUDIO_LOGO_RESERVATION,
   ].filter(Boolean).join('\n\n')
   const { b64 } = await generateImageWithOpenAI(prompt, options.referenceImageUrls ?? [], { aspectRatio: '4:5', safetyFallbackPrompt })
   const poster = await resizeToPoster(Buffer.from(b64, 'base64'))
-  const { buffer } = await compositeLogoBottomRight(poster, brand.first1saudi_logo_url, { widthRatio: 0.1 })
+  const { buffer } = await compositeLogoBottomRight(poster, brand.first1saudi_logo_url)
   const path = `${filePrefix}-${Date.now()}-${Math.random().toString(36).slice(2)}.png`
   const { error } = await service.storage.from('content-images').upload(path, buffer, { contentType: 'image/png' })
   if (error) throw new Error(`تعذّر حفظ التصميم: ${error.message}`)

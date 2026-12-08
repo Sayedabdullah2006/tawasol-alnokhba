@@ -32,27 +32,27 @@ function scoreTone(score: number) {
 
 function StatCard({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-      <p className="text-xs font-bold text-muted">{label}</p>
-      <p className="mt-2 text-3xl font-black text-dark">{value}</p>
-      <p className="mt-2 text-xs leading-5 text-muted">{note}</p>
+    <article className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-sm">
+      <p className="text-xs font-bold text-[var(--muted)]">{label}</p>
+      <p className="mt-2 text-3xl font-black text-[var(--dark)]">{value}</p>
+      <p className="mt-2 text-xs leading-5 text-[var(--muted)]">{note}</p>
     </article>
   )
 }
 
 function PostRow({ post, rank }: { post: XInsightPost; rank?: number }) {
   return (
-    <article className="grid gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto]">
+    <article className="grid gap-4 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
           {rank && <span className="rounded-full bg-dark px-2 py-1 font-bold text-white">#{rank}</span>}
           <span>{formatDate(post.createdAt)}</span>
           <span>ثقة {post.confidence}</span>
         </div>
-        <a href={post.url} target="_blank" rel="noreferrer" className="line-clamp-3 text-sm font-bold leading-7 text-dark hover:text-green">
+        <a href={post.url} target="_blank" rel="noreferrer" className="line-clamp-3 text-sm font-bold leading-7 text-[var(--dark)] hover:text-green">
           {post.text}
         </a>
-        <p className="mt-2 text-xs font-bold text-muted">{post.verdict}</p>
+        <p className="mt-2 text-xs font-bold text-[var(--muted)]">{post.verdict}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 lg:max-w-[390px] lg:justify-end">
         <span className={`rounded-xl border px-3 py-2 text-center ${scoreTone(post.score)}`}><b className="block text-lg">{post.score}</b><small>الدرجة</small></span>
@@ -67,7 +67,7 @@ function PostRow({ post, rank }: { post: XInsightPost; rank?: number }) {
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
-  return <span className="min-w-[62px] rounded-xl bg-black/[0.035] px-2 py-2 text-center text-xs text-muted"><b className="block text-sm text-dark">{formatNumber(value)}</b>{label}</span>
+  return <span className="min-w-[62px] rounded-xl bg-black/[0.035] px-2 py-2 text-center text-xs text-[var(--muted)]"><b className="block text-sm text-[var(--dark)]">{formatNumber(value)}</b>{label}</span>
 }
 
 export default async function XInsightsPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
@@ -132,7 +132,7 @@ export default async function XInsightsPage({ searchParams }: { searchParams: Pr
 
       <nav className="flex flex-wrap gap-2" aria-label="الفترة الزمنية">
         {rangeOptions.map(option => (
-          <Link key={option.value} href={`/admin/x-insights?range=${option.value}`} className={`rounded-xl border px-4 py-2 text-sm font-bold transition ${range === option.value ? 'border-green bg-green text-white' : 'border-border bg-card text-muted hover:text-dark'}`}>
+          <Link key={option.value} href={`/admin/x-insights?range=${option.value}`} className={`rounded-xl border px-4 py-2 text-sm font-bold transition ${range === option.value ? 'border-green bg-green text-white' : 'border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--dark)]'}`}>
             {option.label}
           </Link>
         ))}
@@ -148,16 +148,16 @@ export default async function XInsightsPage({ searchParams }: { searchParams: Pr
       </section>
 
       <section className="space-y-3">
-        <div><h2 className="text-xl font-black text-dark">أفضل المنشورات</h2><p className="mt-1 text-xs text-muted">الترتيب يفضل الحوار والاقتباس والتضخيم، وليس الإعجاب وحده.</p></div>
+        <div><h2 className="text-xl font-black text-[var(--dark)]">أفضل المنشورات</h2><p className="mt-1 text-xs text-[var(--muted)]">الترتيب يفضل الحوار والاقتباس والتضخيم، وليس الإعجاب وحده.</p></div>
         {insights.topPosts.length ? insights.topPosts.map((post, index) => <PostRow key={post.id} post={post} rank={index + 1} />) : <EmptyState />}
       </section>
 
       <section className="space-y-3">
-        <div><h2 className="text-xl font-black text-dark">كل المنشورات</h2><p className="mt-1 text-xs text-muted">مرتبة زمنياً. الدرجة تقارن المنشور ببقية منشورات الفترة المختارة.</p></div>
+        <div><h2 className="text-xl font-black text-[var(--dark)]">كل المنشورات</h2><p className="mt-1 text-xs text-[var(--muted)]">مرتبة زمنياً. الدرجة تقارن المنشور ببقية منشورات الفترة المختارة.</p></div>
         {sortedPosts.length ? sortedPosts.map(post => <PostRow key={post.id} post={post} />) : <EmptyState />}
       </section>
 
-      <aside className="rounded-2xl border border-border bg-card p-4 text-xs leading-6 text-muted">
+      <aside className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-4 text-xs leading-6 text-[var(--muted)]">
         هذه ليست درجة رسمية من X. لا تتوفر عبر الواجهة إشارات «غير مهتم» والكتم والحظر والبلاغ لكل منشور، لذلك لا تدخل في الحساب. الأوزان تعطي الرد والاقتباس أهمية أعلى من الإعجاب، ثم تطبّع النتيجة مقابل تاريخ الحساب وتخفض الثقة عند قلة الانطباعات.
       </aside>
     </main>
@@ -165,5 +165,5 @@ export default async function XInsightsPage({ searchParams }: { searchParams: Pr
 }
 
 function EmptyState() {
-  return <div className="rounded-2xl border border-dashed border-border bg-card py-14 text-center text-sm text-muted">لا توجد منشورات قابلة للتقييم في هذه الفترة. حدّث البيانات من X أو اختر فترة أطول.</div>
+  return <div className="rounded-2xl border border-dashed border-[var(--hairline)] bg-[var(--surface)] py-14 text-center text-sm text-[var(--muted)]">لا توجد منشورات قابلة للتقييم في هذه الفترة. حدّث البيانات من X أو اختر فترة أطول.</div>
 }

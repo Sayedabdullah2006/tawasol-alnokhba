@@ -21,10 +21,10 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={id}
           className={cn(
-            'w-full rounded-lg border border-white/65 bg-white/50 px-4 py-3 text-dark placeholder:text-muted/60 backdrop-blur-sm',
-            'focus:border-green focus:outline-none focus:ring-2 focus:ring-green/20',
+            'w-full rounded-[var(--radius-md)] border bg-[var(--surface)] px-4 py-3 text-dark placeholder:text-muted/60',
+            'focus:border-[var(--info)] focus:outline-none focus:ring-2 focus:ring-[var(--info-soft)]',
             'transition-all duration-200 min-h-[48px] text-[14px]',
-            error ? 'border-red-400' : 'border-border',
+            error ? 'border-[var(--danger)]' : 'border-[var(--hairline)]',
             className
           )}
           {...props}

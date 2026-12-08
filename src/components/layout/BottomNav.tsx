@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import Icon from '@/components/admin/ui/Icon'
+import { hasIcon } from '@/lib/admin/icons'
 
 interface NavItem {
   href: string
@@ -30,11 +32,11 @@ export default function BottomNav({ items }: BottomNavProps) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex w-[76px] shrink-0 snap-start flex-col items-center gap-1 rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-all',
-                  isActive ? 'bg-white/80 text-green shadow-sm' : 'text-muted'
+                  'flex w-[76px] shrink-0 snap-start flex-col items-center gap-1 rounded-[var(--radius-md)] px-2 py-1.5 text-center text-xs font-medium transition-all',
+                  isActive ? 'bg-[var(--surface)] text-[var(--green)] shadow-[var(--shadow-sm)]' : 'text-[var(--muted)]'
                 )}
               >
-                <span className="text-xl">{item.icon}</span>
+                <span className="grid h-6 place-items-center">{hasIcon(item.icon) ? <Icon name={item.icon} size={22} /> : <span className="text-xl">{item.icon}</span>}</span>
                 <span className="w-full truncate">{item.label}</span>
               </Link>
             )

@@ -12,7 +12,7 @@ import { createServiceRoleClient } from '@/lib/supabase-server'
 import { getOpenAI, chatComplete } from '@/lib/openai'
 import {
   analyzeNews, generateTweets, generateConcepts, generateDesign,
-  conceptToString, buildNewsText, rehostImage, shuffledPosterStyles, type Concept,
+  conceptToString, buildNewsText, rehostImage, type Concept,
 } from '@/lib/ai-studio'
 import { sendEmail } from '@/lib/email'
 
@@ -62,9 +62,10 @@ async function selectBestImages(openai: ReturnType<typeof getOpenAI>, images: st
 }
 
 /** يبني إيميل إشعار الأدمن باكتمال التوليد التلقائي. */
-function buildEmail(reqNumber: string, clientName: string, requestId: string, designs: { title: string; imageUrl: string }[]): string {
-  const thumbs = designs.map(d =>
-    `<img src="${d.imageUrl}" alt="${d.title}" style="width:120px;border-radius:8px;border:1px solid #e2e8f0;margin:4px" />`,
+function buildEmail(reqNumber: string, clientName: string, requestId: string, designs: { title: string; imageUrl: string; imageUrls?: string[] }[]): string {
+  const thumbs = designs.map(d => d.imageUrls?.length === 2
+    ? `<div style="display:flex;align-items:stretch;width:144px;height:192px;margin:4px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden"><img src="${d.imageUrls[0]}" alt="${d.title} — شريط X" style="width:24px;height:192px;object-fit:cover"/><img src="${d.imageUrls[1]}" alt="${d.title} — التصميم الأساسي" style="width:120px;height:192px;object-fit:cover"/></div>`
+    : `<img src="${d.imageUrl}" alt="${d.title}" style="width:120px;border-radius:8px;border:1px solid #e2e8f0;margin:4px" />`,
   ).join('')
   return `<!DOCTYPE html><html dir="rtl" lang="ar"><body style="font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f1f5f9;padding:24px">
     <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;padding:24px">
@@ -85,7 +86,7 @@ export async function autoRunRequestStudio(requestId: string): Promise<void> {
   const { data: req } = await sc
     .from('publish_requests')
     // content_images هي الصور الشخصية المسموح بها للتصميم؛ الوثائق الداعمة لا تُقرأ هنا.
-    .select('id, request_number, title, content, content_images, campaign_posts, ai_auto_generated_at, client_name, billing_source, membership_credit_status, status')
+    .select('id, request_number, title, content, content_images, campaign_posts, channels, ai_auto_generated_at, client_name, billing_source, membership_credit_status, status')
     .eq('id', requestId)
     .single()
   if (!req) return
@@ -117,17 +118,17 @@ export async function autoRunRequestStudio(requestId: string): Promise<void> {
     const analysis = await analyzeNews(openai, { newsText, sourceImages })
     const tweets = await generateTweets(openai, { analysis, newsText })
     const concepts: Concept[] = await generateConcepts(openai, { analysis, newsText, sourceImages })
-
-    const styles = shuffledPosterStyles()
-    const designs: { title: string; imageUrl: string; brief: string }[] = []
+    const wantsX = Array.isArray(req.channels) && req.channels.includes('x')
+    const selectedConcepts = wantsX ? concepts.slice(0, 1) : concepts
+    const designs: { title: string; imageUrl: string; imageUrls?: string[]; brief: string }[] = []
     let lastPrompt = ''
-    for (let i = 0; i < concepts.length; i++) {
-      const brief = concepts[i].brief ?? concepts[i].title ?? ''
+    for (let i = 0; i < selectedConcepts.length; i++) {
+      const brief = selectedConcepts[i].brief ?? selectedConcepts[i].title ?? ''
       try {
-        const { imageUrl, prompt } = await generateDesign(openai, {
-          analysis, chosenConcept: brief, sourceImages, sourceText: newsText, extra: styles[i % styles.length], preparedPrompt: concepts[i].imagePrompt,
+        const { imageUrl, imageUrls, prompt } = await generateDesign(openai, {
+          analysis, chosenConcept: brief, sourceImages, sourceText: newsText, preparedPrompt: selectedConcepts[i].imagePrompt, xPair: wantsX,
         })
-        designs.push({ title: concepts[i].title ?? `اتجاه ${i + 1}`, imageUrl, brief })
+        designs.push({ title: wantsX ? 'لوحة X مع الشريط المرافق' : selectedConcepts[i].title ?? `اتجاه ${i + 1}`, imageUrl, ...(imageUrls ? { imageUrls } : {}), brief })
         lastPrompt = prompt
       } catch { /* تجاهل فشل تصميم واحد */ }
     }

@@ -1,0 +1,22 @@
+# Dockerfile-specific allowlist: never send local secrets, backups, or scratch data.
+**
+!package.json
+!package-lock.json
+!next.config.ts
+!next-env.d.ts
+!tsconfig.json
+!postcss.config.mjs
+!src/
+!src/**
+!public/
+!public/**
+!scripts/
+!scripts/prepare-workforce-pdf.mjs
+!infra/
+!infra/saudi/
+!infra/saudi/scripts/
+!infra/saudi/scripts/check-environment.mjs
+**/.env*
+**/*.pem
+**/*.key
+public/vendor/pdfjs/

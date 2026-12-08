@@ -153,14 +153,14 @@ export default function QuoteComposer({ request, onSent, onCancel }: Props) {
     setSaving(false)
   }
 
-  if (loading || extrasLoading) return <p className="text-sm text-muted">جارٍ التحميل...</p>
+  if (loading || extrasLoading) return <p className="text-sm text-[var(--muted)]">جارٍ التحميل...</p>
 
   return (
     <div className="space-y-4">
       {storeProduct && (
         <div className="rounded-xl border border-gold/40 bg-gold/10 p-4 text-sm">
-          <p className="font-black text-dark">طلب من متجر مسار المخترع</p>
-          <p className="mt-1 text-muted">{storeProduct.product_name} · السعر المعلن {formatNumber(Number(storeProduct.listed_price || 0))} ر.س</p>
+          <p className="font-black text-[var(--dark)]">طلب من متجر مسار المخترع</p>
+          <p className="mt-1 text-[var(--muted)]">{storeProduct.product_name} · السعر المعلن {formatNumber(Number(storeProduct.listed_price || 0))} ر.س</p>
         </div>
       )}
       {userChannels.length > 0 && (
@@ -173,51 +173,51 @@ export default function QuoteComposer({ request, onSent, onCancel }: Props) {
       )}
 
       <label className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
-        isFree ? 'bg-green/5 border-green' : 'bg-white border-border hover:border-green/40'
+        isFree ? 'bg-green/5 border-green' : 'bg-white border-[var(--hairline)] hover:border-green/40'
       }`}>
         <input type="checkbox" checked={isFree} onChange={e => setIsFree(e.target.checked)}
           className="w-5 h-5 accent-green cursor-pointer" />
         <div className="flex-1">
-          <div className="font-bold text-dark text-sm">🎁 جعل المنشور مجانياً للعميل</div>
-          <div className="text-xs text-muted mt-0.5">السعر يصبح 0 ر.س ولن يحتاج العميل للدفع — اكتب رسالة في الأسفل توضّح السبب</div>
+          <div className="font-bold text-[var(--dark)] text-sm">🎁 جعل المنشور مجانياً للعميل</div>
+          <div className="text-xs text-[var(--muted)] mt-0.5">السعر يصبح 0 ر.س ولن يحتاج العميل للدفع — اكتب رسالة في الأسفل توضّح السبب</div>
         </div>
       </label>
 
-      <div className={`bg-cream rounded-xl p-4 space-y-3 ${isFree ? 'opacity-50 pointer-events-none' : ''}`}>
-        <h3 className="font-bold text-dark text-sm">إعدادات الحاسبة</h3>
+      <div className={`bg-[var(--surface-2)] rounded-xl p-4 space-y-3 ${isFree ? 'opacity-50 pointer-events-none' : ''}`}>
+        <h3 className="font-bold text-[var(--dark)] text-sm">إعدادات الحاسبة</h3>
 
         {!storeProduct && <div className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <label className="text-muted block mb-1">نطاق النشر</label>
+            <label className="text-[var(--muted)] block mb-1">نطاق النشر</label>
             <select value={scope} onChange={e => setScope(e.target.value as 'single' | 'all')}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-white text-sm">
+              className="w-full px-3 py-2 rounded-lg border border-[var(--hairline)] bg-white text-sm">
               <option value="single">X فقط</option>
               <option value="all">جميع القنوات</option>
             </select>
           </div>
           <div>
-            <label className="text-muted block mb-1">عدد الصور</label>
+            <label className="text-[var(--muted)] block mb-1">عدد الصور</label>
             <select value={images} onChange={e => setImages(e.target.value as 'one' | 'multi')}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-white text-sm">
+              className="w-full px-3 py-2 rounded-lg border border-[var(--hairline)] bg-white text-sm">
               <option value="one">صورة واحدة</option>
               <option value="multi">2-4 صور</option>
             </select>
           </div>
           <div className="col-span-2">
-            <label className="text-muted block mb-1">عدد المنشورات</label>
+            <label className="text-[var(--muted)] block mb-1">عدد المنشورات</label>
             <input type="number" min={1} value={numPosts}
               onChange={e => setNumPosts(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-white text-sm" />
+              className="w-full px-3 py-2 rounded-lg border border-[var(--hairline)] bg-white text-sm" />
           </div>
         </div>}
 
         {!storeProduct && <div className="bg-white rounded-lg p-3 text-sm space-y-1">
           <div className="flex justify-between">
-            <span className="text-muted">السعر التلقائي من الحاسبة:</span>
+            <span className="text-[var(--muted)]">السعر التلقائي من الحاسبة:</span>
             <span className="font-bold text-gold">{formatNumber(autoPrice)} ر.س</span>
           </div>
           {autoBreakdown && (
-              <div className="text-xs text-muted space-y-0.5 pt-2 border-t border-border mt-2">
+              <div className="text-xs text-[var(--muted)] space-y-0.5 pt-2 border-t border-[var(--hairline)] mt-2">
                 <div>الأساس: {formatNumber(autoBreakdown.basePrice)} · نطاق ×{autoBreakdown.scopeMultiplier} · صور ×{autoBreakdown.imageMultiplier}</div>
                 {autoBreakdown.discountPct > 0 && <div>خصم {autoBreakdown.discountPct}% = −{formatNumber(autoBreakdown.discountAmount)}</div>}
               </div>
@@ -225,29 +225,29 @@ export default function QuoteComposer({ request, onSent, onCancel }: Props) {
         </div>}
 
         <div>
-          <label className="text-muted block mb-1 text-sm">تعديل السعر يدوياً (اختياري)</label>
+          <label className="text-[var(--muted)] block mb-1 text-sm">تعديل السعر يدوياً (اختياري)</label>
           <input type="number" min={0} step="0.01" value={manualPrice}
             onChange={e => setManualPrice(e.target.value)}
             placeholder={`اتركه فارغاً لاعتماد ${formatNumber(autoPrice)}`}
-            className="w-full px-3 py-2 rounded-lg border border-border bg-white text-sm" />
+            className="w-full px-3 py-2 rounded-lg border border-[var(--hairline)] bg-white text-sm" />
         </div>
       </div>
 
-      <div className="bg-cream rounded-xl p-4">
-        <h3 className="font-bold text-dark text-sm mb-1">الخدمات الإضافية المعروضة</h3>
-        <p className="text-xs text-muted mb-3">اختر الخدمات التي سيراها العميل في شاشة العرض</p>
+      <div className="bg-[var(--surface-2)] rounded-xl p-4">
+        <h3 className="font-bold text-[var(--dark)] text-sm mb-1">الخدمات الإضافية المعروضة</h3>
+        <p className="text-xs text-[var(--muted)] mb-3">اختر الخدمات التي سيراها العميل في شاشة العرض</p>
 
         <div className="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto">
           {availableExtras.map(e => (
             <label key={e.id}
               className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
-                selectedExtrasToOffer.includes(e.id) ? 'bg-green/5 border-green' : 'bg-white border-border'
+                selectedExtrasToOffer.includes(e.id) ? 'bg-green/5 border-green' : 'bg-white border-[var(--hairline)]'
               }`}>
               <input type="checkbox" checked={selectedExtrasToOffer.includes(e.id)}
                 onChange={() => toggleOffered(e.id)} />
               <span className="text-lg">{e.icon}</span>
               <span className="flex-1 text-sm">{e.name}</span>
-              <span className="text-xs text-muted">+{formatNumber(e.price)} ر.س</span>
+              <span className="text-xs text-[var(--muted)]">+{formatNumber(e.price)} ر.س</span>
               {e.reachBoost > 0 && (
                 <span className="text-xs text-green">+{Math.round(e.reachBoost * 100)}% وصول</span>
               )}
@@ -256,9 +256,9 @@ export default function QuoteComposer({ request, onSent, onCancel }: Props) {
         </div>
       </div>
 
-      <div className="bg-cream rounded-xl p-4 text-sm space-y-1">
+      <div className="bg-[var(--surface-2)] rounded-xl p-4 text-sm space-y-1">
         <div className="flex justify-between items-center">
-          <span className="text-muted">السعر المرسل:</span>
+          <span className="text-[var(--muted)]">السعر المرسل:</span>
           {isFree ? (
             <span className="font-black text-green text-lg">مجاني 🎁</span>
           ) : (
@@ -266,21 +266,21 @@ export default function QuoteComposer({ request, onSent, onCancel }: Props) {
           )}
         </div>
         <div className="flex justify-between">
-          <span className="text-muted">الوصول الأساسي المتوقع:</span>
+          <span className="text-[var(--muted)]">الوصول الأساسي المتوقع:</span>
           <span className="font-medium">{formatNumberShort(baseReach)}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-muted">خدمات معروضة:</span>
+          <span className="text-[var(--muted)]">خدمات معروضة:</span>
           <span className="font-medium">{selectedExtrasToOffer.length}</span>
         </div>
       </div>
 
       <div>
-        <label className="text-sm font-medium text-dark block mb-1">
+        <label className="text-sm font-medium text-[var(--dark)] block mb-1">
           {isFree ? 'رسالة للعميل *' : 'ملاحظات للعميل (اختياري)'}
         </label>
         <textarea value={adminNotes} onChange={e => setAdminNotes(e.target.value)}
-          className="w-full px-4 py-3 rounded-xl border border-border bg-white text-sm min-h-[80px] resize-y"
+          className="w-full px-4 py-3 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[80px] resize-y"
           placeholder={isFree ? 'مثلاً: تم منحك خدمة مجانية كهدية ترحيبية...' : 'مثلاً: تم تعديل السعر بسبب...'} />
       </div>
 

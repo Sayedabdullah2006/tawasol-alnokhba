@@ -1,0 +1,45 @@
+{
+  "purpose": "Reviewable configuration checklist, not a Coolify API import payload",
+  "resourceType": "Application (Dockerfile), not Docker Compose",
+  "environment": "isolated-staging",
+  "source": {
+    "repository": "Sayedabdullah2006/tawasol-alnokhba",
+    "integration": "GitHub App restricted to this repository",
+    "branch": "main",
+    "autoDeployDuringPreparation": false,
+    "autoDeployAfterStagingValidation": "enable only on the staging resource"
+  },
+  "build": {
+    "baseDirectory": "/",
+    "dockerfileLocation": "/infra/saudi/Dockerfile",
+    "context": "/",
+    "maximumConcurrentBuilds": 1,
+    "buildArguments": ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY", "DEPLOYMENT_ID"],
+    "noServiceRoleOrPaymentSecretsAtBuild": true
+  },
+  "runtime": {
+    "port": 3000,
+    "bindHostPort": false,
+    "proxy": "Traefik with HTTPS",
+    "healthcheck": "Use image HEALTHCHECK: GET /api/health; dependency readiness tested separately",
+    "memoryLimitMiBInitial": 2048,
+    "cpuLimitInitial": 2,
+    "gracefulShutdownSeconds": 45,
+    "replicasInitial": 1,
+    "domain": "staging.nukhba.media (proposed, not configured)",
+    "MIGRATION_MODE": "staging"
+  },
+  "database": {
+    "deployment": "Independent pinned Supabase Compose stack",
+    "redeployOnAppPush": false,
+    "automaticSchemaMigrationOnAppStart": false,
+    "studioAccess": "SSH tunnel/VPN only",
+    "postgresHostPorts": "none"
+  },
+  "activation": {
+    "productionDomainsAssigned": false,
+    "productionWebhookChanges": false,
+    "dnsChanges": false,
+    "cutover": "Forbidden until every readiness gate is verified and the cutover window is accepted"
+  }
+}

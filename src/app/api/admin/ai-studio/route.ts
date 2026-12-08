@@ -44,6 +44,7 @@ export async function POST(req: Request) {
     videoOrientation?: 'landscape' | 'portrait'
     previousConcepts?: string[]
     preparedPrompt?: string
+    xPair?: boolean
   }
   try { body = await req.json() } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }) }
 
@@ -99,7 +100,7 @@ export async function POST(req: Request) {
       if (!analysis) { await failGenerationJob(jobId, new Error('حلّل الخبر أولاً')); return NextResponse.json({ error: 'حلّل الخبر أولاً' }, { status: 400 }) }
       if (!chosenConcept) { await failGenerationJob(jobId, new Error('اختر اتجاه التصميم أولاً')); return NextResponse.json({ error: 'اختر اتجاه التصميم أولاً' }, { status: 400 }) }
 
-      const { imageUrl, prompt } = await generateDesign(openai, { analysis, chosenConcept, sourceImages, sourceText: newsText, note, hasVideo, videoOrientation: body.videoOrientation, preparedPrompt: typeof preparedPrompt === 'string' ? preparedPrompt : undefined })
+      const { imageUrl, imageUrls, prompt } = await generateDesign(openai, { analysis, chosenConcept, sourceImages, sourceText: newsText, note, hasVideo, videoOrientation: body.videoOrientation, preparedPrompt: typeof preparedPrompt === 'string' ? preparedPrompt : undefined, xPair: body.xPair === true })
       // تسجيل التصميم في السجلّ الموحّد (مرشّحي نشرة «النخبة في ٧»)
       await logGeneratedDesign({
         source: 'standalone',
@@ -109,7 +110,7 @@ export async function POST(req: Request) {
         imageUrl,
         sourceImageUrl: sourceImages[0] ?? null,
       })
-      return success({ imageUrl, prompt })
+      return success({ imageUrl, imageUrls, prompt })
     }
 
     await failGenerationJob(jobId, new Error('خطوة غير معروفة'))

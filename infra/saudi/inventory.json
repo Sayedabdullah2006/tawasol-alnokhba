@@ -1,0 +1,1088 @@
+{
+  "tables": [
+    {
+      "rls": true,
+      "name": "auth_codes",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 131072,
+      "estimated_rows": 189
+    },
+    {
+      "rls": true,
+      "name": "brand_settings",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "categories",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 15
+    },
+    {
+      "rls": true,
+      "name": "daily_social_runs",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 60
+    },
+    {
+      "rls": true,
+      "name": "discount_codes",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 98304,
+      "estimated_rows": 28
+    },
+    {
+      "rls": true,
+      "name": "email_reminder_logs",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "event_coverage_items",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 221184,
+      "estimated_rows": 25
+    },
+    {
+      "rls": true,
+      "name": "extras",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 13
+    },
+    {
+      "rls": true,
+      "name": "first1_education_batches",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "first1_x_archive_import_state",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "first1_x_archive_posts",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 2220032,
+      "estimated_rows": 495
+    },
+    {
+      "rls": true,
+      "name": "generated_designs",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 2236416,
+      "estimated_rows": 1386
+    },
+    {
+      "rls": true,
+      "name": "generation_jobs",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 2441216,
+      "estimated_rows": 668
+    },
+    {
+      "rls": true,
+      "name": "influencers",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "inventor_store_deliverable_versions",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "inventor_store_deliverables",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 81920,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "inventor_store_workspaces",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "manhom_people",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 253952,
+      "estimated_rows": 98
+    },
+    {
+      "rls": true,
+      "name": "membership_agreements",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "membership_benefit_ledger",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "membership_benefit_wallets",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 3
+    },
+    {
+      "rls": true,
+      "name": "membership_credit_ledger",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "membership_credit_wallets",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 40960,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "membership_deliverables",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 73728,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "membership_magazines",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 81920,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "membership_payments",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "membership_plan_prices",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 12
+    },
+    {
+      "rls": true,
+      "name": "membership_plans",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 4
+    },
+    {
+      "rls": true,
+      "name": "membership_request_benefits",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 24576,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "membership_topups",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 81920,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "memberships",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 98304,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "newsletters",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 204800,
+      "estimated_rows": 14
+    },
+    {
+      "rls": true,
+      "name": "payment_refunds",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "postpulse_posts",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 589824,
+      "estimated_rows": 247
+    },
+    {
+      "rls": true,
+      "name": "postpulse_tokens",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "pricing_config",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "profiles",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 122880,
+      "estimated_rows": 380
+    },
+    {
+      "rls": true,
+      "name": "publish_requests",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 2588672,
+      "estimated_rows": 258
+    },
+    {
+      "rls": true,
+      "name": "request_recovery_drafts",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 311296,
+      "estimated_rows": 43
+    },
+    {
+      "rls": true,
+      "name": "request_reviews",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 188416,
+      "estimated_rows": 112
+    },
+    {
+      "rls": true,
+      "name": "service_invoices",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 401408,
+      "estimated_rows": 98
+    },
+    {
+      "rls": true,
+      "name": "showcase_designs",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 327680,
+      "estimated_rows": 67
+    },
+    {
+      "rls": true,
+      "name": "site_content",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "social_schedule",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 2850816,
+      "estimated_rows": 720
+    },
+    {
+      "rls": true,
+      "name": "webhook_logs",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_attendance_sessions",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 114688,
+      "estimated_rows": 4
+    },
+    {
+      "rls": true,
+      "name": "wf_attendance_settings",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_audit_events",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 188416,
+      "estimated_rows": 77
+    },
+    {
+      "rls": true,
+      "name": "wf_board_members",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 40960,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_boards",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "wf_business_profiles",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "wf_card_company",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "wf_compensation_versions",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 81920,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_departments",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_employee_admin_notes",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_employee_bank_details",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_employee_documents",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_employee_requests",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 98304,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_employees",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 131072,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_hr_events",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 57344,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_hr_items",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 106496,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_knowledge_events",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_knowledge_files",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 139264,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_knowledge_folders",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 81920,
+      "estimated_rows": 26
+    },
+    {
+      "rls": true,
+      "name": "wf_leave_entitlements",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_leave_movements",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 40960,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_monthly_payroll",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_notification_deliveries",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 425984,
+      "estimated_rows": 55
+    },
+    {
+      "rls": true,
+      "name": "wf_notification_delivery_settings",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 57344,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "wf_notification_preferences",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_notifications",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 491520,
+      "estimated_rows": 85
+    },
+    {
+      "rls": true,
+      "name": "wf_payroll_events",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 106496,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_payroll_payments",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_policy_receipts",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 24576,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_profile_change_requests",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 81920,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_submission_attachments",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 57344,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_assignment_admins",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "wf_task_attachments",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 122880,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_checklist",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 57344,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_columns",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 98304,
+      "estimated_rows": 5
+    },
+    {
+      "rls": true,
+      "name": "wf_task_comment_revisions",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_comments",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 65536,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_dependencies",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 40960,
+      "estimated_rows": 2
+    },
+    {
+      "rls": true,
+      "name": "wf_task_events",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 270336,
+      "estimated_rows": 27
+    },
+    {
+      "rls": true,
+      "name": "wf_task_members",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_occurrences",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 16384,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_recurrences",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 24576,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_submissions",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 114688,
+      "estimated_rows": 3
+    },
+    {
+      "rls": true,
+      "name": "wf_task_templates",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 24576,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "wf_task_time_entries",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 57344,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "wf_task_time_revisions",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "wf_tasks",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 638976,
+      "estimated_rows": 11
+    },
+    {
+      "rls": true,
+      "name": "x_growth_conversations",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 188416,
+      "estimated_rows": 102
+    },
+    {
+      "rls": true,
+      "name": "x_growth_experiments",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 24576,
+      "estimated_rows": 0
+    },
+    {
+      "rls": true,
+      "name": "x_growth_workspace",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 49152,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "x_oauth_tokens",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "x_post_metric_snapshots",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 425984,
+      "estimated_rows": 958
+    },
+    {
+      "rls": true,
+      "name": "x_radar_items",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 147456,
+      "estimated_rows": 25
+    },
+    {
+      "rls": true,
+      "name": "x_radar_scan_items",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 147456,
+      "estimated_rows": 109
+    },
+    {
+      "rls": true,
+      "name": "x_radar_scans",
+      "schema": "public",
+      "force_rls": false,
+      "total_bytes": 491520,
+      "estimated_rows": 727
+    },
+    {
+      "rls": true,
+      "name": "command_receipts",
+      "schema": "workforce_private",
+      "force_rls": false,
+      "total_bytes": 270336,
+      "estimated_rows": 53
+    },
+    {
+      "rls": true,
+      "name": "notification_email_routes",
+      "schema": "workforce_private",
+      "force_rls": false,
+      "total_bytes": 32768,
+      "estimated_rows": 1
+    },
+    {
+      "rls": true,
+      "name": "test_runs",
+      "schema": "workforce_private",
+      "force_rls": false,
+      "total_bytes": 40960,
+      "estimated_rows": 0
+    }
+  ],
+  "storage": [
+    {
+      "id": "content-images",
+      "bytes": 6303634957,
+      "public": true,
+      "objects": 3985
+    },
+    {
+      "id": "inventor-store-deliverables",
+      "bytes": 0,
+      "public": false,
+      "objects": 0
+    },
+    {
+      "id": "membership-contracts",
+      "bytes": 344632,
+      "public": false,
+      "objects": 2
+    },
+    {
+      "id": "receipts",
+      "bytes": 4156916,
+      "public": false,
+      "objects": 18
+    },
+    {
+      "id": "service-invoices",
+      "bytes": 10697565,
+      "public": false,
+      "objects": 98
+    },
+    {
+      "id": "workforce-knowledge-files",
+      "bytes": 229292,
+      "public": false,
+      "objects": 2
+    },
+    {
+      "id": "workforce-private",
+      "bytes": 166151,
+      "public": false,
+      "objects": 2
+    },
+    {
+      "id": "workforce-task-files",
+      "bytes": 0,
+      "public": false,
+      "objects": 0
+    }
+  ],
+  "cron_jobs": [
+    {
+      "jobid": 1,
+      "active": true,
+      "schedule": "0 * * * *"
+    },
+    {
+      "jobid": 3,
+      "active": true,
+      "schedule": "0 5-9 * * *"
+    },
+    {
+      "jobid": 6,
+      "active": true,
+      "schedule": "* * * * *"
+    }
+  ],
+  "auth_users": 382,
+  "extensions": [
+    {
+      "name": "plpgsql",
+      "version": "1.0"
+    },
+    {
+      "name": "pg_stat_statements",
+      "version": "1.11"
+    },
+    {
+      "name": "uuid-ossp",
+      "version": "1.1"
+    },
+    {
+      "name": "pgcrypto",
+      "version": "1.3"
+    },
+    {
+      "name": "supabase_vault",
+      "version": "0.3.1"
+    },
+    {
+      "name": "pg_cron",
+      "version": "1.6.4"
+    },
+    {
+      "name": "pg_net",
+      "version": "0.20.0"
+    }
+  ],
+  "captured_at": "2026-10-20T18:26:19.282746+00:00",
+  "project_ref": "rbyglvwbojitxyazmgap",
+  "url_columns": [
+    {
+      "table": "influencers",
+      "column": "avatar_url",
+      "schema": "public"
+    },
+    {
+      "table": "brand_settings",
+      "column": "first1saudi_logo_url",
+      "schema": "public"
+    },
+    {
+      "table": "publish_requests",
+      "column": "receipt_url",
+      "schema": "public"
+    },
+    {
+      "table": "publish_requests",
+      "column": "admin_thumbnail_url",
+      "schema": "public"
+    },
+    {
+      "table": "manhom_people",
+      "column": "image_url",
+      "schema": "public"
+    },
+    {
+      "table": "manhom_people",
+      "column": "profile_url",
+      "schema": "public"
+    },
+    {
+      "table": "manhom_people",
+      "column": "image_url_color",
+      "schema": "public"
+    },
+    {
+      "table": "social_schedule",
+      "column": "post_url",
+      "schema": "public"
+    },
+    {
+      "table": "social_schedule",
+      "column": "source_image_url",
+      "schema": "public"
+    },
+    {
+      "table": "social_schedule",
+      "column": "design_image_url",
+      "schema": "public"
+    },
+    {
+      "table": "postpulse_posts",
+      "column": "design_url",
+      "schema": "public"
+    },
+    {
+      "table": "generated_designs",
+      "column": "image_url",
+      "schema": "public"
+    },
+    {
+      "table": "generated_designs",
+      "column": "source_image_url",
+      "schema": "public"
+    },
+    {
+      "table": "event_coverage_items",
+      "column": "design_url",
+      "schema": "public"
+    },
+    {
+      "table": "newsletters",
+      "column": "image_url",
+      "schema": "public"
+    },
+    {
+      "table": "x_radar_items",
+      "column": "post_url",
+      "schema": "public"
+    },
+    {
+      "table": "x_radar_scan_items",
+      "column": "post_url",
+      "schema": "public"
+    },
+    {
+      "table": "first1_x_archive_posts",
+      "column": "post_url",
+      "schema": "public"
+    },
+    {
+      "table": "first1_x_archive_posts",
+      "column": "image_url",
+      "schema": "public"
+    },
+    {
+      "table": "memberships",
+      "column": "receipt_url",
+      "schema": "public"
+    },
+    {
+      "table": "memberships",
+      "column": "contract_path",
+      "schema": "public"
+    },
+    {
+      "table": "membership_agreements",
+      "column": "contract_path",
+      "schema": "public"
+    },
+    {
+      "table": "membership_deliverables",
+      "column": "file_url",
+      "schema": "public"
+    },
+    {
+      "table": "x_growth_conversations",
+      "column": "post_url",
+      "schema": "public"
+    },
+    {
+      "table": "service_invoices",
+      "column": "pdf_path",
+      "schema": "public"
+    },
+    {
+      "table": "wf_employee_documents",
+      "column": "object_path",
+      "schema": "public"
+    },
+    {
+      "table": "wf_task_attachments",
+      "column": "object_path",
+      "schema": "public"
+    },
+    {
+      "table": "wf_knowledge_files",
+      "column": "object_path",
+      "schema": "public"
+    }
+  ],
+  "policy_counts": {
+    "cron": 2,
+    "public": 83,
+    "storage": 4
+  },
+  "realtime_tables": [
+    {
+      "table": "wf_tasks",
+      "schema": "public"
+    },
+    {
+      "table": "wf_notifications",
+      "schema": "public"
+    }
+  ],
+  "postgres_version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+  "vault_secret_count": 2,
+  "database_size_bytes": 50687123
+}
