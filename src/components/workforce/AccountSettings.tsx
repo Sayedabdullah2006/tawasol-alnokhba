@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 
-export default function AccountSettings({ name, email, cardHref }: { name: string; email: string; cardHref: string }) {
+export default function AccountSettings({ name, email, cardHref, hideHeading = false }: { name: string; email: string; cardHref: string; hideHeading?: boolean }) {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [error, setError] = useState(""), [needsNonce, setNeedsNonce] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -20,7 +20,7 @@ export default function AccountSettings({ name, email, cardHref }: { name: strin
     finally { setBusy(false); }
   }
   return <section dir="rtl" className="mx-auto w-full max-w-4xl px-4 py-7 md:px-8">
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-black text-[var(--dark)]">حسابي</h1><Link href={cardHref} className="rounded-xl border bg-white px-4 py-3 font-bold text-[var(--dark)]">بطاقة العمل ↗</Link></div>
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">{!hideHeading && <h1 className="text-2xl font-black text-[var(--dark)]">حسابي</h1>}<Link href={cardHref} className="rounded-xl border bg-white px-4 py-3 font-bold text-[var(--dark)]">بطاقة العمل ↗</Link></div>
     <div className="mb-6 rounded-2xl border border-[var(--hairline)] bg-white p-6"><p className="text-lg font-bold text-[var(--dark)]">{name || "مدير الشركة"}</p><p dir="ltr" className="mt-2 break-all text-right text-slate-600">{email}</p></div>
     <form onSubmit={submit} className="rounded-2xl border border-[var(--hairline)] bg-white p-6">
       <h2 className="mb-5 text-lg font-bold text-[var(--dark)]">تغيير كلمة المرور</h2>

@@ -303,9 +303,11 @@ export default function EmployeeJourneys({
     <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:p-8">
       {confirmation}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-black text-[var(--dark)]">
-          {journeySections[section].title}
-        </h1>
+        {!admin && (
+          <h1 className="text-2xl font-black text-[var(--dark)]">
+            {journeySections[section].title}
+          </h1>
+        )}
         <div className="flex flex-wrap gap-2">
           {section !== "preferences" &&
             ((admin && section !== "appeal") ||

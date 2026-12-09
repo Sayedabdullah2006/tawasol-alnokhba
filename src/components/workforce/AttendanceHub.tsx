@@ -110,15 +110,15 @@ export default function AttendanceHub({
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-5 p-4 md:p-6">
       {warning}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-black">
-          {admin
-            ? "الحضور والإجازات"
-            : tab === "schedule"
+        {!admin && (
+          <h1 className="text-2xl font-black">
+            {tab === "schedule"
               ? "جدول دوامي"
               : tab === "leave-balances"
                 ? "رصيد إجازاتي"
                 : "الحضور والانصراف"}
-        </h1>
+          </h1>
+        )}
         <div className="flex flex-wrap gap-2">
           {admin && (
             <select
