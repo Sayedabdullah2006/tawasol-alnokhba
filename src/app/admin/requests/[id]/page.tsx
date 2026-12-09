@@ -591,28 +591,42 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
           </div>
         )}
 
-        <div className="mb-5 flex gap-1 border-b border-[var(--hairline)] overflow-x-auto">
-          {TABS.map(t => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActiveTab(t.key)}
-              className={`whitespace-nowrap px-4 py-2.5 text-sm font-bold border-b-2 -mb-px transition-colors ${
-                activeTab === t.key ? 'border-green text-green' : 'border-transparent text-[var(--muted)] hover:text-[var(--dark)]'
-              }`}
-            >
-              {t.label}
-            </button>
+        <div className="flex flex-col gap-5">
+
+        {/* ── ملخّص سريع ───────────────────────────────────────────── */}
+        <div className="order-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([
+            ['العميل', request.client_name || '—'],
+            ['النوع', request.request_type === 'campaign' ? 'حملة' : 'خبر'],
+            ['الإجمالي', `${formatNumber(request.final_total || request.admin_quoted_price || 0)} ر.س`],
+            ['تاريخ الطلب', formatDate(request.created_at)],
+          ] as [string, string][]).map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-3">
+              <p className="mb-1 text-xs text-[var(--muted)]">{label}</p>
+              <p className="truncate text-sm font-bold text-[var(--dark)]">{value}</p>
+            </div>
           ))}
         </div>
 
-        {/* ════════ تبويب: تفاصيل الطلب ════════ */}
-        <div className={activeTab === 'details' ? 'space-y-5' : 'hidden'}>
-          <DetailsTab request={request} />
-        </div>
+        {/* ── قسم مساند: تفاصيل الطلب (مفتوح افتراضيًا) ──────────────── */}
+        <details open className="group order-3 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-base font-bold text-[var(--dark)]">
+            <span>تفاصيل الطلب الكاملة</span>
+            <span className="text-[var(--muted)] transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="space-y-5 border-t border-[var(--hairline)] p-5">
+            <DetailsTab request={request} />
+          </div>
+        </details>
 
-        {/* ════════ تبويب: المحتوى والتصاميم ════════ */}
-        <div className={activeTab === 'content' ? 'space-y-5' : 'hidden'}>
+        {/* ════════ قسم مساند: المحتوى والتصاميم ════════ */}
+        {!storeRequestMeta && (
+        <details className="group order-4 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-base font-bold text-[var(--dark)]">
+            <span>المحتوى والتصاميم</span>
+            <span className="text-[var(--muted)] transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="space-y-5 border-t border-[var(--hairline)] p-5">
           {request.status === 'in_progress' || request.status === 'completed' || request.status === 'changes_requested' ||
            (request.status === 'content_review' && request.request_type === 'campaign') ? (
            <>
@@ -840,10 +854,12 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
             }}
           />}
           {contentView === 'history' && <PostReviewStatus request={request} view="history" />}
-        </div>
+          </div>
+        </details>
+        )}
 
-        {/* ════════ تبويب: الإجراءات ════════ */}
-        <div className={activeTab === 'actions' ? 'space-y-5' : 'hidden'}>
+        {/* ════════ البطاقة الرئيسية: المطلوب الآن ════════ */}
+        <div className="order-1 space-y-5">
           {/* حالة نشر كل خبر في الحملة (للحملات فقط) */}
           <CampaignPostStatusManager request={request} />
 
@@ -1180,9 +1196,17 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
           </div>
         </div>
 
-        {/* ════════ تبويب: سجل الإجراءات ════════ */}
-        <div className={activeTab === 'log' ? 'space-y-5' : 'hidden'}>
-          <ActivityTab request={request} />
+        {/* ════════ قسم مساند: سجل الإجراءات ════════ */}
+        <details className="group order-5 rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-base font-bold text-[var(--dark)]">
+            <span>سجل الإجراءات</span>
+            <span className="text-[var(--muted)] transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="space-y-5 border-t border-[var(--hairline)] p-5">
+            <ActivityTab request={request} />
+          </div>
+        </details>
+
         </div>
       </div>
 
@@ -1266,7 +1290,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
     <div className="space-y-5">
       {/* ① بيانات العميل */}
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">بيانات العميل</h2>
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2 border-r-[3px] border-gold pr-3">بيانات العميل</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <InfoRow label="الاسم">
             <ClientName name={request.client_name || ''} className="font-medium" />
@@ -1306,7 +1330,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
 
       {/* ② تفاصيل المنشور */}
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">تفاصيل المنشور</h2>
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2 border-r-[3px] border-gold pr-3">تفاصيل المنشور</h2>
         <div className="space-y-4 text-sm">
           {influencerName && (
             <InfoRow label="المؤثر"><span className="font-bold text-green">{influencerName}</span></InfoRow>
@@ -1412,7 +1436,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {/* ② ب — منشورات الحملة */}
       {request.request_type === 'campaign' && Array.isArray(request.campaign_posts) && request.campaign_posts.length > 0 && (
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2 border-r-[3px] border-gold pr-3">
             منشورات الحملة
             <span className="text-xs bg-green/10 text-green-700 font-bold px-2 py-0.5 rounded-full mr-1">
               {request.campaign_posts.length} منشور
@@ -1506,7 +1530,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
 
       {/* ③ الخدمات الإضافية */}
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">الخدمات الإضافية</h2>
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2 border-r-[3px] border-gold pr-3">الخدمات الإضافية</h2>
         {selectedExtras.length > 0 ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1586,7 +1610,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {/* ⑤ سجل التفاوض */}
       {(request.negotiation_round > 0 || request.original_quoted_price) && (
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">سجل التفاوض</h2>
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2 border-r-[3px] border-gold pr-3">سجل التفاوض</h2>
           <div className="space-y-3 text-sm">
             {request.original_quoted_price != null && (
               <div className="flex justify-between text-[var(--muted)]">
@@ -1638,7 +1662,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {/* ⑥ بيانات الدفع */}
       {request.paid_at && (
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">بيانات الدفع</h2>
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2 border-r-[3px] border-gold pr-3">بيانات الدفع</h2>
           <div className="space-y-2 text-sm">
             <InfoRow label="تاريخ الدفع"><span className="font-medium text-green">{formatDate(request.paid_at)}</span></InfoRow>
             {request.payment_method && (
@@ -1709,7 +1733,7 @@ function ActivityTab({ request }: { request: AdminRequest }) {
 
   return (
     <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5" dir="rtl">
-      <h3 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">سجل الإجراءات على الطلب</h3>
+      <h3 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2 border-r-[3px] border-gold pr-3">سجل الإجراءات على الطلب</h3>
       {evs.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">لا يوجد سجل بعد.</p>
       ) : (
