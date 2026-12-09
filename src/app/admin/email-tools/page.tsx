@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -112,7 +113,11 @@ export default function EmailToolsPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-black text-[var(--dark)] mb-6">🚀 أدوات اختبار الإيميل المحسن</h1>
+      <PageHeader
+        title="أدوات اختبار الإيميل المحسن"
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'أدوات المطوّر' }, { label: 'أدوات الإيميل' }]}
+        className="mb-6"
+      />
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Email Test Section */}

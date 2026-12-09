@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -102,10 +103,11 @@ export default function AdminNewsletterPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-5xl space-y-6" dir="rtl">
-      <div>
-        <h1 className="text-2xl font-black text-[var(--dark)]">🗞️ نشرة «النخبة في ٧»</h1>
-        <p className="text-sm text-[var(--muted)] mt-1">جهّز نشرة كل جمعة: اختر التصاميم، ولّد البوستر والنص، ثم اعتمدها لتُنشر تلقائياً ١:٠٥م.</p>
-      </div>
+      <PageHeader
+        title="نشرة «النخبة في ٧»"
+        description="جهّز نشرة كل جمعة: اختر التصاميم، ولّد البوستر والنص، ثم اعتمدها لتُنشر تلقائياً ١:٠٥م."
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'المحتوى' }, { label: 'النشرة' }]}
+      />
 
       {/* الجدولات القادمة */}
       <div className={card}>

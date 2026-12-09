@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
@@ -223,7 +224,7 @@ export default function AdminDiscountsPage() {
     <div className="p-4 md:p-6">
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-black text-[var(--dark)]">أكواد الخصم</h1>
+          <PageHeader title="أكواد الخصم" breadcrumb={[{ label: 'الإدارة' }, { label: 'الكتالوج والتسعير' }, { label: 'أكواد الخصم' }]} />
           <p className="text-sm text-[var(--muted)] mt-0.5">
             {active} سارية · {codes.length} إجمالي
             {quotedCount !== null && (

@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
@@ -179,7 +180,7 @@ export default function AdminUsersPage() {
   return (
     <div className="p-4 md:p-6">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
-        <h1 className="text-2xl font-black text-[var(--dark)]">إدارة المستخدمين</h1>
+        <PageHeader title="إدارة المستخدمين" breadcrumb={[{ label: 'الإدارة' }, { label: 'الأعضاء والعملاء' }, { label: 'المستخدمون' }]} />
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIncOpen(true)}

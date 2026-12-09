@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -175,8 +176,11 @@ export default function ScheduleCalendarPage() {
     <div className="p-4 md:p-6 space-y-4" dir="rtl">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-black text-[var(--dark)]">🗓️ تقويم الجدولة</h1>
-          <p className="text-sm text-[var(--muted)] mt-0.5">المنشورات المجدولة والمنشورة عبر القنوات (بتوقيت السعودية).</p>
+          <PageHeader
+            title="تقويم الجدولة"
+            description="المنشورات المجدولة والمنشورة عبر القنوات (بتوقيت السعودية)."
+            breadcrumb={[{ label: 'الإدارة' }, { label: 'المحتوى' }, { label: 'التقويم' }]}
+          />
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => openCompose()} className="bg-green text-white text-sm font-bold rounded-xl px-4 py-2 hover:opacity-90 transition">

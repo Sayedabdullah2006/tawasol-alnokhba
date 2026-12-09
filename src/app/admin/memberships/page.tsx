@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from '@/components/admin/ui'
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -247,12 +248,11 @@ export default function AdminMembersPage() {
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-6" dir="rtl">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-black text-[var(--dark)]">الأعضاء</h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            ملفات المشتركين وعضوياتهم وأرصدتهم وآخر أعمالهم.
-          </p>
-        </div>
+        <PageHeader
+          title="الأعضاء"
+          description="ملفات المشتركين وعضوياتهم وأرصدتهم وآخر أعمالهم."
+          breadcrumb={[{ label: 'الإدارة' }, { label: 'الأعضاء والعملاء' }, { label: 'الأعضاء' }]}
+        />
         <div className="flex gap-2 text-xs font-bold">
           <span className="rounded-full bg-green/10 px-3 py-1.5 text-green">
             {members.length} عضو

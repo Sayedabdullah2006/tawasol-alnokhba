@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -96,9 +97,11 @@ export default function AdminBrandPage() {
 
   return (
     <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-black text-[var(--dark)]">شعار أول سعودي للتصاميم</h1>
-      </div>
+      <PageHeader
+        title="شعار أول سعودي للتصاميم"
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'الإعدادات والأدوات' }, { label: 'شعار التصاميم' }]}
+        className="mb-6"
+      />
 
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 md:p-6 max-w-xl space-y-5">
         <p className="text-sm text-[var(--muted)]">

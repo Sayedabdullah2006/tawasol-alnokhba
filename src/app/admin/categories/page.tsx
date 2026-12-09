@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -160,11 +161,13 @@ export default function AdminCategoriesPage() {
       {/* ═══ Categories ═══ */}
       {tab === 'categories' && (
         <>
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl font-black text-[var(--dark)]">فئات المحتوى</h1>
-            <Button onClick={openAddCat}>+ إضافة فئة</Button>
-          </div>
-          <p className="text-sm text-[var(--muted)] mb-6">أضف أو عدّل أو أخفِ فئات المحتوى — التغييرات تنعكس فوراً في نموذج الطلب</p>
+          <PageHeader
+            title="فئات المحتوى"
+            description="أضف أو عدّل أو أخفِ فئات المحتوى — التغييرات تنعكس فوراً في نموذج الطلب"
+            breadcrumb={[{ label: 'الإدارة' }, { label: 'الكتالوج والتسعير' }, { label: 'الفئات والمزايا' }]}
+            actions={<Button onClick={openAddCat}>+ إضافة فئة</Button>}
+            className="mb-6"
+          />
 
           <div className="space-y-3">
             {categories.map(c => (

@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -111,10 +112,11 @@ function IntegrationsInner() {
 
   return (
     <div className="p-4 md:p-6 max-w-2xl space-y-5" dir="rtl">
-      <div>
-        <h1 className="text-2xl font-black text-[var(--dark)]">🔗 التكامل — النشر للقنوات (Post-Pulse)</h1>
-        <p className="text-sm text-[var(--muted)] mt-1">اربط الحساب واختبر الاتصال ورفع الصور. لا يُنشر أي منشور في هذه الصفحة.</p>
-      </div>
+      <PageHeader
+        title="التوزيع للقنوات (Post-Pulse)"
+        description="اربط الحساب واختبر الاتصال ورفع الصور. لا يُنشر أي منشور في هذه الصفحة."
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'المحتوى' }, { label: 'التوزيع للقنوات' }]}
+      />
 
       {/* حالة الربط */}
       <div className={card}>

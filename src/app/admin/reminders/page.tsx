@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase";
@@ -237,9 +238,11 @@ export default function AdminRemindersPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-black text-[var(--dark)] mb-6">
-        📧 إدارة التذكيرات اليومية
-      </h1>
+      <PageHeader
+        title="إدارة التذكيرات اليومية"
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'أدوات المطوّر' }, { label: 'التذكيرات' }]}
+        className="mb-6"
+      />
 
       {/* ── قسم الطلبات المتوقفة ─────────────────────────────────────── */}
       <div className="bg-[var(--surface)] rounded-2xl border-2 border-amber-300 p-6 mb-6">

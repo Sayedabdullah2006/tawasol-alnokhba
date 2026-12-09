@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -95,7 +96,11 @@ export default function AdminDebugPage() {
   return (
     <div className="p-4 md:p-6">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-2xl font-black text-[var(--dark)] mb-6">تشخيص إعدادات النظام</h1>
+        <PageHeader
+          title="تشخيص إعدادات النظام"
+          breadcrumb={[{ label: 'الإدارة' }, { label: 'أدوات المطوّر' }, { label: 'التشخيص' }]}
+          className="mb-6"
+        />
 
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6 mb-6">
           <div className="flex items-center justify-between mb-4">

@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
@@ -105,12 +106,11 @@ export default function AdminSiteContentPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-3xl space-y-5" dir="rtl">
-      <div>
-        <h1 className="text-2xl font-black text-[var(--dark)]">📄 محتوى نموذج الطلب</h1>
-        <p className="text-sm text-[var(--muted)] mt-1">
-          عدّل الشروط والأحكام وشروط قبول الخبر — التعديلات تنعكس تلقائياً على نموذج الطلب.
-        </p>
-      </div>
+      <PageHeader
+        title="محتوى نموذج الطلب"
+        description="عدّل الشروط والأحكام وشروط قبول الخبر — التعديلات تنعكس تلقائياً على نموذج الطلب."
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'الإعدادات والأدوات' }, { label: 'محتوى النموذج' }]}
+      />
 
       {/* الشروط والأحكام وسياسة الخصوصية */}
       <div className={card}>
