@@ -214,12 +214,6 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
   // Removed drawer-related state since we now use full-page view
 
   const loadData = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { router.push('/auth/login'); return }
-
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-    if (profile?.role !== 'admin') { router.push('/dashboard'); return }
-
     let summariesQuery = supabase
       .from('publish_requests')
       .select('id,user_id,client_name,client_email,client_phone,title,content,admin_notes,status,content_approved_at,created_at,request_number,billing_source,membership_id,membership_credits,membership_credit_status,sub_option')

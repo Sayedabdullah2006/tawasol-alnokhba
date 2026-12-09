@@ -48,10 +48,7 @@ export default function AdminDiscountsPage() {
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) { router.push('/auth/login'); return }
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-      if (profile?.role !== 'admin') { router.push('/dashboard'); return }
+    supabase.auth.getUser().then(async () => {
       const [codesResponse, countResponse] = await Promise.all([
         fetch('/api/admin/discounts'),
         fetch('/api/admin/send-discount-email'),

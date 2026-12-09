@@ -42,10 +42,6 @@ export default function XRadarPage() {
 
   useEffect(() => {
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { router.push('/auth/login'); return }
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-      if (profile?.role !== 'admin') { router.push('/dashboard'); return }
       try { await load() } catch (error) { showToast(error instanceof Error ? error.message : 'تعذر التحميل', 'error') }
       setLoading(false)
     }

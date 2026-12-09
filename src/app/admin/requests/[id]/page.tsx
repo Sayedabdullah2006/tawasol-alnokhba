@@ -237,12 +237,6 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
 
   useEffect(() => {
     const loadData = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { router.push('/auth/login'); return }
-
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-      if (profile?.role !== 'admin') { router.push('/dashboard'); return }
-
       const { data: req } = await supabase
         .from('publish_requests')
         .select('*, influencer:influencers(name_ar, name_en)')
