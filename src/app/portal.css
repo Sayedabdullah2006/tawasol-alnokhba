@@ -269,3 +269,14 @@ body:has([data-portal-area="admin"]), body:has([data-portal-area="team"]) { back
 :is([data-portal-area="admin"], [data-portal-area="team"]) :is([class*="bg-[#10243c]"], [class*="bg-[#10253"], [class*="bg-[#102b57]"], [class*="bg-[#0b2039]"], [class*="bg-[#0b1f3"], [class*="bg-[#091c32"], [class*="bg-[#102b45]"], [class*="bg-[#17324c]"]) {
   background-color: #10243c !important; color: #eaf1fb;
 }
+
+/* ترويسة PortalIntro: ألوانها معرّفة عالميًا (فاتحة على داكن)، فنعيدها
+   داكنة على السطح الفاتح حتى لا يختفي العنوان في منطقتَي الإدارة والفريق. */
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-intro h1 { color: #0E2855; }
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-eyebrow { color: #9a7b1f; }
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-eyebrow > span { background: #C9A961; box-shadow: 0 0 10px rgba(201, 169, 97, .5); }
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-intro-detail { color: #5a6b85; }
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-time { border-inline-start-color: rgba(22, 63, 120, .16); }
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-time time { color: #14366E; }
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-time > p { color: #5a6b85; }
+:is([data-portal-area="admin"], [data-portal-area="team"]) .portal-fullscreen { color: #14366E; }
