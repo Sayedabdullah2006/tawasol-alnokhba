@@ -187,7 +187,8 @@ export default function RequestWizard() {
   // ── بيانات الطلب ───────────────────────────────────────────────
   const [selectedInfluencer, setSelectedInfluencer] = useState<string | null>(null)
   const [requestType, setRequestType]   = useState<RequestType | null>(null)
-  const [clientType, setClientType]     = useState<ClientType | null>(null)
+  // الفرد هو الحالة الأغلب — نجعله الصفة الافتراضية فلا يبدأ المستخدم على خطوة شبه فارغة.
+  const [clientType, setClientType]     = useState<ClientType | null>('individual')
   const [category, setCategory]         = useState<string | null>(null)
   const [subOption, setSubOption]       = useState<string | null>(null)
   const [competitionSelection, setCompetitionSelection] =
@@ -1024,11 +1025,12 @@ export default function RequestWizard() {
   }
 
   const includePackageStep = showPackages || (!membershipMode && !effectiveClientType)
+  // ثلاث مراحل منطقية: «خبرك وباقتك» تجمع الصفة ونوع الخبر والباقة في بطاقة واحدة،
+  // ثم التفاصيل (بعد تسجيل الدخول)، ثم المراجعة. المراسي 0/3/4 تبقي بوابة الدخول
+  // ومنطق المسودّات على حالهما (لا تُمسّ دلالة openSection الداخلية).
   const steps = [
-    { id: 0, label: 'الصفة', ready: true, next: 'متابعة إلى نوع الخبر' },
-    { id: 1, label: 'نوع الخبر', ready: identityComplete, next: showPackages ? 'متابعة إلى الباقات' : 'متابعة إلى تفاصيل الخبر' },
-    ...(includePackageStep ? [{ id: 2, label: 'الباقة والقنوات', ready: identityComplete && aboutComplete, next: 'متابعة إلى تفاصيل الخبر' }] : []),
-    { id: 3, label: 'المحتوى والمرفقات', ready: identityComplete && aboutComplete && packagesComplete, next: 'مراجعة الطلب' },
+    { id: 0, label: 'خبرك وباقتك', ready: true, next: 'متابعة إلى التفاصيل' },
+    { id: 3, label: 'التفاصيل', ready: identityComplete && aboutComplete && packagesComplete, next: 'مراجعة الطلب' },
     { id: 4, label: 'المراجعة', ready: canSubmit, next: '' },
   ]
   const currentIndex = Math.max(0, steps.findLastIndex(step => step.id <= activeSection && step.ready))
@@ -1058,7 +1060,6 @@ export default function RequestWizard() {
 
         <nav className={styles.progress} aria-label="خطوات الطلب">
           <p><strong>{currentStep.label}</strong><span>{position}</span></p>
-          <progress max={steps.length} value={currentIndex + 1} aria-label="الخطوة الحالية في طلب النشر" aria-valuetext={position} />
           <ol>
             {steps.map((step, index) => (
               <li key={step.id}>
@@ -1137,9 +1138,8 @@ export default function RequestWizard() {
 
             </div>
           </FormSection>
-          <FormSection index={1} title="نوع الخبر وقنوات الناشر" open={currentStep.id === 1}>
+          <FormSection index={1} title="نوع الخبر" open={currentStep.id === 0}>
             <div className="space-y-4">
-              {selectedInf && <p className="text-sm text-muted">الناشر {selectedInf.name_ar}</p>}
               <div>
                 <label className={fieldLabel}>نوع الطلب *</label>
                 <div className={membershipMode ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3'}>
@@ -1289,7 +1289,7 @@ export default function RequestWizard() {
           </FormSection>
           {/* ③ اختيار الباقة — للأفراد، مع إبقاء مسار الحملات الحالي */}
           {includePackageStep && (
-            <FormSection index={2} title="الباقة وقنوات النشر" open={currentStep.id === 2}>
+            <FormSection index={2} title="الباقة وقنوات النشر" open={currentStep.id === 0}>
               {priceChanged && (
                 <p className={styles.guidance + ' py-3 text-sm'} role="status">
                   تغيّر السعر منذ حفظ اختيارك. راجع السعر الحالي للباقة قبل المتابعة.
