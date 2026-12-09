@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { workforceActor } from "@/lib/workforce/server";
 import { WorkforceError } from "@/lib/workforce/validation";
+import WorkforceBreadcrumb from "@/components/workforce/WorkforceBreadcrumb";
 export default async function WorkforceLayout({
   children,
 }: {
@@ -19,5 +20,10 @@ export default async function WorkforceLayout({
     throw error;
   }
   if (actor.role !== "admin") redirect("/employee");
-  return <>{children}</>;
+  return (
+    <>
+      <WorkforceBreadcrumb />
+      {children}
+    </>
+  );
 }
