@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -107,20 +108,21 @@ function IntegrationsInner() {
 
   if (loading) return <div className="p-6 flex justify-center"><LoadingSpinner /></div>
 
-  const card = 'bg-card rounded-2xl border border-border p-5 space-y-3'
+  const card = 'bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3'
 
   return (
     <div className="p-4 md:p-6 max-w-2xl space-y-5" dir="rtl">
-      <div>
-        <h1 className="text-2xl font-black text-dark">🔗 التكامل — النشر للقنوات (Post-Pulse)</h1>
-        <p className="text-sm text-muted mt-1">اربط الحساب واختبر الاتصال ورفع الصور. لا يُنشر أي منشور في هذه الصفحة.</p>
-      </div>
+      <PageHeader
+        title="التوزيع للقنوات (Post-Pulse)"
+        description="اربط الحساب واختبر الاتصال ورفع الصور. لا يُنشر أي منشور في هذه الصفحة."
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'المحتوى' }, { label: 'التوزيع للقنوات' }]}
+      />
 
       {/* حالة الربط */}
       <div className={card}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="font-bold text-dark">حالة الربط</h2>
+            <h2 className="font-bold text-[var(--dark)]">حالة الربط</h2>
             <p className={`text-sm font-bold ${connected ? 'text-green' : 'text-amber-600'}`}>
               {connected ? '✅ مربوط' : '⚠️ غير مربوط'}
             </p>
@@ -131,7 +133,7 @@ function IntegrationsInner() {
             </Button>
           </a>
         </div>
-        <p className="text-[11px] text-muted">
+        <p className="text-[11px] text-[var(--muted)]">
           يتطلب ضبط متغيّرات البيئة: POSTPULSE_CLIENT_ID و POSTPULSE_CLIENT_SECRET و POSTPULSE_REDIRECT_URI.
         </p>
       </div>
@@ -139,7 +141,7 @@ function IntegrationsInner() {
       <div className={card}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="font-bold text-dark">ربط حساب أول سعودي في X</h2>
+            <h2 className="font-bold text-[var(--dark)]">ربط حساب أول سعودي في X</h2>
             <p className={`text-sm font-bold ${xConnection ? 'text-green' : 'text-amber-600'}`}>
               {xConnection
                 ? `مرتبط: @${xConnection.x_username ?? xConnection.x_name ?? 'X'}`
@@ -156,7 +158,7 @@ function IntegrationsInner() {
             </a>
           )}
         </div>
-        <p className="text-[11px] text-muted">
+        <p className="text-[11px] text-[var(--muted)]">
           يستخدم الربط OAuth 2.0 بصلاحيات قراءة ونشر فقط. لن يُنشر أي رد أو اقتباس تلقائياً.
         </p>
         {xConfigured === false && (
@@ -166,12 +168,12 @@ function IntegrationsInner() {
 
       {/* اختبار الحسابات */}
       <div className={card}>
-        <h2 className="font-bold text-dark">اختبار الاتصال — الحسابات</h2>
+        <h2 className="font-bold text-[var(--dark)]">اختبار الاتصال — الحسابات</h2>
         <Button onClick={checkAccounts} loading={busy === 'accounts'} disabled={busy !== null} size="sm">
           عرض الحسابات المربوطة
         </Button>
         {accounts != null && (
-          <pre dir="ltr" className="bg-cream rounded-xl p-3 text-xs whitespace-pre-wrap max-h-72 overflow-auto border border-border">
+          <pre dir="ltr" className="bg-[var(--surface-2)] rounded-xl p-3 text-xs whitespace-pre-wrap max-h-72 overflow-auto border border-[var(--hairline)]">
             {JSON.stringify(accounts, null, 2)}
           </pre>
         )}
@@ -179,21 +181,21 @@ function IntegrationsInner() {
 
       {/* اختبار رفع صورة */}
       <div className={card}>
-        <h2 className="font-bold text-dark">اختبار رفع صورة (بدون نشر)</h2>
-        <p className="text-xs text-muted">ألصق رابط أي تصميم مولّد (من تخزيننا) لرفعه إلى Post-Pulse كاختبار.</p>
+        <h2 className="font-bold text-[var(--dark)]">اختبار رفع صورة (بدون نشر)</h2>
+        <p className="text-xs text-[var(--muted)]">ألصق رابط أي تصميم مولّد (من تخزيننا) لرفعه إلى Post-Pulse كاختبار.</p>
         <input
           value={testImageUrl}
           onChange={e => setTestImageUrl(e.target.value)}
           placeholder="https://…/ai-….png"
           dir="ltr"
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm"
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm"
         />
         <Button onClick={testUpload} loading={busy === 'upload'} disabled={busy !== null || !connected} size="sm">
           ⬆️ ارفع للاختبار
         </Button>
         {!connected && <p className="text-[11px] text-amber-600">اربط الحساب أولاً.</p>}
         {uploadResult != null && (
-          <pre dir="ltr" className="bg-cream rounded-xl p-3 text-xs whitespace-pre-wrap max-h-60 overflow-auto border border-border">
+          <pre dir="ltr" className="bg-[var(--surface-2)] rounded-xl p-3 text-xs whitespace-pre-wrap max-h-60 overflow-auto border border-[var(--hairline)]">
             {JSON.stringify(uploadResult, null, 2)}
           </pre>
         )}
@@ -201,8 +203,8 @@ function IntegrationsInner() {
 
       {/* اختبار جدولة (إكمال onboarding بلا نشر الآن) */}
       <div className={card}>
-        <h2 className="font-bold text-dark">اختبار جدولة منشور (لإكمال الإعداد — لا يُنشر الآن)</h2>
-        <p className="text-xs text-muted">
+        <h2 className="font-bold text-[var(--dark)]">اختبار جدولة منشور (لإكمال الإعداد — لا يُنشر الآن)</h2>
+        <p className="text-xs text-[var(--muted)]">
           خذ قيمة <b>id</b> (وليس accountId) من نتيجة «عرض الحسابات» أعلاه — مثال: 1751.
           الافتراضي: <b>مسودة</b> + تاريخ بعد سنة، فلا يُنشر شيء الآن. يمكنك حذف المنشور من لوحة Post‑Pulse بعد الإعداد.
         </p>
@@ -211,14 +213,14 @@ function IntegrationsInner() {
           onChange={e => setSchedAccountId(e.target.value)}
           placeholder="id الحساب (رقم) — مثال: 1751"
           dir="ltr"
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm"
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm"
         />
         <textarea
           value={schedContent}
           onChange={e => setSchedContent(e.target.value)}
-          className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[60px] resize-y"
+          className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[60px] resize-y"
         />
-        <label className="flex items-center gap-2 text-sm text-dark">
+        <label className="flex items-center gap-2 text-sm text-[var(--dark)]">
           <input type="checkbox" checked={schedDraft} onChange={e => setSchedDraft(e.target.checked)} className="w-4 h-4 accent-green" />
           حفظ كمسودة (لا يُنشر إطلاقاً) — موصى به
         </label>
@@ -227,7 +229,7 @@ function IntegrationsInner() {
         </Button>
         {!connected && <p className="text-[11px] text-amber-600">اربط الحساب أولاً.</p>}
         {schedResult != null && (
-          <pre dir="ltr" className="bg-cream rounded-xl p-3 text-xs whitespace-pre-wrap max-h-60 overflow-auto border border-border">
+          <pre dir="ltr" className="bg-[var(--surface-2)] rounded-xl p-3 text-xs whitespace-pre-wrap max-h-60 overflow-auto border border-[var(--hairline)]">
             {JSON.stringify(schedResult, null, 2)}
           </pre>
         )}

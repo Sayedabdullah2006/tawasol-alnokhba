@@ -405,9 +405,9 @@ export default function MonthlyPayroll({
               ].map(([label, value]) => (
                 <div
                   key={label}
-                  className="rounded-xl border border-border bg-slate-50 p-4"
+                  className="rounded-xl border border-[var(--hairline)] bg-slate-50 p-4"
                 >
-                  <p className="text-xs text-muted">{label}</p>
+                  <p className="text-xs text-[var(--muted)]">{label}</p>
                   <p className="mt-2 break-words font-black text-green">
                     {money(value)}
                   </p>
@@ -468,7 +468,7 @@ export default function MonthlyPayroll({
                             {item.value}٪ من {money(item.basis_amount)}
                           </p>
                         )}
-                        <p className="break-words text-muted">
+                        <p className="break-words text-[var(--muted)]">
                           {item.reference}
                         </p>
                         {item.task_id && (

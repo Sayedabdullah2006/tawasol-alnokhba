@@ -267,12 +267,12 @@ export default function TaskWorkspace({
           ))}
         </div>
         {(loading || !embedded) && (
-          <span className="text-xs text-muted" role="status">
+          <span className="text-xs text-[var(--muted)]" role="status">
             {loading ? "جارٍ التحديث…" : `${count} مهمة`}
           </span>
         )}
       </div>
-      <details className="rounded-2xl border border-border bg-white p-4">
+      <details className="rounded-2xl border border-[var(--hairline)] bg-white p-4">
         <summary className="cursor-pointer text-sm font-bold">
           بحث وتصفية
         </summary>
@@ -469,7 +469,7 @@ export default function TaskWorkspace({
         />
       ) : (
         <>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-[var(--muted)]">
             {count} مهمة · الصفحة {page}
           </p>
           {!tasks.length && (
@@ -481,7 +481,7 @@ export default function TaskWorkspace({
             {tasks.map((item) => (
               <article
                 key={item.id}
-                className="space-y-3 rounded-2xl border border-border bg-white p-5"
+                className="space-y-3 rounded-2xl border border-[var(--hairline)] bg-white p-5"
               >
                 <div className="flex flex-wrap justify-between gap-2 text-xs">
                   <span className="rounded-full bg-slate-100 px-3 py-1">
@@ -510,12 +510,12 @@ export default function TaskWorkspace({
                 >
                   {item.title}
                 </Link>
-                <div className="space-y-0.5 text-[11px] leading-4 text-muted" aria-label="المكلّفون بالمهمة">
+                <div className="space-y-0.5 text-[11px] leading-4 text-[var(--muted)]" aria-label="المكلّفون بالمهمة">
                   {(item.assigneeName || "لم تُسند بعد").split("، ").map((name, index) => (
                     <span key={index} className="block break-words">{name}</span>
                   ))}
                 </div>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-[var(--muted)]">
                   {TASK_PRIORITIES[item.priority]} · التسليم:{" "}
                   {workDate(item.due_at)}
                 </p>

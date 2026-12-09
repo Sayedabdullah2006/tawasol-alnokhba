@@ -95,13 +95,13 @@ export default function AdminDashboard({ previewData }: { userId: string; previe
         <span className="text-xs font-bold sm:text-sm">{item.label}</span><span className="mt-4 flex items-end justify-between"><strong className="text-3xl font-black tabular-nums">{data ? count(data.totals[item.key]) : "—"}</strong><span aria-hidden>↗</span></span>
       </button>)}
     </section>
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white/60 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline)] bg-white/60 p-4">
       <label className="flex items-center gap-3 text-sm font-bold">شهر المتابعة<input type="month" aria-label="شهر المتابعة" min="2020-01" max="2200-12" disabled={!!previewData || !!selectedPayroll} value={attendanceMonth} onChange={event => changeMonth(event.target.value)} className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900" /></label>
       <Button size="sm" variant="outline" disabled={loading || !data || exporting || !!previewData} onClick={() => void exportAttendance()}>{exporting ? "جارٍ تجهيز التقرير…" : "تحميل تقرير الحضور Excel"}</Button>
     </div>
     {!previewData&&<MeetingUpcoming admin/>}
-    <details aria-labelledby="staff-performance" className="space-y-4 rounded-3xl border border-border bg-white/60 p-4 sm:p-5">
-      <summary className="cursor-pointer py-2 text-lg font-black"><h2 id="staff-performance" className="inline text-lg font-black text-dark">نبض الفريق</h2></summary>
+    <details aria-labelledby="staff-performance" className="space-y-4 rounded-3xl border border-[var(--hairline)] bg-white/60 p-4 sm:p-5">
+      <summary className="cursor-pointer py-2 text-lg font-black"><h2 id="staff-performance" className="inline text-lg font-black text-[var(--dark)]">نبض الفريق</h2></summary>
       <div role="group" aria-label="تصفية أداء الموظفات" className="flex flex-wrap gap-2">{([{ id: "all", title: "الفريق" }, { id: "attention", title: "تحتاج متابعة" }] as const).map(tab => <button key={tab.id} type="button" aria-pressed={staffView === tab.id} onClick={() => setStaffView(tab.id)} className={`rounded-xl border px-4 py-2 text-xs font-bold ${staffView === tab.id ? "bg-[#102b57] text-white" : "bg-white text-slate-700"}`}>{tab.title}</button>)}</div>
       <div className="grid items-start gap-4 lg:grid-cols-2" data-staff-cards>
         {!data && loading && [0, 1].map(n => <div key={n} role="status" aria-label="جارٍ تحميل أداء الموظفات" className="h-64 animate-pulse rounded-3xl border bg-white/70 motion-reduce:animate-none" />)}
@@ -114,8 +114,8 @@ export default function AdminDashboard({ previewData }: { userId: string; previe
       </div>
       {data && !employees.length && <p className="rounded-2xl border p-5 text-sm">لا توجد حالات ضمن هذه التصفية</p>}
     </details>
-    <section aria-labelledby="team-finances" className="space-y-4 rounded-3xl border border-border bg-white/60 p-4 sm:p-5">
-      <h2 id="team-finances" className="text-lg font-black text-dark">المستحقات المالية للفريق</h2>
+    <section aria-labelledby="team-finances" className="space-y-4 rounded-3xl border border-[var(--hairline)] bg-white/60 p-4 sm:p-5">
+      <h2 id="team-finances" className="text-lg font-black text-[var(--dark)]">المستحقات المالية للفريق</h2>
       <div className="grid items-stretch gap-4 lg:grid-cols-2">{data?.employees.map(employee => <TeamPayrollCard key={`${employee.id}:${attendanceMonth}`} employeeId={employee.id} name={employee.full_name} month={attendanceMonth} refreshKey={data.generated_at} preview={!!previewData} previewPayroll={employee.previewPayroll} onOpen={() => setSelectedPayroll(employee.id)} />)}</div>
       {selectedPayroll && <MonthlyPayroll key={`${selectedPayroll}:${attendanceMonth}`} employeeId={selectedPayroll} initialMonth={attendanceMonth} admin onClose={() => setSelectedPayroll(null)} />}
     </section>

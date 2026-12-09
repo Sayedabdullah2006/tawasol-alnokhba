@@ -385,11 +385,11 @@ export default function TaskDetail({
                 <span className="rounded-full border border-current px-3 py-1 text-xs font-bold">
                   {{pending: "بانتظار المراجعة", approved: "معتمد", changes: "أعيد للتعديل"}[submission.status]}
                 </span>
-                <span className="text-xs text-muted">المحاولة {submission.submission_number} · {workDate(submission.created_at)}</span>
+                <span className="text-xs text-[var(--muted)]">المحاولة {submission.submission_number} · {workDate(submission.created_at)}</span>
               </div>
               <p className="max-h-64 overflow-auto whitespace-pre-wrap break-words">{submission.summary}</p>
               <TaskAttachments key={submission.id} taskId={id} submissionId={submission.id} version={task.version} />
-            </div> : <p className="text-sm text-muted">لم يُرسل تسليم بعد</p>}
+            </div> : <p className="text-sm text-[var(--muted)]">لم يُرسل تسليم بعد</p>}
           </Panel>
           <div className="space-y-4">
             <Panel title="الإجراء التالي" tone="emerald">
@@ -404,8 +404,8 @@ export default function TaskDetail({
               {review?.decision_reason ? <div className="space-y-2 text-sm leading-7">
                 <p className="text-xs font-bold">{review.status === "approved" ? "اعتماد" : "طلب تعديل"} · المحاولة {review.submission_number}</p>
                 <p className="max-h-64 overflow-auto whitespace-pre-wrap break-words">{review.decision_reason}</p>
-                <p className="text-xs text-muted">{workDate(review.decided_at)}</p>{review.revision_due_at&&<p className="text-sm font-bold">إعادة التسليم: {workDate(review.revision_due_at)}</p>}
-              </div> : <p className="text-sm text-muted">{submission?.status === "pending" ? "لم يصدر قرار بعد" : "لا توجد ملاحظات"}</p>}
+                <p className="text-xs text-[var(--muted)]">{workDate(review.decided_at)}</p>{review.revision_due_at&&<p className="text-sm font-bold">إعادة التسليم: {workDate(review.revision_due_at)}</p>}
+              </div> : <p className="text-sm text-[var(--muted)]">{submission?.status === "pending" ? "لم يصدر قرار بعد" : "لا توجد ملاحظات"}</p>}
             </Panel>
 
           </div>
@@ -422,7 +422,7 @@ export default function TaskDetail({
                 <dl className="mt-5 grid gap-4 border-t border-sky-200 pt-4 text-sm sm:grid-cols-2">
                   {task.starts_at && (
                     <div>
-                      <dt className="text-muted">البداية</dt>
+                      <dt className="text-[var(--muted)]">البداية</dt>
                       <dd className="mt-1 font-bold">
                         {new Date(task.starts_at).toLocaleDateString("ar-SA", {
                           calendar: "gregory",
@@ -432,7 +432,7 @@ export default function TaskDetail({
                     </div>
                   )}
                   <div>
-                    <dt className="text-muted">التسليم</dt>
+                    <dt className="text-[var(--muted)]">التسليم</dt>
                     <dd className="mt-1 font-bold">
                       {task.due_at
                         ? new Date(task.due_at).toLocaleDateString("ar-SA", {
@@ -556,13 +556,13 @@ export default function TaskDetail({
                       </p>
                     )}
                     {task.blocked_reason && (
-                      <p className="text-sm text-muted">المهمة متوقفة بعائق</p>
+                      <p className="text-sm text-[var(--muted)]">المهمة متوقفة بعائق</p>
                     )}
                     {attachmentIds.length > 0 && <p className="text-sm font-bold">{attachmentIds.length} مرفق مع التسليم</p>}
                     {data.checklist.some(
                       (item) => item.required && !item.completed,
                     ) && (
-                      <p className="text-sm text-muted">
+                      <p className="text-sm text-[var(--muted)]">
                         بنود التحقق غير مكتملة
                       </p>
                     )}
@@ -586,7 +586,7 @@ export default function TaskDetail({
               )}
               {data.canReview && reviewing && !frozen && (
                 <Panel title="قرار المراجعة" tone="amber">
-                  <details className="mb-4 rounded-xl border border-border p-3">
+                  <details className="mb-4 rounded-xl border border-[var(--hairline)] p-3">
                     <summary className="cursor-pointer text-sm font-bold">إرفاق ملفات للمراجعة</summary>
                     <div className="mt-3"><TaskAttachments taskId={id} version={task.version} canWork reviewMode
                       disabled={commandBusy} onBusy={attachmentBusyChanged} onPendingChange={setPendingReviewFiles} /></div>
@@ -643,7 +643,7 @@ export default function TaskDetail({
           )}
         </div>
         {performanceInfo&&<TaskPerformance key={`${task.version}:${performanceInfo.members.map(m=>m.config?.configured_at??"").join(":")}`} taskId={id} version={task.version} state={task.column.kind} info={performanceInfo} onChanged={()=>setReload(n=>n+1)}/>}
-        <details ref={blockers} className="rounded-2xl border border-border bg-white p-4">
+        <details ref={blockers} className="rounded-2xl border border-[var(--hairline)] bg-white p-4">
           <summary className="cursor-pointer text-sm font-bold">
             الحالة والعوائق
           </summary>

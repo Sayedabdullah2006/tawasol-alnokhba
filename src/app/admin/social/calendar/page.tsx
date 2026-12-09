@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -141,29 +142,29 @@ export default function ScheduleCalendarPage() {
     const st = STATUS[it.status] ?? { t: it.status, c: 'bg-gray-100 text-gray-600' }
     return (
       <div className="relative group/chip">
-        <div className="flex items-center gap-1.5 rounded-md bg-cream px-1.5 py-1 text-[10px] cursor-default">
+        <div className="flex items-center gap-1.5 rounded-md bg-[var(--surface-2)] px-1.5 py-1 text-[10px] cursor-default">
           {it.designUrl
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={it.designUrl} alt="" className="w-5 h-6 object-cover rounded" />
             : null}
-          <span className="font-bold text-dark">{t.hh}:{t.mm}</span>
+          <span className="font-bold text-[var(--dark)]">{t.hh}:{t.mm}</span>
           <span className={`px-1 rounded ${st.c}`}>{st.t}</span>
-          <span className="text-dark/70 truncate flex-1">{(it.content ?? '').slice(0, 24)}</span>
+          <span className="text-[var(--dark)]/70 truncate flex-1">{(it.content ?? '').slice(0, 24)}</span>
         </div>
         {/* معاينة عند المرور: التصميم + الوقت + التغريدة */}
-        <div className="hidden group-hover/chip:block absolute z-50 top-full right-0 mt-1 w-64 rounded-xl border border-border bg-white shadow-xl p-2 text-right" dir="rtl">
+        <div className="hidden group-hover/chip:block absolute z-50 top-full right-0 mt-1 w-64 rounded-xl border border-[var(--hairline)] bg-white shadow-xl p-2 text-right" dir="rtl">
           {it.designUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={it.designUrl} alt="التصميم" className="w-full rounded-lg border border-border mb-2 max-h-72 object-contain bg-cream" />
+            <img src={it.designUrl} alt="التصميم" className="w-full rounded-lg border border-[var(--hairline)] mb-2 max-h-72 object-contain bg-[var(--surface-2)]" />
           ) : (
-            <div className="w-full h-24 rounded-lg bg-cream flex items-center justify-center text-[11px] text-muted mb-2">لا توجد معاينة للتصميم</div>
+            <div className="w-full h-24 rounded-lg bg-[var(--surface-2)] flex items-center justify-center text-[11px] text-[var(--muted)] mb-2">لا توجد معاينة للتصميم</div>
           )}
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-bold text-dark">🕐 {t.hh}:{t.mm}</span>
+            <span className="text-[11px] font-bold text-[var(--dark)]">🕐 {t.hh}:{t.mm}</span>
             <span className={`text-[10px] px-1.5 rounded ${st.c}`}>{st.t}</span>
-            {it.channels > 0 && <span className="text-[10px] text-muted">· {it.channels} قناة</span>}
+            {it.channels > 0 && <span className="text-[10px] text-[var(--muted)]">· {it.channels} قناة</span>}
           </div>
-          <p className="text-[11px] text-dark/80 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
+          <p className="text-[11px] text-[var(--dark)]/80 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
             {it.content || '—'}
           </p>
         </div>
@@ -175,17 +176,20 @@ export default function ScheduleCalendarPage() {
     <div className="p-4 md:p-6 space-y-4" dir="rtl">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-black text-dark">🗓️ تقويم الجدولة</h1>
-          <p className="text-sm text-muted mt-0.5">المنشورات المجدولة والمنشورة عبر القنوات (بتوقيت السعودية).</p>
+          <PageHeader
+            title="تقويم الجدولة"
+            description="المنشورات المجدولة والمنشورة عبر القنوات (بتوقيت السعودية)."
+            breadcrumb={[{ label: 'الإدارة' }, { label: 'المحتوى' }, { label: 'التقويم' }]}
+          />
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => openCompose()} className="bg-green text-white text-sm font-bold rounded-xl px-4 py-2 hover:opacity-90 transition">
             ➕ جدولة منشور
           </button>
           <Link href="/admin/social" className="text-sm text-green hover:underline">← خطة النشر</Link>
-          <div className="flex rounded-xl border border-border overflow-hidden">
-            <button onClick={() => setView('month')} className={`px-3 py-1.5 text-sm font-bold ${view === 'month' ? 'bg-green text-white' : 'bg-card text-dark'}`}>شهري</button>
-            <button onClick={() => setView('week')} className={`px-3 py-1.5 text-sm font-bold ${view === 'week' ? 'bg-green text-white' : 'bg-card text-dark'}`}>أسبوعي</button>
+          <div className="flex rounded-xl border border-[var(--hairline)] overflow-hidden">
+            <button onClick={() => setView('month')} className={`px-3 py-1.5 text-sm font-bold ${view === 'month' ? 'bg-green text-white' : 'bg-[var(--surface)] text-[var(--dark)]'}`}>شهري</button>
+            <button onClick={() => setView('week')} className={`px-3 py-1.5 text-sm font-bold ${view === 'week' ? 'bg-green text-white' : 'bg-[var(--surface)] text-[var(--dark)]'}`}>أسبوعي</button>
           </div>
         </div>
       </div>
@@ -204,45 +208,45 @@ export default function ScheduleCalendarPage() {
       {compose && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => cBusy ? null : setCompose(false)}>
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-border">
-              <h3 className="font-black text-dark text-base">🗓️ جدولة منشور جديد</h3>
-              <p className="text-xs text-muted mt-0.5">يُنشر النص والصورة في كل القنوات المربوطة في الموعد المحدّد (توقيت السعودية).</p>
+            <div className="px-5 py-4 border-b border-[var(--hairline)]">
+              <h3 className="font-black text-[var(--dark)] text-base">🗓️ جدولة منشور جديد</h3>
+              <p className="text-xs text-[var(--muted)] mt-0.5">يُنشر النص والصورة في كل القنوات المربوطة في الموعد المحدّد (توقيت السعودية).</p>
             </div>
             <div className="px-5 py-4 overflow-y-auto space-y-3">
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">الموعد (توقيت السعودية):</label>
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">الموعد (توقيت السعودية):</label>
                 <input type="datetime-local" value={cWhen} onChange={e => setCWhen(e.target.value)} disabled={cBusy}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm mb-2" />
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm mb-2" />
                 <ScheduleSuggestions value={cWhen} onPick={setCWhen} />
               </div>
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">نص المنشور:</label>
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">نص المنشور:</label>
                 <textarea value={cText} onChange={e => setCText(e.target.value)} disabled={cBusy}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[120px] resize-y" placeholder="اكتب نص المنشور..." />
-                <p className="text-[11px] text-muted mt-1">{cText.length} حرف</p>
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[120px] resize-y" placeholder="اكتب نص المنشور..." />
+                <p className="text-[11px] text-[var(--muted)] mt-1">{cText.length} حرف</p>
               </div>
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">الصورة (اختياري):</label>
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">الصورة (اختياري):</label>
                 {cImage ? (
                   <div className="flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={cImage} alt="" className="w-16 h-20 object-cover rounded-lg border border-border" />
+                    <img src={cImage} alt="" className="w-16 h-20 object-cover rounded-lg border border-[var(--hairline)]" />
                     <button onClick={() => setCImage('')} disabled={cBusy} className="text-xs text-red-600 hover:underline">إزالة الصورة</button>
                   </div>
                 ) : (
-                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-dark border border-dashed border-border rounded-lg px-3 py-2 cursor-pointer hover:border-green hover:text-green transition">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--dark)] border border-dashed border-[var(--hairline)] rounded-lg px-3 py-2 cursor-pointer hover:border-green hover:text-green transition">
                     <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" onChange={uploadComposeImage} disabled={cUploading || cBusy} className="hidden" />
                     {cUploading ? 'جارٍ الرفع…' : '⬆️ رفع صورة'}
                   </label>
                 )}
               </div>
             </div>
-            <div className="px-5 py-3 border-t border-border flex gap-2">
+            <div className="px-5 py-3 border-t border-[var(--hairline)] flex gap-2">
               <button onClick={submitCompose} disabled={cBusy || cUploading || !cWhen || (!cText.trim() && !cImage)}
                 className="flex-1 bg-green text-white text-sm font-bold rounded-xl px-4 py-2 hover:opacity-90 transition disabled:opacity-60">
                 {cBusy ? '⏳ جارٍ الجدولة…' : '🗓️ جدولة المنشور'}
               </button>
-              <button onClick={() => setCompose(false)} disabled={cBusy} className="text-sm text-muted hover:text-dark px-3 py-2">إلغاء</button>
+              <button onClick={() => setCompose(false)} disabled={cBusy} className="text-sm text-[var(--muted)] hover:text-[var(--dark)] px-3 py-2">إلغاء</button>
             </div>
           </div>
         </div>
@@ -261,26 +265,26 @@ function MonthView({ cy, cm, byDay, keyOf, todayKey, PostChip, onPrev, onNext }:
   while (cells.length % 7 !== 0) cells.push(null)
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-3">
+    <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-3">
       <div className="flex items-center justify-between mb-3">
-        <button onClick={onNext} className="px-3 py-1 rounded-lg hover:bg-cream">→</button>
-        <h2 className="font-black text-dark">{AR_MONTHS[cm]} {cy}</h2>
-        <button onClick={onPrev} className="px-3 py-1 rounded-lg hover:bg-cream">←</button>
+        <button onClick={onNext} className="px-3 py-1 rounded-lg hover:bg-[var(--surface-2)]">→</button>
+        <h2 className="font-black text-[var(--dark)]">{AR_MONTHS[cm]} {cy}</h2>
+        <button onClick={onPrev} className="px-3 py-1 rounded-lg hover:bg-[var(--surface-2)]">←</button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted mb-1">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-[var(--muted)] mb-1">
         {AR_DAYS.map(d => <div key={d} className="py-1 font-bold">{d}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
         {cells.map((d, i) => {
-          if (d === null) return <div key={i} className="min-h-[90px] rounded-lg bg-cream/40" />
+          if (d === null) return <div key={i} className="min-h-[90px] rounded-lg bg-[var(--surface-2)]/40" />
           const k = keyOf(cy, cm, d)
           const posts = byDay.get(k) ?? []
           return (
-            <div key={i} className={`min-h-[90px] rounded-lg border p-1 ${k === todayKey ? 'border-green bg-green/5' : 'border-border'}`}>
-              <div className="text-[11px] font-bold text-dark/70 mb-1">{d}</div>
+            <div key={i} className={`min-h-[90px] rounded-lg border p-1 ${k === todayKey ? 'border-green bg-green/5' : 'border-[var(--hairline)]'}`}>
+              <div className="text-[11px] font-bold text-[var(--dark)]/70 mb-1">{d}</div>
               <div className="space-y-1">
                 {posts.slice(0, 3).map(it => <PostChip key={it.id} it={it} />)}
-                {posts.length > 3 && <div className="text-[10px] text-muted">+{posts.length - 3} أخرى</div>}
+                {posts.length > 3 && <div className="text-[10px] text-[var(--muted)]">+{posts.length - 3} أخرى</div>}
               </div>
             </div>
           )
@@ -299,23 +303,23 @@ function WeekView({ weekStart, byDay, keyOf, todayKey, PostChip, onPrev, onNext 
   })
   const end = new Date(weekStart); end.setUTCDate(weekStart.getUTCDate() + 6)
   return (
-    <div className="bg-card rounded-2xl border border-border p-3">
+    <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-3">
       <div className="flex items-center justify-between mb-3">
-        <button onClick={onNext} className="px-3 py-1 rounded-lg hover:bg-cream">→</button>
-        <h2 className="font-black text-dark text-sm">
+        <button onClick={onNext} className="px-3 py-1 rounded-lg hover:bg-[var(--surface-2)]">→</button>
+        <h2 className="font-black text-[var(--dark)] text-sm">
           {weekStart.getUTCDate()} {AR_MONTHS[weekStart.getUTCMonth()]} – {end.getUTCDate()} {AR_MONTHS[end.getUTCMonth()]} {end.getUTCFullYear()}
         </h2>
-        <button onClick={onPrev} className="px-3 py-1 rounded-lg hover:bg-cream">←</button>
+        <button onClick={onPrev} className="px-3 py-1 rounded-lg hover:bg-[var(--surface-2)]">←</button>
       </div>
       <div className="space-y-2">
         {days.map((t, i) => {
           const k = keyOf(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())
           const posts = byDay.get(k) ?? []
           return (
-            <div key={i} className={`rounded-xl border p-2 ${k === todayKey ? 'border-green bg-green/5' : 'border-border'}`}>
+            <div key={i} className={`rounded-xl border p-2 ${k === todayKey ? 'border-green bg-green/5' : 'border-[var(--hairline)]'}`}>
               <div className="flex items-center gap-2 mb-1">
-                <span className="font-bold text-dark text-sm">{AR_DAYS[t.getUTCDay()]} {t.getUTCDate()}</span>
-                <span className="text-xs text-muted">{posts.length ? `${posts.length} منشور` : '—'}</span>
+                <span className="font-bold text-[var(--dark)] text-sm">{AR_DAYS[t.getUTCDay()]} {t.getUTCDate()}</span>
+                <span className="text-xs text-[var(--muted)]">{posts.length ? `${posts.length} منشور` : '—'}</span>
               </div>
               {posts.length > 0 && <div className="space-y-1">{posts.map(it => <PostChip key={it.id} it={it} />)}</div>}
             </div>

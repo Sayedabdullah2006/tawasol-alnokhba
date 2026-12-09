@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import { workforceActor } from "@/lib/workforce/server";
 import { WorkforceError } from "@/lib/workforce/validation";
-import AdminNavigation from "@/components/workforce/AdminNavigation";
 export default async function WorkforceLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // الحارس يبقى كما هو (يحمي بيانات الفريق). التنقّل أصبح موحّداً في الشريط
+  // الجانبي عبر AdminAreaShell، فأُزيل شريط workforce الأفقي المكرّر.
   let actor;
   try {
     actor = await workforceActor();
@@ -18,5 +19,5 @@ export default async function WorkforceLayout({
     throw error;
   }
   if (actor.role !== "admin") redirect("/employee");
-  return <><AdminNavigation />{children}</>;
+  return <>{children}</>;
 }

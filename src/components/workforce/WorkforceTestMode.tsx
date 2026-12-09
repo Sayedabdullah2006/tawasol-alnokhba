@@ -88,7 +88,7 @@ export default function WorkforceTestMode({
                 ? "المهام والطلبات وشؤون الفريق · دون إشعارات أو بريد"
                 : "انتهت الجولة · إنشاء بيانات الاختبار متوقف"}
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--muted)]">
               حتى{" "}
               {new Date(run.expires_at).toLocaleTimeString("ar-SA", {
                 timeZone: "Asia/Riyadh",

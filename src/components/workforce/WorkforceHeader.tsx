@@ -35,7 +35,7 @@ export default function WorkforceHeader({ admin }: { admin: boolean }) {
   }
 
   return (
-    <header className="portal-topbar fixed inset-x-0 top-0 z-40 border-b border-border bg-white/95 shadow-sm backdrop-blur">
+    <header className="portal-topbar fixed inset-x-0 top-0 z-40 border-b border-[var(--hairline)] bg-white/95 shadow-sm backdrop-blur">
       <a
         href="#workspace-main"
         className="sr-only focus:not-sr-only focus:block focus:p-3"
@@ -55,10 +55,10 @@ export default function WorkforceHeader({ admin }: { admin: boolean }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" className="h-11 w-auto object-contain" />
           <span>
-            <span className="block text-sm font-black text-dark">
+            <span className="block text-sm font-black text-[var(--dark)]">
               تواصل النخبة
             </span>
-            <span className="block text-xs text-muted">
+            <span className="block text-xs text-[var(--muted)]">
               {admin ? "إدارة فريق العمل" : "بوابة الموظف"}
             </span>
           </span>
@@ -73,13 +73,13 @@ export default function WorkforceHeader({ admin }: { admin: boolean }) {
             href={
               admin ? "/admin/workforce/profile" : "/employee/profile/account"
             }
-            className="rounded-xl px-3 py-3 text-sm font-bold text-dark hover:bg-slate-100"
+            className="rounded-xl px-3 py-3 text-sm font-bold text-[var(--dark)] hover:bg-slate-100"
           >
             حسابي
           </Link>
           <Link
             href={admin ? "/admin" : "/employee"}
-            className="rounded-xl px-3 py-3 text-sm font-bold text-dark hover:bg-slate-100"
+            className="rounded-xl px-3 py-3 text-sm font-bold text-[var(--dark)] hover:bg-slate-100"
           >
             {admin ? "إدارة العملاء" : "الرئيسية"}
           </Link>

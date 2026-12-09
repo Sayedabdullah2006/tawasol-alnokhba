@@ -94,39 +94,39 @@ export default function ImageEditSchedule() {
     }
   }
 
-  const card = 'bg-card rounded-2xl border border-border p-5 space-y-3'
+  const card = 'bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3'
 
   return (
     <div className="space-y-4" dir="rtl">
       <div className={card}>
-        <h3 className="font-bold text-dark">✂️ رفع صورة وتعديلها مباشرة</h3>
-        <p className="text-xs text-muted">ارفع أي صورة (تصميم جاهز أو صورة خام) وعدّلها بالذكاء الاصطناعي (حذف/إضافة نص أو عنصر) — بلا المرور بخطوات التحليل والاتجاهات الكاملة.</p>
+        <h3 className="font-bold text-[var(--dark)]">✂️ رفع صورة وتعديلها مباشرة</h3>
+        <p className="text-xs text-[var(--muted)]">ارفع أي صورة (تصميم جاهز أو صورة خام) وعدّلها بالذكاء الاصطناعي (حذف/إضافة نص أو عنصر) — بلا المرور بخطوات التحليل والاتجاهات الكاملة.</p>
 
         {imageUrl ? (
           <div className="space-y-3">
             <div className="flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imageUrl} alt="الصورة" onClick={() => setLightbox(imageUrl)} className="max-w-xs rounded-xl border border-border cursor-zoom-in" title="اضغط للتكبير" />
+              <img src={imageUrl} alt="الصورة" onClick={() => setLightbox(imageUrl)} className="max-w-xs rounded-xl border border-[var(--hairline)] cursor-zoom-in" title="اضغط للتكبير" />
             </div>
             <div className="flex gap-2 justify-center">
-              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-dark border border-dashed border-border rounded-lg px-3 py-2 cursor-pointer hover:border-green hover:text-green transition-colors">
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--dark)] border border-dashed border-[var(--hairline)] rounded-lg px-3 py-2 cursor-pointer hover:border-green hover:text-green transition-colors">
                 <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" onChange={handleUpload} disabled={uploading} className="hidden" />
                 {uploading ? 'جارٍ الرفع…' : '🔁 استبدال الصورة'}
               </label>
               <button onClick={() => { setImageUrl(''); setEditNote(''); setScheduled(false) }} className="text-xs text-red-600 hover:underline">إزالة</button>
             </div>
             <div>
-              <label className="block text-xs font-bold text-dark mb-1">التعديل المطلوب على الصورة (اختياري):</label>
+              <label className="block text-xs font-bold text-[var(--dark)] mb-1">التعديل المطلوب على الصورة (اختياري):</label>
               <textarea value={editNote} onChange={e => setEditNote(e.target.value)}
                 placeholder="مثال: احذف كلمة «كذا»، أضِف «كذا»، احذف هذا العنصر..."
-                className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[70px] resize-y" />
+                className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[70px] resize-y" />
               <Button onClick={applyEdit} loading={editing} disabled={editing || !editNote.trim()} size="sm" className="mt-2">
                 ✂️ طبّق التعديل على هذه الصورة
               </Button>
             </div>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center gap-2 px-4 py-8 rounded-xl border-2 border-dashed border-border text-sm text-muted hover:border-green hover:text-green cursor-pointer transition-colors">
+          <label className="flex flex-col items-center justify-center gap-2 px-4 py-8 rounded-xl border-2 border-dashed border-[var(--hairline)] text-sm text-[var(--muted)] hover:border-green hover:text-green cursor-pointer transition-colors">
             <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" onChange={handleUpload} disabled={uploading} className="hidden" />
             <span className="text-3xl">⬆️</span>
             {uploading ? 'جارٍ الرفع...' : 'ارفع صورة (PNG/JPG/WEBP، حتى 10 ميجابايت)'}
@@ -136,16 +136,16 @@ export default function ImageEditSchedule() {
 
       {imageUrl && (
         <div className={card}>
-          <h4 className="font-bold text-dark">🗓️ جدولة نشر مباشرة</h4>
+          <h4 className="font-bold text-[var(--dark)]">🗓️ جدولة نشر مباشرة</h4>
           <div>
-            <label className="block text-xs font-bold text-dark mb-1">نص المنشور:</label>
+            <label className="block text-xs font-bold text-[var(--dark)] mb-1">نص المنشور:</label>
             <textarea value={postText} onChange={e => setPostText(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[100px] resize-y" placeholder="اكتب نص المنشور..." />
+              className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[100px] resize-y" placeholder="اكتب نص المنشور..." />
           </div>
           <div>
-            <label className="block text-xs font-bold text-dark mb-1">الموعد (توقيت السعودية):</label>
+            <label className="block text-xs font-bold text-[var(--dark)] mb-1">الموعد (توقيت السعودية):</label>
             <input type="datetime-local" value={schedWhen} onChange={e => setSchedWhen(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm mb-2" />
+              className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm mb-2" />
             <ScheduleSuggestions value={schedWhen} onPick={setSchedWhen} />
           </div>
           <Button onClick={submitSchedule} loading={scheduling} disabled={scheduling || !schedWhen} className="w-full">

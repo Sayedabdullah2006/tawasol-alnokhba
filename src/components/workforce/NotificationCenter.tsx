@@ -99,7 +99,7 @@ export default function NotificationCenter({
       {data?.notifications.map((item) => (
         <article
           key={item.id}
-          className={`space-y-3 rounded-2xl border p-5 ${item.read_at ? "border-border bg-white" : "border-green bg-green/5"}`}
+          className={`space-y-3 rounded-2xl border p-5 ${item.read_at ? "border-[var(--hairline)] bg-white" : "border-green bg-green/5"}`}
         >
           <h2 className="font-bold">
             {!item.read_at && (
@@ -110,7 +110,7 @@ export default function NotificationCenter({
           <p className="whitespace-pre-wrap break-words text-sm leading-7">
             {item.body}
           </p>
-          <p className="text-xs text-muted">{workDate(item.created_at)}</p>
+          <p className="text-xs text-[var(--muted)]">{workDate(item.created_at)}</p>
           <div className="flex flex-wrap gap-4">
             <Link
               href={item.href}

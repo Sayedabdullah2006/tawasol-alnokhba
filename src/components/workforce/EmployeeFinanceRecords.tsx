@@ -27,7 +27,7 @@ export default function EmployeeFinanceRecords({ employeeId, section }: { employ
   const total = fromCents(items.reduce((sum, item) => sum + moneyCents(item.amount ?? itemAmount(item)), BigInt(0)));
   return <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-8">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-black text-dark">{section === "payslips" ? "كشوف الرواتب" : "العمولات والمكافآت"}</h1>
+      <h1 className="text-2xl font-black text-[var(--dark)]">{section === "payslips" ? "كشوف الرواتب" : "العمولات والمكافآت"}</h1>
       <Button variant="outline" disabled={loading} onClick={() => setRevision(n => n + 1)}>تحديث</Button>
     </header>
     {section === "commissions" && <label className="flex max-w-xs items-center gap-3 text-sm font-bold">الشهر<input type="month" aria-label="شهر العمولات" className={controlClass} value={month} min="2000-01" max="2100-12" onChange={e => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) setMonth(e.target.value); }} /></label>}
@@ -43,7 +43,7 @@ export default function EmployeeFinanceRecords({ employeeId, section }: { employ
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"><span className="font-bold">{monthName(month)}</span><strong className="text-xl">{money(total)}</strong>{statement && <span className="rounded-full bg-white px-3 py-1 text-xs font-bold">{status[statement.status]}</span>}</div>
       <div className="grid gap-4 md:grid-cols-2">{items.map((item, index) => <article key={index} className="rounded-2xl border border-violet-200 bg-violet-50 p-5 text-violet-950"><h2 className="font-bold">{item.title}</h2><p className="mt-3 text-xl font-black">{money(item.amount ?? itemAmount(item))}</p>{item.mode === "percent" && <p className="mt-3 text-sm">{item.value}٪ × {money(item.basis_amount)}</p>}{item.reference && <p className="mt-3 break-words text-sm">{item.reference}</p>}{item.task_id && <Link className="mt-4 block text-sm font-bold" href={`/employee/work/tasks/${item.task_id}`}>المهمة المرتبطة ←</Link>}</article>)}</div>
       {!items.length && <p className="rounded-2xl border bg-white p-5 text-sm">لا توجد عمولات أو مكافآت لهذا الشهر</p>}
-      <Link href={`/employee/finance/overview?month=${month}`} className="inline-block text-sm font-bold text-dark">كشف الشهر ←</Link>
+      <Link href={`/employee/finance/overview?month=${month}`} className="inline-block text-sm font-bold text-[var(--dark)]">كشف الشهر ←</Link>
     </>)}
   </div>;
 }

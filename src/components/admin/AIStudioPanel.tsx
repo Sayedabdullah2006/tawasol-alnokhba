@@ -765,12 +765,12 @@ export default function AIStudioPanel({
   };
 
   const cardCls =
-    "bg-card rounded-2xl border border-border p-5 space-y-3 shadow-sm";
+    "bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3 shadow-sm";
 
   return (
     <div className="space-y-4" dir="rtl">
       <div className="flex items-center gap-2 flex-wrap">
-        <h3 className="text-lg font-black text-dark">
+        <h3 className="text-lg font-black text-[var(--dark)]">
           🤖 استوديو الذكاء الاصطناعي
         </h3>
         {isPost && (
@@ -783,16 +783,16 @@ export default function AIStudioPanel({
 
       {/* ── اختيار صور المصدر (يمكن اختيار أكثر من صورة) ── */}
       <div className={cardCls}>
-        <h4 className="font-bold text-dark">اختيار صور المصدر</h4>
-        {isPartnerOrder && partnerImagesStatus === 'loading' && <p role="status" className="text-sm text-muted">جارٍ تحميل صور الخبر…</p>}
+        <h4 className="font-bold text-[var(--dark)]">اختيار صور المصدر</h4>
+        {isPartnerOrder && partnerImagesStatus === 'loading' && <p role="status" className="text-sm text-[var(--muted)]">جارٍ تحميل صور الخبر…</p>}
         {isPartnerOrder && partnerImagesStatus === 'error' && <p role="alert" className="text-sm text-red-700">تعذر تحميل صور الخبر. أعد فتح الاستديو للمحاولة مجددًا.</p>}
         {contentImages.length === 0 ? (
-          <p className="text-sm text-muted">
+          <p className="text-sm text-[var(--muted)]">
             الصورة المرجعية اختيارية. بدونها سيُستخدم رسم رمزي للمجال بلا وجوه مولّدة.
           </p>
         ) : (
           <>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--muted)]">
               اختر صورة أو أكثر لتُضمَّن جميعها في التصميم ويُبنى عليها التحليل
               والاتجاهات:
             </p>
@@ -805,7 +805,7 @@ export default function AIStudioPanel({
                     type="button"
                     onClick={() => toggleImage(url)}
                     className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all ${
-                      on ? "border-green ring-2 ring-green/30" : "border-border"
+                      on ? "border-green ring-2 ring-green/30" : "border-[var(--hairline)]"
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -832,7 +832,7 @@ export default function AIStudioPanel({
         )}
 
         {/* رفع صورة مصدر من الأدمن */}
-        <label className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-border text-sm text-muted hover:border-green hover:text-green cursor-pointer transition-colors">
+        <label className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-[var(--hairline)] text-sm text-[var(--muted)] hover:border-green hover:text-green cursor-pointer transition-colors">
           <input
             type="file"
             accept="image/png,image/jpeg,image/jpg,image/webp"
@@ -845,14 +845,14 @@ export default function AIStudioPanel({
 
         {/* معلومات إضافية قبل التحليل */}
         <div className="pt-1">
-          <label className="block text-xs font-medium text-dark mb-1">
+          <label className="block text-xs font-medium text-[var(--dark)] mb-1">
             معلومات إضافية (اختياري):
           </label>
           <textarea
             value={extraInfo}
             onChange={(e) => setExtraInfo(e.target.value)}
             placeholder="أضِف أي معلومات تُراعى في التحليل والاتجاهات والتصميم (سياق، أسماء، تفاصيل غير موجودة بالخبر...)"
-            className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[70px] resize-y"
+            className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[70px] resize-y"
           />
         </div>
       </div>
@@ -861,8 +861,8 @@ export default function AIStudioPanel({
       <div className={cardCls}>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h4 className="font-bold text-dark">⚡ توليد تلقائي لكل الخطوات</h4>
-            <p className="text-xs text-muted mt-0.5">
+            <h4 className="font-bold text-[var(--dark)]">⚡ توليد تلقائي لكل الخطوات</h4>
+            <p className="text-xs text-[var(--muted)] mt-0.5">
               ينفّذ الخطوات تباعاً: تحليل ← تغريدات ← اتجاهات ← تصميم كل
               الاتجاهات.
             </p>
@@ -877,7 +877,7 @@ export default function AIStudioPanel({
           </Button>
         </div>
         {autoRunning && (
-          <div className="flex items-center gap-2 text-sm text-muted">
+          <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
             <LoadingSpinner size="sm" />
             <span>{autoStage || "جارٍ التنفيذ…"}</span>
           </div>
@@ -889,8 +889,8 @@ export default function AIStudioPanel({
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {/* ── الخطوة 1 — تحليل الخبر ── */}
-        <details className="group bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-          <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-cream/40">
+        <details className="group bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] shadow-sm overflow-hidden">
+          <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-[var(--surface-2)]/40">
             <div className="flex-1">
               <StepHead
                 n={1}
@@ -903,7 +903,7 @@ export default function AIStudioPanel({
               +
             </span>
           </summary>
-          <div className="border-t border-border p-4 space-y-3">
+          <div className="border-t border-[var(--hairline)] p-4 space-y-3">
             <Button
               onClick={() => callStep("analyze")}
               loading={loadingStep === "analyze"}
@@ -915,7 +915,7 @@ export default function AIStudioPanel({
             {analysis !== null && analysis !== undefined && (
               <pre
                 dir="rtl"
-                className="bg-cream rounded-xl p-3 text-xs text-dark whitespace-pre-wrap max-h-72 overflow-y-auto border border-border"
+                className="bg-[var(--surface-2)] rounded-xl p-3 text-xs text-[var(--dark)] whitespace-pre-wrap max-h-72 overflow-y-auto border border-[var(--hairline)]"
               >
                 {JSON.stringify(analysis, null, 2)}
               </pre>
@@ -924,8 +924,8 @@ export default function AIStudioPanel({
         </details>
 
         {/* ── الخطوة 2 — التغريدات ── */}
-        <details className="group bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-          <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-cream/40">
+        <details className="group bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] shadow-sm overflow-hidden">
+          <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-[var(--surface-2)]/40">
             <div className="flex-1">
               <StepHead
                 n={2}
@@ -938,7 +938,7 @@ export default function AIStudioPanel({
               +
             </span>
           </summary>
-          <div className="border-t border-border p-4 space-y-3">
+          <div className="border-t border-[var(--hairline)] p-4 space-y-3">
             <Button
               onClick={() => callStep("tweets")}
               loading={loadingStep === "tweets"}
@@ -951,17 +951,17 @@ export default function AIStudioPanel({
               <div className="space-y-2">
                 <pre
                   dir="rtl"
-                  className="bg-cream rounded-xl p-3 text-xs text-dark whitespace-pre-wrap max-h-60 overflow-y-auto border border-border"
+                  className="bg-[var(--surface-2)] rounded-xl p-3 text-xs text-[var(--dark)] whitespace-pre-wrap max-h-60 overflow-y-auto border border-[var(--hairline)]"
                 >
                   {tweets}
                 </pre>
-                <label className="block text-xs font-medium text-dark">
+                <label className="block text-xs font-medium text-[var(--dark)]">
                   التغريدة المختارة (عدّلها قبل الإرسال):
                 </label>
                 <textarea
                   value={selectedTweet}
                   onChange={(e) => setSelectedTweet(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[90px] resize-y"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[90px] resize-y"
                 />
               </div>
             )}
@@ -969,8 +969,8 @@ export default function AIStudioPanel({
         </details>
 
         {/* ── الخطوة 3 — اتجاهات التصميم ── */}
-        <details className="group bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-          <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-cream/40">
+        <details className="group bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] shadow-sm overflow-hidden">
+          <summary className="list-none cursor-pointer p-4 flex items-center gap-2 hover:bg-[var(--surface-2)]/40">
             <div className="flex-1">
               <StepHead
                 n={3}
@@ -983,7 +983,7 @@ export default function AIStudioPanel({
               +
             </span>
           </summary>
-          <div className="border-t border-border p-4 space-y-3">
+          <div className="border-t border-[var(--hairline)] p-4 space-y-3">
             <Button
               onClick={() => callStep("concepts")}
               loading={loadingStep === "concepts"}
@@ -1003,10 +1003,10 @@ export default function AIStudioPanel({
                       className={`rounded-xl border p-3 text-xs space-y-1 transition-all ${
                         isChosen
                           ? "border-green ring-2 ring-green/30 bg-green/5"
-                          : "border-border bg-cream"
+                          : "border-[var(--hairline)] bg-[var(--surface-2)]"
                       }`}
                     >
-                      <div className="font-bold text-dark">
+                      <div className="font-bold text-[var(--dark)]">
                         {c.title ?? `اتجاه ${i + 1}`}
                       </div>
                       {c.mood && (
@@ -1014,7 +1014,7 @@ export default function AIStudioPanel({
                           {c.mood}
                         </div>
                       )}
-                      <p className="text-[11px] text-muted whitespace-pre-wrap max-h-32 overflow-y-auto">
+                      <p className="text-[11px] text-[var(--muted)] whitespace-pre-wrap max-h-32 overflow-y-auto">
                         {brief}
                       </p>
                       <button
@@ -1026,7 +1026,7 @@ export default function AIStudioPanel({
                         className={`mt-1 w-full rounded-lg py-1 text-[11px] font-bold transition-colors ${
                           isChosen
                             ? "bg-green text-white"
-                            : "bg-white border border-border text-dark hover:border-green"
+                            : "bg-white border border-[var(--hairline)] text-[var(--dark)] hover:border-green"
                         }`}
                       >
                         {isChosen ? "✓ معتمد للمفرد" : "اعتمد للمفرد"}
@@ -1036,7 +1036,7 @@ export default function AIStudioPanel({
                 })}
               </div>
             )}
-            <label className="block text-xs font-medium text-dark">
+            <label className="block text-xs font-medium text-[var(--dark)]">
               الاتجاه المعتمد (للتصميم المفرد — عدّله إن شئت):
             </label>
             <textarea
@@ -1046,7 +1046,7 @@ export default function AIStudioPanel({
                 setChosenPreparedPrompt(undefined);
               }}
               placeholder="اضغط «اعتمد للمفرد» على أحد الاتجاهات أعلاه، أو اكتب اتجاهاً يدوياً."
-              className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[80px] resize-y"
+              className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[80px] resize-y"
             />
           </div>
         </details>
@@ -1072,7 +1072,7 @@ export default function AIStudioPanel({
             🎨 صمّم الاتجاهات الثلاثة
           </Button>
           {batchLoading && (
-            <div className="flex items-center gap-2 text-sm text-muted">
+            <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
               <LoadingSpinner size="sm" />
               <span>{batchProgress || "جارٍ التوليد المجمّع…"}</span>
             </div>
@@ -1085,13 +1085,13 @@ export default function AIStudioPanel({
           )}
           {activeRoundResults.length > 0 && (
             <div ref={designResultsRef} className="space-y-3">
-              <p className="text-xs text-muted">
+              <p className="text-xs text-[var(--muted)]">
                 اختر التصاميم لإرسالها للعميل، أو اكتب ملاحظة وأعد توليد أي
                 تصميم:
               </p>
               {designRounds.length > 1 && (
                 <div
-                  className="flex gap-2 overflow-x-auto border-b border-border pb-2"
+                  className="flex gap-2 overflow-x-auto border-b border-[var(--hairline)] pb-2"
                   aria-label="جولات توليد التصاميم"
                 >
                   {designRounds.map((roundId, roundIndex) => {
@@ -1108,7 +1108,7 @@ export default function AIStudioPanel({
                         key={roundId}
                         type="button"
                         onClick={() => setActiveRound(roundId)}
-                        className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${activeRound === roundId ? "border-green bg-green text-white" : "border-border bg-white text-dark"}`}
+                        className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${activeRound === roundId ? "border-green bg-green text-white" : "border-[var(--hairline)] bg-white text-[var(--dark)]"}`}
                       >
                         {roundId === "legacy"
                           ? "التصاميم السابقة"
@@ -1121,7 +1121,7 @@ export default function AIStudioPanel({
               )}
               {/* إعادة توليد كل التصاميم بملاحظة واحدة (حذف نص/إضافة نص/تعديل عام) */}
               <div className="rounded-xl border border-green/40 bg-green/5 p-3 space-y-2">
-                <p className="text-[11px] text-muted">
+                <p className="text-[11px] text-[var(--muted)]">
                   ✍️ ملاحظة تُطبَّق على كل التصاميم معاً — مثل: احذف نص «كذا»،
                   أضِف «كذا»، أو تعديل عام على التصميم.
                 </p>
@@ -1130,7 +1130,7 @@ export default function AIStudioPanel({
                   onChange={(e) => setBulkNote(e.target.value)}
                   disabled={bulkBusy}
                   placeholder="اكتب ملاحظة لإعادة توليد كل التصاميم..."
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[60px] resize-y"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[60px] resize-y"
                 />
                 <div className="flex items-center gap-2">
                   <Button
@@ -1161,13 +1161,13 @@ export default function AIStudioPanel({
                   return (
                     <div
                       key={i}
-                      className={`rounded-xl border-2 p-2 transition-all ${on ? "border-green bg-green/5" : "border-border"}`}
+                      className={`rounded-xl border-2 p-2 transition-all ${on ? "border-green bg-green/5" : "border-[var(--hairline)]"}`}
                     >
                       <div className="flex gap-3">
                         <button
                           type="button"
                           onClick={() => toggleBatch(i)}
-                          className="relative w-24 flex-shrink-0 rounded-lg overflow-hidden border border-border"
+                          className="relative w-24 flex-shrink-0 rounded-lg overflow-hidden border border-[var(--hairline)]"
                           title={on ? "مختار للإرسال" : "اضغط للاختيار"}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1189,7 +1189,7 @@ export default function AIStudioPanel({
                         </button>
                         <div className="flex-1 min-w-0 space-y-1.5">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-dark text-xs truncate">
+                            <span className="font-bold text-[var(--dark)] text-xs truncate">
                               {r.title}
                             </span>
                             <button
@@ -1209,7 +1209,7 @@ export default function AIStudioPanel({
                               }))
                             }
                             placeholder="التعديل المطلوب (مثال: احذف كلمة «كذا»، أضِف «كذا»، كبّر الاسم، اجعل الخلفية أغمق...)"
-                            className="w-full px-2 py-1.5 rounded-lg border border-border bg-white text-xs min-h-[52px] resize-y"
+                            className="w-full px-2 py-1.5 rounded-lg border border-[var(--hairline)] bg-white text-xs min-h-[52px] resize-y"
                           />
                           <div className="flex flex-wrap gap-2">
                             <Button
@@ -1306,8 +1306,8 @@ export default function AIStudioPanel({
           )}
         </div>
 
-        <div className="border-t border-border pt-3 space-y-2">
-          <p className="text-xs text-muted">
+        <div className="border-t border-[var(--hairline)] pt-3 space-y-2">
+          <p className="text-xs text-[var(--muted)]">
             أو صمّم الاتجاه المعتمد فقط (تصميم واحد):
           </p>
           <Button
@@ -1322,7 +1322,7 @@ export default function AIStudioPanel({
             صمّم الصورة (مفرد)
           </Button>
           {loadingStep === "image" && (
-            <div className="flex items-center gap-2 text-sm text-muted">
+            <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
               <LoadingSpinner size="sm" />
               <span>جارٍ توليد التصميم… قد يستغرق دقيقة</span>
             </div>
@@ -1334,29 +1334,29 @@ export default function AIStudioPanel({
                 src={imageUrl}
                 alt="التصميم المولّد"
                 onClick={() => setLightbox(imageUrl)}
-                className="max-w-xs rounded-xl border border-border cursor-zoom-in"
+                className="max-w-xs rounded-xl border border-[var(--hairline)] cursor-zoom-in"
                 title="اضغط للتكبير"
               />
               {imagePrompt && (
-                <details className="text-xs text-muted">
+                <details className="text-xs text-[var(--muted)]">
                   <summary className="cursor-pointer">
                     عرض البرومبت المستخدم
                   </summary>
                   <pre
                     dir="rtl"
-                    className="bg-cream rounded-xl p-3 mt-2 whitespace-pre-wrap max-h-60 overflow-y-auto border border-border"
+                    className="bg-[var(--surface-2)] rounded-xl p-3 mt-2 whitespace-pre-wrap max-h-60 overflow-y-auto border border-[var(--hairline)]"
                   >
                     {imagePrompt}
                   </pre>
                 </details>
               )}
               {/* ملاحظة وإعادة توليد التصميم المفرد */}
-              <div className="bg-cream/60 rounded-xl p-2 space-y-1.5">
+              <div className="bg-[var(--surface-2)]/60 rounded-xl p-2 space-y-1.5">
                 <textarea
                   value={singleNote}
                   onChange={(e) => setSingleNote(e.target.value)}
                   placeholder="ملاحظة لإعادة توليد هذا التصميم (مثال: اجعل الخلفية أغمق، كبّر الاسم...)"
-                  className="w-full px-2 py-1.5 rounded-lg border border-border bg-white text-xs min-h-[52px] resize-y"
+                  className="w-full px-2 py-1.5 rounded-lg border border-[var(--hairline)] bg-white text-xs min-h-[52px] resize-y"
                 />
                 <Button
                   onClick={regenerateSingle}
@@ -1426,11 +1426,11 @@ export default function AIStudioPanel({
             className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-border">
-              <h3 className="font-black text-dark text-base">
+            <div className="px-5 py-4 border-b border-[var(--hairline)]">
+              <h3 className="font-black text-[var(--dark)] text-base">
                 📣 النشر عبر القنوات
               </h3>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="text-xs text-[var(--muted)] mt-0.5">
                 سيُنشر النص أدناه مع التصميم في <b>كل القنوات المربوطة</b> في
                 Post‑Pulse فوراً.
               </p>
@@ -1440,24 +1440,24 @@ export default function AIStudioPanel({
               <img
                 src={publishCover}
                 alt="التصميم"
-                className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-border"
+                className="w-32 mx-auto aspect-[4/5] object-cover rounded-xl border border-[var(--hairline)]"
               />
               <div>
-                <label className="block text-xs font-bold text-dark mb-1">
+                <label className="block text-xs font-bold text-[var(--dark)] mb-1">
                   نص المنشور (عدّله قبل النشر):
                 </label>
                 <textarea
                   value={publishText}
                   onChange={(e) => setPublishText(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm min-h-[140px] resize-y"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[140px] resize-y"
                   placeholder="اكتب نص المنشور..."
                 />
-                <p className="text-[11px] text-muted mt-1">
+                <p className="text-[11px] text-[var(--muted)] mt-1">
                   {publishText.length} حرف
                 </p>
               </div>
             </div>
-            <div className="px-5 py-3 border-t border-border flex gap-2">
+            <div className="px-5 py-3 border-t border-[var(--hairline)] flex gap-2">
               <Button
                 onClick={confirmPublish}
                 loading={publishingCover === publishCover}

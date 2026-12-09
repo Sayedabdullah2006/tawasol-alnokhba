@@ -108,7 +108,7 @@ export default function WeeklyPlan({
           {rows.map((row, index) => (
             <fieldset
               key={row.id}
-              className="space-y-3 rounded-xl border border-border p-4"
+              className="space-y-3 rounded-xl border border-[var(--hairline)] p-4"
             >
               <legend className="font-bold">
                 {WEEK_DAYS[row.day]} · المسؤول{" "}

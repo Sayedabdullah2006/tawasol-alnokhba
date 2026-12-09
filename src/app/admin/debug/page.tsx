@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -95,11 +96,15 @@ export default function AdminDebugPage() {
   return (
     <div className="p-4 md:p-6">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-2xl font-black text-dark mb-6">تشخيص إعدادات النظام</h1>
+        <PageHeader
+          title="تشخيص إعدادات النظام"
+          breadcrumb={[{ label: 'الإدارة' }, { label: 'أدوات المطوّر' }, { label: 'التشخيص' }]}
+          className="mb-6"
+        />
 
-        <div className="bg-card rounded-2xl border border-border p-6 mb-6">
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-dark">إعدادات Moyasar</h2>
+            <h2 className="text-lg font-bold text-[var(--dark)]">إعدادات Moyasar</h2>
             <Button onClick={checkConfig} loading={checking}>
               🔍 فحص الإعدادات
             </Button>
@@ -108,33 +113,33 @@ export default function AdminDebugPage() {
           {configData && (
             <div className="space-y-6">
               {/* Environment Info */}
-              <div className="bg-cream rounded-xl p-4">
-                <h3 className="font-bold text-dark mb-2">معلومات البيئة</h3>
+              <div className="bg-[var(--surface-2)] rounded-xl p-4">
+                <h3 className="font-bold text-[var(--dark)] mb-2">معلومات البيئة</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-muted">البيئة:</span>
+                    <span className="text-[var(--muted)]">البيئة:</span>
                     <span className="font-mono mr-2">{configData.config.environment}</span>
                   </div>
                   <div>
-                    <span className="text-muted">رابط الموقع:</span>
+                    <span className="text-[var(--muted)]">رابط الموقع:</span>
                     <span className="font-mono mr-2 break-all">{configData.config.siteUrl}</span>
                   </div>
                   <div>
-                    <span className="text-muted">وقت الفحص:</span>
+                    <span className="text-[var(--muted)]">وقت الفحص:</span>
                     <span className="font-mono mr-2 text-xs">{new Date(configData.config.timestamp).toLocaleString('ar-SA')}</span>
                   </div>
                 </div>
               </div>
 
               {/* Variables Status */}
-              <div className="bg-cream rounded-xl p-4">
-                <h3 className="font-bold text-dark mb-3">حالة المتغيرات</h3>
+              <div className="bg-[var(--surface-2)] rounded-xl p-4">
+                <h3 className="font-bold text-[var(--dark)] mb-3">حالة المتغيرات</h3>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between p-3 bg-white rounded-lg">
                     <div>
                       <span className="font-medium">Publishable Key</span>
                       {configData.config.variables.publishableKey.preview && (
-                        <span className="text-xs text-muted mr-2">{configData.config.variables.publishableKey.preview}</span>
+                        <span className="text-xs text-[var(--muted)] mr-2">{configData.config.variables.publishableKey.preview}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -176,17 +181,17 @@ export default function AdminDebugPage() {
               </div>
 
               {/* Callback URLs */}
-              <div className="bg-cream rounded-xl p-4">
-                <h3 className="font-bold text-dark mb-3">عناوين الاستدعاء</h3>
+              <div className="bg-[var(--surface-2)] rounded-xl p-4">
+                <h3 className="font-bold text-[var(--dark)] mb-3">عناوين الاستدعاء</h3>
                 <div className="space-y-2 text-sm">
                   <div>
-                    <span className="text-muted">Payment Callback:</span>
+                    <span className="text-[var(--muted)]">Payment Callback:</span>
                     <div className="font-mono text-xs mt-1 p-2 bg-white rounded break-all">
                       {configData.config.callbacks.paymentCallback}
                     </div>
                   </div>
                   <div>
-                    <span className="text-muted">Webhook URL:</span>
+                    <span className="text-[var(--muted)]">Webhook URL:</span>
                     <div className="font-mono text-xs mt-1 p-2 bg-white rounded break-all">
                       {configData.config.callbacks.webhookUrl}
                     </div>

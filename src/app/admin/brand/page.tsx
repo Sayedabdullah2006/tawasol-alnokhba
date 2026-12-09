@@ -1,4 +1,5 @@
 'use client'
+import { PageHeader } from '@/components/admin/ui'
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -96,25 +97,27 @@ export default function AdminBrandPage() {
 
   return (
     <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-black text-dark">شعار أول سعودي للتصاميم</h1>
-      </div>
+      <PageHeader
+        title="شعار أول سعودي للتصاميم"
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'الإعدادات والأدوات' }, { label: 'شعار التصاميم' }]}
+        className="mb-6"
+      />
 
-      <div className="bg-card rounded-2xl border border-border p-5 md:p-6 max-w-xl space-y-5">
-        <p className="text-sm text-muted">
+      <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 md:p-6 max-w-xl space-y-5">
+        <p className="text-sm text-[var(--muted)]">
           هذا الشعار يُوضع تلقائياً أسفل يمين التصاميم المولّدة بالذكاء الاصطناعي
           (فوق منحنى الفوتر).
         </p>
 
         <div>
-          <label className="block text-sm font-medium text-dark mb-2">الشعار الحالي</label>
+          <label className="block text-sm font-medium text-[var(--dark)] mb-2">الشعار الحالي</label>
           {logoUrl ? (
-            <div className="inline-block rounded-2xl border border-border bg-cream p-4">
+            <div className="inline-block rounded-2xl border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={logoUrl} alt="شعار أول سعودي" className="max-h-40 max-w-xs object-contain" />
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border bg-cream p-6 text-center text-sm text-muted">
+            <div className="rounded-2xl border border-dashed border-[var(--hairline)] bg-[var(--surface-2)] p-6 text-center text-sm text-[var(--muted)]">
               لا يوجد شعار محفوظ بعد
             </div>
           )}
@@ -135,7 +138,7 @@ export default function AdminBrandPage() {
           >
             {logoUrl ? '🔄 تغيير الشعار' : '⬆️ رفع شعار'}
           </Button>
-          <p className="text-xs text-muted mt-2">
+          <p className="text-xs text-[var(--muted)] mt-2">
             PNG, JPG, WEBP — حتى 10MB. يُفضّل خلفية شفافة (PNG).
           </p>
         </div>

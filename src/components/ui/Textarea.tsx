@@ -26,10 +26,10 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           value={value}
           maxLength={maxLength}
           className={cn(
-            'w-full px-4 py-3 rounded-xl border bg-card text-dark placeholder:text-muted/60',
-            'focus:outline-none focus:ring-2 focus:ring-green/30 focus:border-green',
+            'w-full px-4 py-3 rounded-[var(--radius-md)] border bg-[var(--surface)] text-dark placeholder:text-muted/60',
+            'focus:outline-none focus:ring-2 focus:ring-[var(--info-soft)] focus:border-[var(--info)]',
             'transition-all duration-200 min-h-[120px] text-[14px] resize-y',
-            error ? 'border-red-400' : 'border-border',
+            error ? 'border-[var(--danger)]' : 'border-[var(--hairline)]',
             className
           )}
           {...props}

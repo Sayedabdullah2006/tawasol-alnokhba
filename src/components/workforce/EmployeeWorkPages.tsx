@@ -125,7 +125,7 @@ export default function EmployeeWorkPages({ section }: { section: string }) {
       className="block rounded-xl border bg-white p-3 hover:border-green"
     >
       <strong className="block break-words text-sm">{task.title}</strong>
-      <span className="mt-2 block text-xs text-muted">
+      <span className="mt-2 block text-xs text-[var(--muted)]">
         {task.client_name || "تطوير الشركة"} · {TASK_STATES[task.column.kind]}
         {task.due_at ? ` · ${date(task.due_at)}` : ""}
       </span>
@@ -280,7 +280,7 @@ export default function EmployeeWorkPages({ section }: { section: string }) {
                   >
                     {row.task.title}
                   </Link>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-[var(--muted)]">
                     {row.task.client_name || "تطوير الشركة"} ·{" "}
                     {date(row.starts_at || row.created_at!)}
                     {section === "time"
@@ -298,12 +298,12 @@ export default function EmployeeWorkPages({ section }: { section: string }) {
             </div>
           )}
           {!count && section !== "calendar" && (
-            <p className="rounded-xl border bg-white p-5 text-sm text-muted">
+            <p className="rounded-xl border bg-white p-5 text-sm text-[var(--muted)]">
               لا توجد سجلات.
             </p>
           )}
           {count > 0 && (
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[var(--muted)]">
               {(page - 1) * 20 + 1}–{Math.min(page * 20, count)} من {count}
             </p>
           )}

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/ui/Toast'
+import { PageHeader } from '@/components/admin/ui'
 import { formatNumberShort } from '@/lib/utils'
 import { CATEGORIES, EXTRAS } from '@/lib/constants'
 import Button from '@/components/ui/Button'
@@ -207,14 +208,14 @@ export default function AdminInfluencersPage() {
             {pricingInfluencer.name_ar?.charAt(0)}
           </div>
           <div>
-            <h1 className="text-2xl font-black text-dark">أسعار {pricingInfluencer.name_ar}</h1>
-            {pricingInfluencer.name_en && <p className="text-sm text-muted" dir="ltr">{pricingInfluencer.name_en}</p>}
+            <h1 className="text-2xl font-black text-[var(--dark)]">أسعار {pricingInfluencer.name_ar}</h1>
+            {pricingInfluencer.name_en && <p className="text-sm text-[var(--muted)]" dir="ltr">{pricingInfluencer.name_en}</p>}
           </div>
         </div>
 
         {/* Client Type Tabs */}
-        <div className="bg-card rounded-2xl border border-border p-5 mb-6">
-          <h2 className="font-bold text-dark text-lg mb-4">أسعار حسب نوع العميل</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 mb-6">
+          <h2 className="font-bold text-[var(--dark)] text-lg mb-4">أسعار حسب نوع العميل</h2>
           <div className="flex gap-2 mb-4 overflow-x-auto">
             {CLIENT_TYPES.map(type => (
               <button
@@ -223,7 +224,7 @@ export default function AdminInfluencersPage() {
                 className={`flex items-center gap-2 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap transition-all ${
                   activeClientType === type.id
                     ? 'bg-green text-white shadow-lg'
-                    : 'bg-cream text-muted hover:bg-green/10 hover:text-green'
+                    : 'bg-[var(--surface-2)] text-[var(--muted)] hover:bg-green/10 hover:text-green'
                 }`}
               >
                 <span className="text-lg">{type.icon}</span>
@@ -238,14 +239,14 @@ export default function AdminInfluencersPage() {
           <div className="space-y-6">
             {/* Base Prices */}
             <div>
-              <h3 className="font-bold text-dark mb-4">الأسعار الأساسية (ر.س)</h3>
+              <h3 className="font-bold text-[var(--dark)] mb-4">الأسعار الأساسية (ر.س)</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {CATEGORIES.map(cat => (
                   <div key={cat.id} className="flex items-center gap-2">
                     <span className="text-lg">{cat.icon}</span>
-                    <span className="text-sm text-dark flex-1 truncate">{cat.nameAr}</span>
+                    <span className="text-sm text-[var(--dark)] flex-1 truncate">{cat.nameAr}</span>
                     <input type="number" dir="ltr"
-                      className="w-24 px-3 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                      className="w-24 px-3 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                       value={pricing.base_prices[activeClientType]?.[cat.id] ?? 0}
                       onChange={e => setPricing({
                         ...pricing,
@@ -265,14 +266,14 @@ export default function AdminInfluencersPage() {
 
             {/* Extras */}
             <div>
-              <h3 className="font-bold text-dark mb-4">أسعار المزايا الإضافية (ر.س)</h3>
+              <h3 className="font-bold text-[var(--dark)] mb-4">أسعار المزايا الإضافية (ر.س)</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {EXTRAS.map(ext => (
                   <div key={ext.id} className="flex items-center gap-2">
                     <span className="text-lg">{ext.icon}</span>
-                    <span className="text-sm text-dark flex-1 truncate">{ext.nameAr}</span>
+                    <span className="text-sm text-[var(--dark)] flex-1 truncate">{ext.nameAr}</span>
                     <input type="number" dir="ltr"
-                      className="w-24 px-3 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                      className="w-24 px-3 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                       value={pricing.extras_prices[activeClientType]?.[ext.id] ?? 0}
                       onChange={e => setPricing({
                         ...pricing,
@@ -295,44 +296,44 @@ export default function AdminInfluencersPage() {
         <div className="space-y-6">
 
           {/* Multipliers */}
-          <div className="bg-card rounded-2xl border border-border p-5">
-            <h2 className="font-bold text-dark text-lg mb-4">المضاعفات</h2>
+          <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+            <h2 className="font-bold text-[var(--dark)] text-lg mb-4">المضاعفات</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
-                <h3 className="text-sm font-bold text-dark mb-3">نطاق النشر</h3>
+                <h3 className="text-sm font-bold text-[var(--dark)] mb-3">نطاق النشر</h3>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted flex-1">X فقط</span>
-                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                    <span className="text-sm text-[var(--muted)] flex-1">X فقط</span>
+                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                       value={pricing.scope_multipliers.single}
                       onChange={e => setPricing({ ...pricing, scope_multipliers: { ...pricing.scope_multipliers, single: parseFloat(e.target.value) || 1 } })} />
-                    <span className="text-xs text-muted">×</span>
+                    <span className="text-xs text-[var(--muted)]">×</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted flex-1">جميع القنوات</span>
-                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                    <span className="text-sm text-[var(--muted)] flex-1">جميع القنوات</span>
+                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                       value={pricing.scope_multipliers.all}
                       onChange={e => setPricing({ ...pricing, scope_multipliers: { ...pricing.scope_multipliers, all: parseFloat(e.target.value) || 1 } })} />
-                    <span className="text-xs text-muted">×</span>
+                    <span className="text-xs text-[var(--muted)]">×</span>
                   </div>
                 </div>
               </div>
               <div>
-                <h3 className="text-sm font-bold text-dark mb-3">عدد الصور</h3>
+                <h3 className="text-sm font-bold text-[var(--dark)] mb-3">عدد الصور</h3>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted flex-1">صورة واحدة</span>
-                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                    <span className="text-sm text-[var(--muted)] flex-1">صورة واحدة</span>
+                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                       value={pricing.image_multipliers.one}
                       onChange={e => setPricing({ ...pricing, image_multipliers: { ...pricing.image_multipliers, one: parseFloat(e.target.value) || 1 } })} />
-                    <span className="text-xs text-muted">×</span>
+                    <span className="text-xs text-[var(--muted)]">×</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted flex-1">2-4 صور</span>
-                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                    <span className="text-sm text-[var(--muted)] flex-1">2-4 صور</span>
+                    <input type="number" dir="ltr" step="0.1" className="w-20 px-3 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                       value={pricing.image_multipliers.multi}
                       onChange={e => setPricing({ ...pricing, image_multipliers: { ...pricing.image_multipliers, multi: parseFloat(e.target.value) || 1 } })} />
-                    <span className="text-xs text-muted">×</span>
+                    <span className="text-xs text-[var(--muted)]">×</span>
                   </div>
                 </div>
               </div>
@@ -340,27 +341,27 @@ export default function AdminInfluencersPage() {
           </div>
 
           {/* Discount Table */}
-          <div className="bg-card rounded-2xl border border-border p-5">
-            <h2 className="font-bold text-dark text-lg mb-4">جدول خصومات تعدد المنشورات (%)</h2>
+          <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+            <h2 className="font-bold text-[var(--dark)] text-lg mb-4">جدول خصومات تعدد المنشورات (%)</h2>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
                 <div key={n} className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-dark w-8">{n} منشور</span>
+                  <span className="text-sm font-bold text-[var(--dark)] w-8">{n} منشور</span>
                   <input type="number" dir="ltr" min="0" max="100"
-                    className="w-16 px-2 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                    className="w-16 px-2 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                     value={pricing.discount_table[String(n)] ?? 0}
                     onChange={e => setPricing({ ...pricing, discount_table: { ...pricing.discount_table, [String(n)]: parseInt(e.target.value) || 0 } })} />
-                  <span className="text-xs text-muted">%</span>
+                  <span className="text-xs text-[var(--muted)]">%</span>
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-3 mt-4 pt-4 border-t border-border">
-              <span className="text-sm font-bold text-dark">11+ منشور</span>
+            <div className="flex items-center gap-3 mt-4 pt-4 border-t border-[var(--hairline)]">
+              <span className="text-sm font-bold text-[var(--dark)]">11+ منشور</span>
               <input type="number" dir="ltr" min="0" max="100"
-                className="w-20 px-3 py-2 rounded-lg border border-border bg-cream text-sm text-center"
+                className="w-20 px-3 py-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface-2)] text-sm text-center"
                 value={pricing.max_discount}
                 onChange={e => setPricing({ ...pricing, max_discount: parseInt(e.target.value) || 0 })} />
-              <span className="text-xs text-muted">% (الحد الأقصى)</span>
+              <span className="text-xs text-[var(--muted)]">% (الحد الأقصى)</span>
             </div>
           </div>
 
@@ -375,16 +376,18 @@ export default function AdminInfluencersPage() {
   // ─── Influencers List ───
   return (
     <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-black text-dark">إدارة المؤثرين</h1>
-        <Button onClick={openAddForm}>+ إضافة مؤثر</Button>
-      </div>
+      <PageHeader
+        title="إدارة المؤثرين"
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'الكتالوج والتسعير' }, { label: 'المؤثرون' }]}
+        actions={<Button onClick={openAddForm}>+ إضافة مؤثر</Button>}
+        className="mb-6"
+      />
 
       <div className="grid gap-4">
         {influencers.map(inf => {
           const total = (inf.x_followers ?? 0) + (inf.ig_followers ?? 0) + (inf.li_followers ?? 0) + (inf.tk_followers ?? 0)
           return (
-            <div key={inf.id} className="bg-card rounded-2xl border border-border p-5">
+            <div key={inf.id} className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
@@ -392,11 +395,11 @@ export default function AdminInfluencersPage() {
                       {inf.name_ar?.charAt(0)}
                     </div>
                     <div>
-                      <h3 className="font-bold text-dark">{inf.name_ar}</h3>
-                      {inf.name_en && <p className="text-xs text-muted" dir="ltr">{inf.name_en}</p>}
+                      <h3 className="font-bold text-[var(--dark)]">{inf.name_ar}</h3>
+                      {inf.name_en && <p className="text-xs text-[var(--muted)]" dir="ltr">{inf.name_en}</p>}
                     </div>
                   </div>
-                  {inf.bio && <p className="text-sm text-muted mb-3">{inf.bio}</p>}
+                  {inf.bio && <p className="text-sm text-[var(--muted)] mb-3">{inf.bio}</p>}
                   <div className="flex flex-wrap gap-2 text-xs">
                     {inf.x_followers > 0 && <span className="px-2 py-1 bg-dark/5 rounded-lg">𝕏 {formatNumberShort(inf.x_followers)}</span>}
                     {inf.ig_followers > 0 && <span className="px-2 py-1 bg-pink-50 rounded-lg text-pink-600">◉ {formatNumberShort(inf.ig_followers)}</span>}
@@ -423,7 +426,7 @@ export default function AdminInfluencersPage() {
         {influencers.length === 0 && (
           <div className="text-center py-12">
             <div className="text-5xl mb-4 opacity-30">👥</div>
-            <p className="text-muted">لا يوجد مؤثرون — أضف أول مؤثر</p>
+            <p className="text-[var(--muted)]">لا يوجد مؤثرون — أضف أول مؤثر</p>
           </div>
         )}
       </div>

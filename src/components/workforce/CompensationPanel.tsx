@@ -27,13 +27,13 @@ function Terms({ value }: { value: CompensationVersion }) {
     <div className="space-y-4 text-sm">
       <dl className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
         <div>
-          <dt className="text-muted">الراتب الأساسي الشهري</dt>
+          <dt className="text-[var(--muted)]">الراتب الأساسي الشهري</dt>
           <dd className="mt-1 text-lg font-bold">
             {money(value.basic_salary)}
           </dd>
         </div>
         <div>
-          <dt className="text-muted">الإجمالي الثابت الشهري</dt>
+          <dt className="text-[var(--muted)]">الإجمالي الثابت الشهري</dt>
           <dd className="mt-1 text-lg font-bold">
             {money(fixedCompensation(value))}
           </dd>
@@ -46,7 +46,7 @@ function Terms({ value }: { value: CompensationVersion }) {
             {value.allowances.map((item, index) => (
               <li
                 key={index}
-                className="flex flex-wrap justify-between gap-2 rounded-lg border border-border p-3"
+                className="flex flex-wrap justify-between gap-2 rounded-lg border border-[var(--hairline)] p-3"
               >
                 <span className="break-words">{item.name}</span>
                 <span className="font-bold">{money(item.amount)}</span>
@@ -54,7 +54,7 @@ function Terms({ value }: { value: CompensationVersion }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-muted">لا توجد بدلات مسجلة.</p>
+          <p className="mt-2 text-[var(--muted)]">لا توجد بدلات مسجلة.</p>
         )}
       </div>
       <div>
@@ -64,7 +64,7 @@ function Terms({ value }: { value: CompensationVersion }) {
             {value.commissions.map((item, index) => (
               <li
                 key={index}
-                className="space-y-1 rounded-lg border border-border p-3"
+                className="space-y-1 rounded-lg border border-[var(--hairline)] p-3"
               >
                 <p className="break-words font-bold">
                   {item.name} ·{" "}
@@ -73,14 +73,14 @@ function Terms({ value }: { value: CompensationVersion }) {
                     : money(item.value)}
                 </p>
                 <p>أساس الحساب: {COMMISSION_BASES[item.basis]}</p>
-                <p className="whitespace-pre-wrap break-words text-muted">
+                <p className="whitespace-pre-wrap break-words text-[var(--muted)]">
                   {item.conditions || "—"}
                 </p>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-muted">لا توجد بنود عمولة مسجلة.</p>
+          <p className="mt-2 text-[var(--muted)]">لا توجد بنود عمولة مسجلة.</p>
         )}
       </div>
     </div>
@@ -252,7 +252,7 @@ export default function CompensationPanel({
                 <Terms value={data.current} />
               </div>
             ) : (
-              <p className="rounded-xl bg-slate-50 p-4 text-sm text-muted">
+              <p className="rounded-xl bg-slate-50 p-4 text-sm text-[var(--muted)]">
                 قيد الإعداد
               </p>
             )}
@@ -278,7 +278,7 @@ export default function CompensationPanel({
         {admin && editing && form && (
           <form
             onSubmit={save}
-            className="space-y-5 rounded-xl border border-border p-4"
+            className="space-y-5 rounded-xl border border-[var(--hairline)] p-4"
             aria-label="إعداد المستحقات الوظيفية"
           >
             <fieldset disabled={saving} className="space-y-5">
@@ -556,7 +556,7 @@ export default function CompensationPanel({
           </form>
         )}
         {data && data.history.length > 0 && (
-          <details className="border-t border-border pt-4">
+          <details className="border-t border-[var(--hairline)] pt-4">
             <summary className="cursor-pointer text-sm font-bold">
               سجل إعدادات المستحقات ({data.count})
             </summary>
@@ -564,7 +564,7 @@ export default function CompensationPanel({
               {data.history.map((version) => (
                 <details
                   key={version.id}
-                  className="rounded-xl border border-border p-3"
+                  className="rounded-xl border border-[var(--hairline)] p-3"
                 >
                   <summary className="cursor-pointer text-sm">
                     نسخة {version.revision} · تسري من{" "}

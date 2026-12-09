@@ -303,7 +303,7 @@ export default function EmployeeJourneys({
     <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:p-8">
       {confirmation}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-black text-dark">
+        <h1 className="text-2xl font-black text-[var(--dark)]">
           {journeySections[section].title}
         </h1>
         <div className="flex flex-wrap gap-2">
@@ -343,7 +343,7 @@ export default function EmployeeJourneys({
           {Object.entries(journeySections).map(([k, v]) => (
             <Link
               key={k}
-              className={`rounded-xl border px-3 py-2 text-sm font-bold ${section === k ? "bg-dark text-white" : "bg-white text-dark"}`}
+              className={`rounded-xl border px-3 py-2 text-sm font-bold ${section === k ? "bg-dark text-white" : "bg-white text-[var(--dark)]"}`}
               href={`/admin/workforce/people?section=${k}`}
             >
               {v.title}
@@ -467,11 +467,11 @@ export default function EmployeeJourneys({
             <div className="grid items-start gap-4 lg:grid-cols-2">
               {section === "policy" && data?.policyFiles?.map((file) => (
                 <article key={`file-${file.id}`} className={`min-w-0 rounded-2xl border p-5 shadow-sm ${colors.policy}`}>
-                  <h2 className="font-black text-dark">{file.title}</h2>
-                  <time className="mt-2 block text-xs text-muted">آخر تحديث: {date(file.updated_at)}</time>
+                  <h2 className="font-black text-[var(--dark)]">{file.title}</h2>
+                  <time className="mt-2 block text-xs text-[var(--muted)]">آخر تحديث: {date(file.updated_at)}</time>
                   <div className="mt-5 flex flex-wrap gap-2">
                     <a className="rounded-lg bg-dark px-4 py-2 text-sm font-bold text-white" href={`/api/workforce/knowledge/${file.id}?preview=true`} target="_blank" rel="noopener noreferrer">فتح الملف</a>
-                    <a className="rounded-lg border bg-white px-4 py-2 text-sm font-bold text-dark" href={`/api/workforce/knowledge/${file.id}`}>تحميل</a>
+                    <a className="rounded-lg border bg-white px-4 py-2 text-sm font-bold text-[var(--dark)]" href={`/api/workforce/knowledge/${file.id}`}>تحميل</a>
                   </div>
                 </article>
               ))}
@@ -482,9 +482,9 @@ export default function EmployeeJourneys({
                 >
                   <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h2 className="font-black text-dark">{row.title}</h2>
+                      <h2 className="font-black text-[var(--dark)]">{row.title}</h2>
                       {admin && row.employee_id && (
-                        <p className="mt-1 text-sm text-muted">
+                        <p className="mt-1 text-sm text-[var(--muted)]">
                           {
                             data.employees.find((e) => e.id === row.employee_id)
                               ?.full_name
@@ -497,7 +497,7 @@ export default function EmployeeJourneys({
                     </span>
                   </header>
                   {row.due_on && (
-                    <time className="mt-3 block text-xs text-muted">
+                    <time className="mt-3 block text-xs text-[var(--muted)]">
                       {date(row.due_on)}
                     </time>
                   )}
@@ -553,7 +553,7 @@ export default function EmployeeJourneys({
                           key={String(label)}
                           className="rounded-xl bg-white/80 p-3"
                         >
-                          <dt className="text-xs text-muted">{label}</dt>
+                          <dt className="text-xs text-[var(--muted)]">{label}</dt>
                           <dd className="mt-2 font-black">
                             {money(Number(n))} ر.س
                           </dd>
@@ -747,7 +747,7 @@ export default function EmployeeJourneys({
             </div>
           )}
           {!loading && !data?.items.length && !data?.policyFiles?.length && (
-            <p className="rounded-2xl border bg-white p-6 text-sm text-muted">
+            <p className="rounded-2xl border bg-white p-6 text-sm text-[var(--muted)]">
               لا توجد سجلات
             </p>
           )}

@@ -173,7 +173,7 @@ export default function BoardColumns({
                     {columns.map((column, index) => (
                       <li
                         key={column.id}
-                        className={`space-y-3 rounded-xl border border-border p-4 ${column.archived ? "bg-slate-100" : "bg-white"}`}
+                        className={`space-y-3 rounded-xl border border-[var(--hairline)] p-4 ${column.archived ? "bg-slate-100" : "bg-white"}`}
                       >
                         <p className="text-sm font-bold">
                           المرحلة {index + 1}

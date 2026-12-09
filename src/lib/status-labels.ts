@@ -1,5 +1,5 @@
 // نظام ترجمة الحالات حسب دور المستخدم
-import { RequestStatus } from './constants'
+import { type RequestStatus } from './constants'
 
 // ترجمة الحالات للعميل
 export const CLIENT_STATUS_LABELS: Record<RequestStatus, { label: string; color: string; description: string }> = {

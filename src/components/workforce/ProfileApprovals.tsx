@@ -73,7 +73,7 @@ export default function ProfileApprovals({ onChanged, embedded = false, requestI
       {confirmation}
       <Notice message={error} error />
       <Notice message={message} />
-      <p className="text-sm text-muted">{count} طلب بانتظار القرار</p>
+      <p className="text-sm text-[var(--muted)]">{count} طلب بانتظار القرار</p>
       {error && (
         <Button onClick={() => setRevision((v) => v + 1)}>
           إعادة المحاولة
@@ -82,7 +82,7 @@ export default function ProfileApprovals({ onChanged, embedded = false, requestI
       {loading ? (
         <p role="status">جارٍ تحميل الطلبات…</p>
       ) : requests.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-white p-5 text-sm text-muted">
+        <p className="rounded-2xl border border-[var(--hairline)] bg-white p-5 text-sm text-[var(--muted)]">
           لا توجد طلبات معلقة
         </p>
       ) : (
@@ -95,7 +95,7 @@ export default function ProfileApprovals({ onChanged, embedded = false, requestI
             <p className="mt-4 break-all text-lg font-bold">
               {request.proposed_value}
             </p>
-            <p className="mt-3 text-sm leading-7 text-muted">
+            <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
               السبب: {request.reason}
             </p>
             <form

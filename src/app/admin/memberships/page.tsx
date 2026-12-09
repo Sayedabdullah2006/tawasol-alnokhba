@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from '@/components/admin/ui'
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -101,7 +102,7 @@ function memberKey(item: MembershipRow) {
 function statusClass(status: string) {
   if (status === "active") return "bg-green text-white";
   if (status === "payment_review") return "bg-orange-100 text-orange-800";
-  if (status === "paused") return "bg-gold/20 text-dark";
+  if (status === "paused") return "bg-gold/20 text-[var(--dark)]";
   return "bg-slate-100 text-slate-700";
 }
 
@@ -247,33 +248,32 @@ export default function AdminMembersPage() {
   return (
     <div className="mx-auto w-full max-w-7xl p-4 md:p-6" dir="rtl">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-black text-dark">الأعضاء</h1>
-          <p className="mt-1 text-sm text-muted">
-            ملفات المشتركين وعضوياتهم وأرصدتهم وآخر أعمالهم.
-          </p>
-        </div>
+        <PageHeader
+          title="الأعضاء"
+          description="ملفات المشتركين وعضوياتهم وأرصدتهم وآخر أعمالهم."
+          breadcrumb={[{ label: 'الإدارة' }, { label: 'الأعضاء والعملاء' }, { label: 'الأعضاء' }]}
+        />
         <div className="flex gap-2 text-xs font-bold">
           <span className="rounded-full bg-green/10 px-3 py-1.5 text-green">
             {members.length} عضو
           </span>
-          <span className="rounded-full bg-cream px-3 py-1.5 text-muted">
+          <span className="rounded-full bg-[var(--surface-2)] px-3 py-1.5 text-[var(--muted)]">
             {rows.filter((item) => item.status === "active").length} عضوية نشطة
           </span>
         </div>
       </div>
 
-      <section className="mb-5 flex flex-wrap gap-2 rounded-lg border border-border bg-card p-3">
+      <section className="mb-5 flex flex-wrap gap-2 rounded-lg border border-[var(--hairline)] bg-[var(--surface)] p-3">
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="ابحث بالاسم أو البريد أو رقم العضوية..."
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-white px-4 text-sm outline-none focus:border-green sm:min-w-72"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--hairline)] bg-white px-4 text-sm outline-none focus:border-green sm:min-w-72"
         />
         <select
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="min-h-11 rounded-lg border border-border bg-white px-4 text-sm"
+          className="min-h-11 rounded-lg border border-[var(--hairline)] bg-white px-4 text-sm"
         >
           <option value="">كل حالات العضوية</option>
           <option value="active">نشطة</option>
@@ -292,7 +292,7 @@ export default function AdminMembersPage() {
 
       <div className="space-y-4">
         {members.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-10 text-center text-muted">
+          <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface)] p-10 text-center text-[var(--muted)]">
             لا يوجد أعضاء يطابقون الفلاتر الحالية.
           </div>
         ) : (
@@ -302,7 +302,7 @@ export default function AdminMembersPage() {
             return (
               <article
                 key={member.key}
-                className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+                className="overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--surface)] shadow-sm"
               >
                 <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_300px]">
                   <div className="min-w-0">
@@ -317,14 +317,14 @@ export default function AdminMembersPage() {
                           <p className="text-xs font-bold text-gold">
                             {formatMembershipNumber(item.membership_number)}
                           </p>
-                          <h2 className="mt-1 truncate text-xl font-black text-dark">
+                          <h2 className="mt-1 truncate text-xl font-black text-[var(--dark)]">
                             {member.clientName}
                           </h2>
-                          <p className="truncate text-xs text-muted" dir="ltr">
+                          <p className="truncate text-xs text-[var(--muted)]" dir="ltr">
                             {member.clientEmail}
                           </p>
                           {member.clientPhone && (
-                            <p className="text-xs text-muted" dir="ltr">
+                            <p className="text-xs text-[var(--muted)]" dir="ltr">
                               {member.clientPhone}
                             </p>
                           )}
@@ -344,22 +344,22 @@ export default function AdminMembersPage() {
                       </div>
                     </div>
 
-                    <div className="mt-5 grid grid-cols-3 gap-2 border-y border-border py-4 text-center">
+                    <div className="mt-5 grid grid-cols-3 gap-2 border-y border-[var(--hairline)] py-4 text-center">
                       <div>
-                        <p className="text-[11px] text-muted">الرصيد المتاح</p>
+                        <p className="text-[11px] text-[var(--muted)]">الرصيد المتاح</p>
                         <p className="mt-1 text-2xl font-black text-green">
                           {member.totalAvailable}
                         </p>
                       </div>
-                      <div className="border-x border-border">
-                        <p className="text-[11px] text-muted">المحجوز</p>
+                      <div className="border-x border-[var(--hairline)]">
+                        <p className="text-[11px] text-[var(--muted)]">المحجوز</p>
                         <p className="mt-1 text-2xl font-black text-gold">
                           {member.totalReserved}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[11px] text-muted">المستخدم</p>
-                        <p className="mt-1 text-2xl font-black text-dark">
+                        <p className="text-[11px] text-[var(--muted)]">المستخدم</p>
+                        <p className="mt-1 text-2xl font-black text-[var(--dark)]">
                           {member.totalUsed}
                         </p>
                       </div>
@@ -396,13 +396,13 @@ export default function AdminMembersPage() {
                       )}
                       <a
                         href={`/api/memberships/${item.id}/contract`}
-                        className="rounded-lg border border-border px-3 py-2 text-xs font-bold text-dark"
+                        className="rounded-lg border border-[var(--hairline)] px-3 py-2 text-xs font-bold text-[var(--dark)]"
                       >
                         العقد PDF
                       </a>
                       <Link
                         href={`/admin/member-requests?user=${encodeURIComponent(member.key)}`}
-                        className="rounded-lg border border-border px-3 py-2 text-xs font-bold text-dark"
+                        className="rounded-lg border border-[var(--hairline)] px-3 py-2 text-xs font-bold text-[var(--dark)]"
                       >
                         طلبات العضو
                       </Link>
@@ -425,25 +425,25 @@ export default function AdminMembersPage() {
                             [member.key]: !isExpanded,
                           }))
                         }
-                        className="mr-auto rounded-lg bg-cream px-3 py-2 text-xs font-bold text-dark"
+                        className="mr-auto rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs font-bold text-[var(--dark)]"
                       >
                         {isExpanded ? "إخفاء التفاصيل" : "مزيد من التفاصيل"}
                       </button>
                     </div>
                   </div>
 
-                  <aside className="rounded-lg border border-border bg-white p-4">
+                  <aside className="rounded-lg border border-[var(--hairline)] bg-white p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-black text-dark">
+                      <h3 className="text-sm font-black text-[var(--dark)]">
                         آخر المنشورات
                       </h3>
-                      <span className="text-[11px] text-muted">
+                      <span className="text-[11px] text-[var(--muted)]">
                         {member.recentRequests.length}
                       </span>
                     </div>
                     <div className="mt-3 space-y-2">
                       {member.recentRequests.length === 0 ? (
-                        <p className="py-5 text-center text-xs text-muted">
+                        <p className="py-5 text-center text-xs text-[var(--muted)]">
                           لم يرسل العضو طلبات نشر بعد.
                         </p>
                       ) : (
@@ -451,10 +451,10 @@ export default function AdminMembersPage() {
                           <Link
                             href={`/admin/requests/${request.id}`}
                             key={request.id}
-                            className="block rounded-lg border border-border p-3 transition hover:border-green"
+                            className="block rounded-lg border border-[var(--hairline)] p-3 transition hover:border-green"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <p className="line-clamp-2 text-xs font-bold text-dark">
+                              <p className="line-clamp-2 text-xs font-bold text-[var(--dark)]">
                                 {request.title || "طلب دون عنوان"}
                               </p>
                               <StatusBadge
@@ -462,7 +462,7 @@ export default function AdminMembersPage() {
                                 userRole="admin"
                               />
                             </div>
-                            <p className="mt-2 text-[10px] text-muted">
+                            <p className="mt-2 text-[10px] text-[var(--muted)]">
                               {generateRequestNumber(request.request_number)} ·{" "}
                               {new Date(request.created_at).toLocaleDateString(
                                 "ar-SA",
@@ -476,14 +476,14 @@ export default function AdminMembersPage() {
                 </div>
 
                 {isExpanded && (
-                  <div className="grid gap-4 border-t border-border bg-cream/35 p-5 lg:grid-cols-3">
+                  <div className="grid gap-4 border-t border-[var(--hairline)] bg-[var(--surface-2)]/35 p-5 lg:grid-cols-3">
                     <section>
-                      <h3 className="text-sm font-black text-dark">العضويات</h3>
+                      <h3 className="text-sm font-black text-[var(--dark)]">العضويات</h3>
                       <div className="mt-3 space-y-2">
                         {member.memberships.map((membership) => (
                           <div
                             key={membership.id}
-                            className={`rounded-lg border bg-white p-4 text-xs ${membership.id === item.id ? "border-green/40" : "border-border"}`}
+                            className={`rounded-lg border bg-white p-4 text-xs ${membership.id === item.id ? "border-green/40" : "border-[var(--hairline)]"}`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <strong>
@@ -495,7 +495,7 @@ export default function AdminMembersPage() {
                                 {membershipStatusLabel(membership.status)}
                               </span>
                             </div>
-                            <div className="mt-2 flex justify-between gap-2 text-muted">
+                            <div className="mt-2 flex justify-between gap-2 text-[var(--muted)]">
                               <span>
                                 {formatMembershipNumber(
                                   membership.membership_number,
@@ -506,7 +506,7 @@ export default function AdminMembersPage() {
                                 {formatNumber(membership.total_amount)} ر.س
                               </span>
                             </div>
-                            <p className="mt-2 text-[11px] text-muted">
+                            <p className="mt-2 text-[11px] text-[var(--muted)]">
                               {membership.starts_at
                                 ? new Date(
                                     membership.starts_at,
@@ -524,7 +524,7 @@ export default function AdminMembersPage() {
                       </div>
                     </section>
                     <section>
-                      <h3 className="text-sm font-black text-dark">
+                      <h3 className="text-sm font-black text-[var(--dark)]">
                         أرصدة المزايا
                       </h3>
                       <div className="mt-3 space-y-2">
@@ -532,15 +532,15 @@ export default function AdminMembersPage() {
                           item.benefitWallets.map((wallet) => (
                             <div
                               key={wallet.id}
-                              className="rounded-lg border border-border bg-white p-3"
+                              className="rounded-lg border border-[var(--hairline)] bg-white p-3"
                             >
                               <div className="flex justify-between gap-2 text-xs">
-                                <span className="text-muted">
+                                <span className="text-[var(--muted)]">
                                   {membershipBenefitLabel(
                                     wallet.benefit_type as MembershipBenefitType,
                                   )}
                                 </span>
-                                <strong className="text-dark">
+                                <strong className="text-[var(--dark)]">
                                   {wallet.total_units -
                                     wallet.reserved_units -
                                     wallet.used_units}{" "}
@@ -558,14 +558,14 @@ export default function AdminMembersPage() {
                             </div>
                           ))
                         ) : (
-                          <p className="rounded-lg bg-white p-4 text-xs text-muted">
+                          <p className="rounded-lg bg-white p-4 text-xs text-[var(--muted)]">
                             لا توجد أرصدة مزايا إضافية.
                           </p>
                         )}
                       </div>
                     </section>
                     <section>
-                      <h3 className="text-sm font-black text-dark">
+                      <h3 className="text-sm font-black text-[var(--dark)]">
                         آخر التصاميم المعتمدة
                       </h3>
                       <div className="mt-3 grid grid-cols-3 gap-2">
@@ -576,7 +576,7 @@ export default function AdminMembersPage() {
                               href={design.cover}
                               target="_blank"
                               rel="noreferrer"
-                              className="aspect-[4/5] overflow-hidden rounded-lg border border-border bg-white"
+                              className="aspect-[4/5] overflow-hidden rounded-lg border border-[var(--hairline)] bg-white"
                             >
                               <img
                                 src={design.cover}
@@ -586,7 +586,7 @@ export default function AdminMembersPage() {
                             </a>
                           ))
                         ) : (
-                          <p className="col-span-3 rounded-lg bg-white p-4 text-center text-xs text-muted">
+                          <p className="col-span-3 rounded-lg bg-white p-4 text-center text-xs text-[var(--muted)]">
                             لا توجد تصاميم معتمدة بعد.
                           </p>
                         )}
@@ -594,20 +594,20 @@ export default function AdminMembersPage() {
                     </section>
               {item.deliverables && item.deliverables.length > 0 && (
                       <section className="lg:col-span-3">
-                        <h3 className="text-sm font-black text-dark">
+                        <h3 className="text-sm font-black text-[var(--dark)]">
                           الخطط والمخرجات
                         </h3>
                         <div className="mt-3 grid gap-2 md:grid-cols-2">
                           {item.deliverables.map((deliverable) => (
                             <div
                               key={deliverable.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-white p-3"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--hairline)] bg-white p-3"
                             >
                               <div>
-                                <p className="text-xs font-bold text-dark">
+                                <p className="text-xs font-bold text-[var(--dark)]">
                                   {deliverable.title}
                                 </p>
-                                <p className="text-[11px] text-muted">
+                                <p className="text-[11px] text-[var(--muted)]">
                                   {deliverable.status === "completed"
                                     ? "مكتمل"
                                     : deliverable.status === "in_progress"

@@ -1,5 +1,4 @@
 "use client";
-import { usePathname } from "next/navigation";
 import Sidebar, {
   type NavEntry,
   type NavLeaf,
@@ -15,12 +14,7 @@ export default function AdminAreaShell({
   items: NavEntry[];
   flatItems: NavLeaf[];
 }) {
-  const pathname = usePathname();
-  if (
-    pathname === "/admin/workforce" ||
-    pathname.startsWith("/admin/workforce/")
-  )
-    return children;
+  // تنقّل موحّد: كل مسارات /admin (بما فيها الفريق) تُعرَض داخل نفس الشِل.
   return (
     <div className="admin-shell flex w-full min-w-0 flex-1 overflow-x-clip">
       <Sidebar items={items} title="لوحة الإدارة" />

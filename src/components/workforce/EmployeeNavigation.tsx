@@ -112,7 +112,7 @@ export default function EmployeeNavigation({ activePath }: { activePath?: string
                   id={`employee-menu-${module.key}`}
                   className="absolute inset-x-3 top-full pt-2 lg:inset-x-auto lg:right-0 lg:min-w-64"
                 >
-                  <div className="portal-submenu max-h-[65dvh] overflow-y-auto rounded-2xl border border-border bg-white p-2 shadow-xl">
+                  <div className="portal-submenu max-h-[65dvh] overflow-y-auto rounded-2xl border border-[var(--hairline)] bg-white p-2 shadow-xl">
                     {screens.map((screen) => (
                       <Link
                         key={screen.path}
@@ -121,7 +121,7 @@ export default function EmployeeNavigation({ activePath }: { activePath?: string
                           pathname === screen.path ? "page" : undefined
                         }
                         onClick={() => setOpen(null)}
-                        className={`block rounded-xl px-4 py-3 text-sm ${pathname === screen.path ? "bg-dark text-white" : "text-dark hover:bg-slate-100"}`}
+                        className={`block rounded-xl px-4 py-3 text-sm ${pathname === screen.path ? "bg-dark text-white" : "text-[var(--dark)] hover:bg-slate-100"}`}
                       >
                         {screen.title}
                       </Link>

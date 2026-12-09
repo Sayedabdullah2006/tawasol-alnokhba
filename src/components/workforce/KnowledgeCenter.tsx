@@ -322,7 +322,7 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
       </div>
       <form
         key={query}
-        className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-white p-4"
+        className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--hairline)] bg-white p-4"
         onSubmit={(e) => {
           e.preventDefault();
           const fields = new FormData(e.currentTarget);
@@ -347,10 +347,10 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
           </Field>
         </div>
         <details className="relative">
-          <summary className="cursor-pointer rounded-xl border border-border px-4 py-3 text-sm font-bold">
+          <summary className="cursor-pointer rounded-xl border border-[var(--hairline)] px-4 py-3 text-sm font-bold">
             تصفية
           </summary>
-          <div className="mt-2 w-[min(18rem,calc(100vw-4rem))] space-y-3 rounded-2xl border border-border bg-white p-4 shadow-xl sm:absolute sm:left-0 sm:z-10">
+          <div className="mt-2 w-[min(18rem,calc(100vw-4rem))] space-y-3 rounded-2xl border border-[var(--hairline)] bg-white p-4 shadow-xl sm:absolute sm:left-0 sm:z-10">
             <Field label="رفع بواسطة" id="knowledge-uploader">
               <select
                 id="knowledge-uploader"
@@ -407,7 +407,7 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
               {children.map((f) => (
                 <article
                   key={f.id}
-                  className="rounded-2xl border border-border bg-white p-4"
+                  className="rounded-2xl border border-[var(--hairline)] bg-white p-4"
                   onDragOver={(e) => {
                     if (
                       e.dataTransfer.types.includes(
@@ -454,7 +454,7 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
                   </button>
                   {admin && !f.system_key && (
                     <details className="mt-2 text-sm">
-                      <summary className="cursor-pointer text-muted">
+                      <summary className="cursor-pointer text-[var(--muted)]">
                         خيارات المجلد
                       </summary>
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -529,18 +529,18 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
                     JSON.stringify({ id: file.id }),
                   )
                 }
-                className={`rounded-2xl border border-border bg-white p-4 ${view === "list" ? "flex flex-wrap items-center justify-between gap-4" : "space-y-3"}`}
+                className={`rounded-2xl border border-[var(--hairline)] bg-white p-4 ${view === "list" ? "flex flex-wrap items-center justify-between gap-4" : "space-y-3"}`}
               >
                 <div className="min-w-0 space-y-2">
                   <h2 className="break-words font-bold">{file.title}</h2>
-                  <p className="break-all text-xs text-muted" dir="auto">
+                  <p className="break-all text-xs text-[var(--muted)]" dir="auto">
                     {file.filename} ·{" "}
                     {(file.size_bytes / 1024).toLocaleString("ar-SA", {
                       maximumFractionDigits: 0,
                     })}{" "}
                     كيلوبايت
                   </p>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-[var(--muted)]">
                     {file.uploaderName} · {workDate(file.created_at)}
                   </p>
                   <button
@@ -572,16 +572,16 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
                   <a
                     href={`/api/workforce/knowledge/${file.id}`}
                     download={file.filename}
-                    className="rounded-xl border border-border px-3 py-2 text-sm font-bold"
+                    className="rounded-xl border border-[var(--hairline)] px-3 py-2 text-sm font-bold"
                   >
                     تنزيل
                   </a>
                   {file.canManage && !trash && (
                     <details className="relative">
-                      <summary className="cursor-pointer rounded-xl border border-border px-3 py-2 text-sm font-bold">
+                      <summary className="cursor-pointer rounded-xl border border-[var(--hairline)] px-3 py-2 text-sm font-bold">
                         خيارات
                       </summary>
-                      <div className="absolute left-0 z-10 mt-1 w-40 space-y-2 rounded-xl border border-border bg-white p-2 shadow-xl">
+                      <div className="absolute left-0 z-10 mt-1 w-40 space-y-2 rounded-xl border border-[var(--hairline)] bg-white p-2 shadow-xl">
                         <Button
                           size="sm"
                           variant="outline"
@@ -653,7 +653,7 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
             ))}
           </section>
           {!children.length && !data?.files.length && (
-            <p className="rounded-2xl border border-dashed border-border p-10 text-center text-muted">
+            <p className="rounded-2xl border border-dashed border-[var(--hairline)] p-10 text-center text-[var(--muted)]">
               {trash ? "سلة المحذوفات فارغة" : "لا توجد ملفات هنا"}
             </p>
           )}
@@ -784,7 +784,7 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
               />
             </Field>
           )}
-          <div className="space-y-3 rounded-2xl border border-border p-4">
+          <div className="space-y-3 rounded-2xl border border-[var(--hairline)] p-4">
             <label className="flex items-center gap-2 text-sm font-bold">
               <input type="checkbox" checked={notifyEnabled} disabled={busy}
                 onChange={e => { setNotifyEnabled(e.target.checked); if (!e.target.checked) { setNotifyRecipients([]); setNotificationMessage(""); } }} />
@@ -793,12 +793,12 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
             {notifyEnabled && <>
               <fieldset className="space-y-2">
                 <legend className="mb-2 text-sm font-bold">المستلمات</legend>
-                {(data?.notificationRecipients || []).map(person => <label key={person.id} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm">
+                {(data?.notificationRecipients || []).map(person => <label key={person.id} className="flex items-center gap-2 rounded-xl border border-[var(--hairline)] px-3 py-2 text-sm">
                   <input type="checkbox" checked={notifyRecipients.includes(person.id)} disabled={busy}
                     onChange={e => setNotifyRecipients(ids => e.target.checked ? [...ids, person.id] : ids.filter(id => id !== person.id))} />
                   {person.full_name}
                 </label>)}
-                {!data?.notificationRecipients?.length && <p className="text-sm text-muted">لا توجد موظفات متاحات</p>}
+                {!data?.notificationRecipients?.length && <p className="text-sm text-[var(--muted)]">لا توجد موظفات متاحات</p>}
               </fieldset>
               <Field label="رسالة في الإيميل — اختياري" id="knowledge-notification-message">
                 <textarea id="knowledge-notification-message" rows={3} maxLength={5000} disabled={busy}
