@@ -176,9 +176,13 @@ export default function AdminStatsPage() {
       const requests: AnalyticsRequest[] = [];
       const total = totalCount ?? 0;
       for (let from = 0; from < Math.max(total, 1); from += PAGE) {
+        // نجلب فقط الأعمدة التي تستهلكها الإحصاءات (AnalyticsRequest) بدل كامل الصف،
+        // فجدول الطلبات يحوي أعمدة نصية/JSON ضخمة لا تحتاجها لوحة التحكم.
         const { data: chunk } = await supabase
           .from("publish_requests")
-          .select("*")
+          .select(
+            "status, category, created_at, paid_at, quoted_at, approved_at, payment_method, tamara_order_id, moyasar_payment_id, final_total, admin_quoted_price, refund_amount",
+          )
           .range(from, from + PAGE - 1);
         if (!chunk || chunk.length === 0) break;
         requests.push(...chunk);
