@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CATEGORIES } from "@/lib/constants";
 import { formatNumber } from "@/lib/utils";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { PageHeader } from "@/components/admin/ui";
 
 type PayMethod = "moyasar" | "tamara" | "direct";
 
@@ -81,9 +82,9 @@ function MonthlyBarChart({
     <div className="relative h-44 pt-3">
       <div
         aria-hidden
-        className="absolute inset-x-0 top-3 h-32 border-y border-border/70"
+        className="absolute inset-x-0 top-3 h-32 border-y border-[var(--hairline)]/70"
       >
-        <div className="absolute inset-x-0 top-1/2 border-t border-border/60" />
+        <div className="absolute inset-x-0 top-1/2 border-t border-[var(--hairline)]/60" />
       </div>
       <div
         className="relative grid h-32 items-end gap-1"
@@ -116,7 +117,7 @@ function MonthlyBarChart({
         {data.map((point) => (
           <span
             key={point.day}
-            className="min-w-0 text-center text-[9px] text-muted"
+            className="min-w-0 text-center text-[9px] text-[var(--muted)]"
           >
             {labelDays.has(point.day) ? point.day : ""}
           </span>
@@ -465,7 +466,7 @@ export default function AdminStatsPage() {
       <div className="p-4 md:p-6">
         <div className="text-center py-20">
           <div className="text-6xl mb-4 opacity-20">📊</div>
-          <p className="text-muted">
+          <p className="text-[var(--muted)]">
             لا توجد بيانات بعد — ستظهر الإحصائيات عند استلام الطلبات
           </p>
         </div>
@@ -474,12 +475,17 @@ export default function AdminStatsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
+      <PageHeader
+        title="لوحة القيادة"
+        description="نظرة شاملة على الطلبات والإيرادات وقِمع التحويل."
+        breadcrumb={[{ label: "الإدارة" }, { label: "لوحة القيادة" }]}
+      />
       {/* ── بطاقة إجمالي الطلبات مع التقسيم ── */}
       <div className="hidden">
         <div className="flex items-start justify-between mb-5">
           <div>
-            <p className="text-sm text-muted">إجمالي الطلبات</p>
-            <p className="text-5xl font-black text-dark mt-1 leading-none">
+            <p className="text-sm text-[var(--muted)]">إجمالي الطلبات</p>
+            <p className="text-5xl font-black text-[var(--dark)] mt-1 leading-none">
               {stats.total}
             </p>
           </div>
@@ -487,7 +493,7 @@ export default function AdminStatsPage() {
         </div>
 
         {/* شريط التقسيم */}
-        <div className="h-3 bg-cream rounded-full overflow-hidden mb-4 flex">
+        <div className="h-3 bg-[var(--surface-2)] rounded-full overflow-hidden mb-4 flex">
           <div
             className="h-full bg-gold/70 transition-all"
             style={{ width: `${freePercent}%` }}
@@ -499,13 +505,13 @@ export default function AdminStatsPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-cream rounded-xl p-4">
+          <div className="bg-[var(--surface-2)] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <span className="w-2.5 h-2.5 rounded-full bg-gold/70 shrink-0" />
-              <p className="text-xs text-muted">الطلبات غير المدفوعة</p>
+              <p className="text-xs text-[var(--muted)]">الطلبات غير المدفوعة</p>
             </div>
-            <p className="text-2xl font-black text-dark">{stats.freeCount}</p>
-            <p className="text-xs text-muted mt-1">
+            <p className="text-2xl font-black text-[var(--dark)]">{stats.freeCount}</p>
+            <p className="text-xs text-[var(--muted)] mt-1">
               {freePercent.toFixed(1)}% من الإجمالي
             </p>
           </div>
@@ -518,10 +524,10 @@ export default function AdminStatsPage() {
           >
             <div className="flex items-center gap-2 mb-2">
               <span className="w-2.5 h-2.5 rounded-full bg-green shrink-0" />
-              <p className="text-xs text-muted">الطلبات المدفوعة</p>
+              <p className="text-xs text-[var(--muted)]">الطلبات المدفوعة</p>
             </div>
             <p className="text-2xl font-black text-green">{stats.paidCount}</p>
-            <p className="text-xs text-muted mt-1">
+            <p className="text-xs text-[var(--muted)] mt-1">
               {paidPercent.toFixed(1)}% من الإجمالي
             </p>
           </div>
@@ -530,22 +536,22 @@ export default function AdminStatsPage() {
 
       {/* ── الطلبات المدفوعة شهريًا + المقارنة ── */}
       <section className="glass-panel rounded-lg p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--hairline)]/70 pb-4">
           <div>
             <p className="text-xs font-bold text-gold">تحليل شهري</p>
-            <h2 className="mt-1 text-lg font-black text-dark">
+            <h2 className="mt-1 text-lg font-black text-[var(--dark)]">
               حركة الطلبات والإيرادات
             </h2>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-[var(--muted)]">
               توزيع يومي للطلبات المستلمة والإيرادات المؤكدة.
             </p>
           </div>
-          <label className="min-w-[190px] text-xs font-bold text-dark">
+          <label className="min-w-[190px] text-xs font-bold text-[var(--dark)]">
             الشهر
             <select
               value={selectedMonthKey}
               onChange={(event) => setSelectedMonthKey(event.target.value)}
-              className="mt-1.5 min-h-[42px] w-full rounded-lg border border-border bg-white/60 px-3 text-sm font-medium text-dark outline-none transition focus:border-green"
+              className="mt-1.5 min-h-[42px] w-full rounded-lg border border-[var(--hairline)] bg-white/60 px-3 text-sm font-medium text-[var(--dark)] outline-none transition focus:border-green"
             >
               {availableMonths.map((key) => {
                 const [year, month] = key.split("-").map(Number);
@@ -564,11 +570,11 @@ export default function AdminStatsPage() {
         </div>
 
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
-          <article className="rounded-lg border border-border/80 bg-white/40 p-4">
+          <article className="rounded-lg border border-[var(--hairline)]/80 bg-white/40 p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-black text-dark">الطلبات</p>
-                <p className="mt-1 text-xs text-muted">
+                <p className="text-sm font-black text-[var(--dark)]">الطلبات</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   إجمالي الشهر:{" "}
                   {monthlyTrend.orders.reduce(
                     (total, point) => total + point.value,
@@ -588,13 +594,13 @@ export default function AdminStatsPage() {
             />
           </article>
 
-          <article className="rounded-lg border border-border/80 bg-white/40 p-4">
+          <article className="rounded-lg border border-[var(--hairline)]/80 bg-white/40 p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-black text-dark">
+                <p className="text-sm font-black text-[var(--dark)]">
                   الإيرادات المؤكدة
                 </p>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   إجمالي الشهر:{" "}
                   {formatNumber(
                     monthlyTrend.revenue.reduce(
@@ -620,23 +626,23 @@ export default function AdminStatsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* معدل الطلبات المدفوعة هذا الشهر */}
-        <div className="bg-card rounded-2xl border border-border p-5">
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
           <div className="flex items-start justify-between mb-4">
-            <p className="text-sm text-muted leading-tight">
+            <p className="text-sm text-[var(--muted)] leading-tight">
               الطلبات المدفوعة
               <br />
               {isCurrentMonth ? "هذا الشهر" : selectedMonthName}
             </p>
             <div className="text-2xl">📅</div>
           </div>
-          <p className="text-4xl font-black text-dark">{monthStats.count}</p>
-          <p className="text-xs text-muted mt-2">
+          <p className="text-4xl font-black text-[var(--dark)]">{monthStats.count}</p>
+          <p className="text-xs text-[var(--muted)] mt-2">
             طلب مدفوع في {selectedMonthName} {selYear}
           </p>
 
           {monthStats.count > 0 && (
             <div className="mt-4">
-              <div className="h-2 bg-cream rounded-full overflow-hidden">
+              <div className="h-2 bg-[var(--surface-2)] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-green rounded-full"
                   style={{
@@ -644,7 +650,7 @@ export default function AdminStatsPage() {
                   }}
                 />
               </div>
-              <p className="text-xs text-muted mt-1">
+              <p className="text-xs text-[var(--muted)] mt-1">
                 {(
                   (monthStats.count / Math.max(stats.paidCount, 1)) *
                   100
@@ -655,9 +661,9 @@ export default function AdminStatsPage() {
           )}
 
           {/* ── توزيع مبلغ الشهر على طرق الدفع ── */}
-          <div className="mt-4 pt-4 border-t border-border">
+          <div className="mt-4 pt-4 border-t border-[var(--hairline)]">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-bold text-dark">
+              <p className="text-xs font-bold text-[var(--dark)]">
                 توزيع مبالغ {isCurrentMonth ? "الشهر" : selectedMonthName} على
                 طرق الدفع
               </p>
@@ -675,7 +681,7 @@ export default function AdminStatsPage() {
               );
               if (monthTotal <= 0) {
                 return (
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-[var(--muted)]">
                     لا مدفوعات مؤكّدة في {selectedMonthName} بعد.
                   </p>
                 );
@@ -692,24 +698,24 @@ export default function AdminStatsPage() {
                               className="w-2.5 h-2.5 rounded-full shrink-0"
                               style={{ background: m.color }}
                             />
-                            <span className="text-dark font-medium truncate">
+                            <span className="text-[var(--dark)] font-medium truncate">
                               {m.label}
                             </span>
                             {m.count > 0 && (
-                              <span className="text-muted shrink-0">
+                              <span className="text-[var(--muted)] shrink-0">
                                 ({m.count})
                               </span>
                             )}
                           </span>
-                          <span className="font-bold text-dark shrink-0 ms-2">
+                          <span className="font-bold text-[var(--dark)] shrink-0 ms-2">
                             {formatNumber(m.amount)} ر.س
-                            <span className="text-muted font-normal">
+                            <span className="text-[var(--muted)] font-normal">
                               {" "}
                               · {pct.toFixed(0)}%
                             </span>
                           </span>
                         </div>
-                        <div className="h-1.5 bg-cream rounded-full overflow-hidden">
+                        <div className="h-1.5 bg-[var(--surface-2)] rounded-full overflow-hidden">
                           <div
                             className="h-full rounded-full transition-all"
                             style={{ width: `${pct}%`, background: m.color }}
@@ -725,11 +731,11 @@ export default function AdminStatsPage() {
         </div>
 
         {/* الهدف الشهري */}
-        <div className="bg-card rounded-2xl border border-border p-5">
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
           <div className="flex items-start justify-between mb-3">
             <div>
-              <p className="text-sm text-muted leading-tight">الهدف الشهري</p>
-              <p className="text-xs text-muted opacity-70 mt-0.5">
+              <p className="text-sm text-[var(--muted)] leading-tight">الهدف الشهري</p>
+              <p className="text-xs text-[var(--muted)] opacity-70 mt-0.5">
                 {formatNumber(monthlyTarget)} ر.س · إيراد الشهر السابق + ٣٠٪
               </p>
             </div>
@@ -760,10 +766,10 @@ export default function AdminStatsPage() {
 
           {/* الإيراد الحالي مع مؤشر النمو */}
           <div className="flex items-end gap-2 mb-0.5">
-            <p className="text-2xl font-black text-dark leading-none">
+            <p className="text-2xl font-black text-[var(--dark)] leading-none">
               {formatNumber(selectedRevenue)}
             </p>
-            <span className="text-sm text-muted mb-0.5">ر.س</span>
+            <span className="text-sm text-[var(--muted)] mb-0.5">ر.س</span>
             {(prevRevenue > 0 || selectedRevenue > 0) && (
               <span
                 className={`text-sm font-bold mb-0.5 ${isRevenueUp ? "text-green" : "text-red-500"}`}
@@ -772,22 +778,22 @@ export default function AdminStatsPage() {
               </span>
             )}
           </div>
-          <p className="text-xs text-muted mb-4">
+          <p className="text-xs text-[var(--muted)] mb-4">
             {selectedMonthName} {selYear}
             {isCurrentMonth ? " (هذا الشهر)" : ""}
           </p>
 
           {/* شريط تحقيق الهدف */}
           <div className="mb-3">
-            <div className="flex justify-between text-xs text-muted mb-1.5">
+            <div className="flex justify-between text-xs text-[var(--muted)] mb-1.5">
               <span>تحقيق الهدف</span>
               <span
-                className={`font-bold ${goalAchieved >= 100 ? "text-green" : "text-dark"}`}
+                className={`font-bold ${goalAchieved >= 100 ? "text-green" : "text-[var(--dark)]"}`}
               >
                 {monthlyTarget > 0 ? `${goalAchieved.toFixed(0)}%` : "إيراد الشهر السابق صفر"}
               </span>
             </div>
-            <div className="h-2.5 bg-cream rounded-full overflow-hidden">
+            <div className="h-2.5 bg-[var(--surface-2)] rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   goalAchieved >= 100
@@ -804,18 +810,18 @@ export default function AdminStatsPage() {
           {/* مقارنة الإيراد بالهدف */}
           <div className="grid grid-cols-2 gap-2 mt-3">
             <div className="bg-green/10 rounded-xl p-3 text-center">
-              <p className="text-xs text-muted mb-1">{selectedMonthName}</p>
+              <p className="text-xs text-[var(--muted)] mb-1">{selectedMonthName}</p>
               <p className="text-base font-black text-green leading-tight">
                 {formatNumber(selectedRevenue)}
               </p>
-              <p className="text-xs text-muted">ر.س</p>
+              <p className="text-xs text-[var(--muted)]">ر.س</p>
             </div>
-            <div className="bg-cream rounded-xl p-3 text-center">
-              <p className="text-xs text-muted mb-1">الهدف الشهري</p>
-              <p className="text-base font-black text-dark leading-tight">
+            <div className="bg-[var(--surface-2)] rounded-xl p-3 text-center">
+              <p className="text-xs text-[var(--muted)] mb-1">الهدف الشهري</p>
+              <p className="text-base font-black text-[var(--dark)] leading-tight">
                 {formatNumber(monthlyTarget)}
               </p>
-              <p className="text-xs text-muted">ر.س</p>
+              <p className="text-xs text-[var(--muted)]">ر.س</p>
             </div>
           </div>
 
@@ -830,18 +836,18 @@ export default function AdminStatsPage() {
                 </p>
               ) : (
                 <>
-                  <p className="text-muted mb-0.5">المتبقي لتحقيق الهدف</p>
-                  <p className="font-black text-dark text-sm">
+                  <p className="text-[var(--muted)] mb-0.5">المتبقي لتحقيق الهدف</p>
+                  <p className="font-black text-[var(--dark)] text-sm">
                     {formatNumber(remainingRevenue)} ر.س
                     {ordersNeeded !== null && (
-                      <span className="font-normal text-muted">
+                      <span className="font-normal text-[var(--muted)]">
                         {" "}
                         · ~{ordersNeeded} طلب
                       </span>
                     )}
                   </p>
                   {avgOrderRevenue > 0 && (
-                    <p className="text-muted mt-0.5">
+                    <p className="text-[var(--muted)] mt-0.5">
                       بمعدل {formatNumber(Math.round(avgOrderRevenue))} ر.س /
                       طلب
                     </p>
@@ -879,31 +885,31 @@ export default function AdminStatsPage() {
         ].map((s) => (
           <div
             key={s.label}
-            className="bg-card rounded-2xl border border-border p-4 text-center"
+            className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-4 text-center"
           >
             <div className="text-2xl mb-2">{s.icon}</div>
-            <div className="text-base font-black text-dark break-words leading-tight">
+            <div className="text-base font-black text-[var(--dark)] break-words leading-tight">
               {s.value}
             </div>
-            <div className="text-xs text-muted mt-1">{s.label}</div>
+            <div className="text-xs text-[var(--muted)] mt-1">{s.label}</div>
           </div>
         ))}
       </div>
 
       {/* ── قمع التحويل ── */}
       {funnel.length > 0 && funnel[0].count > 0 && (
-        <div className="bg-card rounded-2xl border border-border p-5">
-          <h2 className="font-bold text-dark mb-1">قمع التحويل</h2>
-          <p className="text-xs text-muted mb-4">
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+          <h2 className="font-bold text-[var(--dark)] mb-1">قمع التحويل</h2>
+          <p className="text-xs text-[var(--muted)] mb-4">
             نسبة الانتقال من كل مرحلة للتالية — اكتشف أين يتسرّب العملاء.
           </p>
           <div className="space-y-3">
             {funnel.map((f, i) => (
               <div key={f.label}>
                 <div className="flex items-center justify-between text-sm mb-1">
-                  <span className="font-medium text-dark">{f.label}</span>
-                  <span className="text-muted text-xs">
-                    <strong className="text-dark">{f.count}</strong>
+                  <span className="font-medium text-[var(--dark)]">{f.label}</span>
+                  <span className="text-[var(--muted)] text-xs">
+                    <strong className="text-[var(--dark)]">{f.count}</strong>
                     {i > 0 && (
                       <span
                         className={`ms-2 ${f.pctOfPrev >= 80 ? "text-green" : f.pctOfPrev >= 50 ? "text-orange-600" : "text-red-600"}`}
@@ -913,7 +919,7 @@ export default function AdminStatsPage() {
                     )}
                   </span>
                 </div>
-                <div className="h-3 bg-cream rounded-full overflow-hidden">
+                <div className="h-3 bg-[var(--surface-2)] rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-l from-green to-gold rounded-full transition-all"
                     style={{ width: `${Math.max(f.pctOfTotal, 2)}%` }}
@@ -927,15 +933,15 @@ export default function AdminStatsPage() {
 
       {/* ── الفئات الأكثر طلباً ── */}
       {topCategories.length > 0 && (
-        <div className="bg-card rounded-2xl border border-border p-5">
-          <h2 className="font-bold text-dark mb-4">الفئات الأكثر طلباً</h2>
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
+          <h2 className="font-bold text-[var(--dark)] mb-4">الفئات الأكثر طلباً</h2>
           <div className="space-y-3">
             {topCategories.map((tc, i) => (
               <div key={tc.category} className="flex items-center gap-3">
-                <span className="text-sm font-bold text-muted w-6">
+                <span className="text-sm font-bold text-[var(--muted)] w-6">
                   {i + 1}
                 </span>
-                <span className="flex-1 text-sm font-medium text-dark">
+                <span className="flex-1 text-sm font-medium text-[var(--dark)]">
                   {tc.nameAr}
                 </span>
                 <span className="text-sm font-bold text-green">
