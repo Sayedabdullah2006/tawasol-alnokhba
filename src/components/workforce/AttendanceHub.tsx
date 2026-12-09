@@ -203,13 +203,13 @@ export default function AttendanceHub({
                       {attendance?.isPresent ? data.open?.break_started_at?"في استراحة":"الحضور مسجل" : "غير مسجلة حاليًا"}
                     </h2>
                     {data.open && (
-                      <p className="mt-2 text-sm text-muted">
+                      <p className="mt-2 text-sm text-[var(--muted)]">
                         {data.open.business_date} ·{" "}
                         {clock(data.open.checked_in)}
                       </p>
                     )}
-                    {attendance && <p className="mt-3 text-sm"><strong className="text-lg tabular-nums">{attendanceDuration(attendance.todayMinutes)}</strong><span className="mx-2 text-muted">اليوم · {attendance.todayPeriods} فترات حضور</span></p>}
-                    {attendance && !attendance.dayOff && attendance.today>=attendance.startsOn && <p className={`mt-2 text-sm font-bold ${attendance.todayCreditedMinutes>=attendance.dailyMinutes?"text-emerald-600":"text-muted"}`}>{attendance.todayCreditedMinutes>=attendance.dailyMinutes?attendance.todayCompensationMinutes>0?"اكتملت ساعات اليوم بالتعويض":"اكتملت ساعات اليوم":`المتبقي اليوم ${attendanceDuration(Math.max(0,attendance.dailyMinutes-attendance.todayCreditedMinutes))}`}{attendance.todayCompensationMinutes>0&&` · تعويض ${attendanceDuration(attendance.todayCompensationMinutes)}`}</p>}
+                    {attendance && <p className="mt-3 text-sm"><strong className="text-lg tabular-nums">{attendanceDuration(attendance.todayMinutes)}</strong><span className="mx-2 text-[var(--muted)]">اليوم · {attendance.todayPeriods} فترات حضور</span></p>}
+                    {attendance && !attendance.dayOff && attendance.today>=attendance.startsOn && <p className={`mt-2 text-sm font-bold ${attendance.todayCreditedMinutes>=attendance.dailyMinutes?"text-emerald-600":"text-[var(--muted)]"}`}>{attendance.todayCreditedMinutes>=attendance.dailyMinutes?attendance.todayCompensationMinutes>0?"اكتملت ساعات اليوم بالتعويض":"اكتملت ساعات اليوم":`المتبقي اليوم ${attendanceDuration(Math.max(0,attendance.dailyMinutes-attendance.todayCreditedMinutes))}`}{attendance.todayCompensationMinutes>0&&` · تعويض ${attendanceDuration(attendance.todayCompensationMinutes)}`}</p>}
                   </div>
                   {!admin && (
                     <div className="flex flex-wrap gap-3">
@@ -266,7 +266,7 @@ export default function AttendanceHub({
                         <tr>
                           <td
                             colSpan={6}
-                            className="p-8 text-center text-muted"
+                            className="p-8 text-center text-[var(--muted)]"
                           >
                             لا توجد سجلات
                           </td>
@@ -341,7 +341,7 @@ export default function AttendanceHub({
                       key={label}
                       className="rounded-2xl border bg-white p-4"
                     >
-                      <p className="text-sm text-muted">{label}</p>
+                      <p className="text-sm text-[var(--muted)]">{label}</p>
                       <strong className="mt-3 block text-2xl text-green">
                         {value} <span className="text-xs">يوم</span>
                       </strong>
@@ -541,7 +541,7 @@ export default function AttendanceHub({
                           }{" "}
                           · {row.title}{row.kind==="leave"&&` · ${leaveTypeLabel(row.leave_type)}`}
                         </strong>
-                        <p className="mt-2 text-xs text-muted">
+                        <p className="mt-2 text-xs text-[var(--muted)]">
                           {new Date(row.starts_at).toLocaleDateString("ar-SA", {
                             calendar: "gregory",
                             timeZone: "Asia/Riyadh",
@@ -557,7 +557,7 @@ export default function AttendanceHub({
                   {!approvedHistory.some(
                     (row) => tab !== "leave-balances" || row.kind === "leave",
                   ) && (
-                    <p className="text-sm text-muted">لا توجد طلبات معتمدة</p>
+                    <p className="text-sm text-[var(--muted)]">لا توجد طلبات معتمدة</p>
                   )}
                 </div>
               </section>

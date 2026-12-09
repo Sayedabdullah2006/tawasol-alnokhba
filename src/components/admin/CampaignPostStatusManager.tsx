@@ -49,9 +49,9 @@ export default function CampaignPostStatusManager({ request }: Props) {
   const completedCount = items.filter(it => statuses[it.index] === 'completed').length
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-5 space-y-3" dir="rtl">
+    <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3" dir="rtl">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-dark flex items-center gap-2">🚀 حالة نشر أخبار الحملة</h3>
+        <h3 className="font-bold text-[var(--dark)] flex items-center gap-2">🚀 حالة نشر أخبار الحملة</h3>
         <span className="text-xs bg-green/10 text-green-700 font-bold px-2 py-0.5 rounded-full">
           مكتمل {completedCount}/{items.length}
         </span>
@@ -62,11 +62,11 @@ export default function CampaignPostStatusManager({ request }: Props) {
           const st = statuses[item.index] ?? 'in_progress'
           const done = st === 'completed'
           return (
-            <div key={item.index} className="flex items-center gap-2 rounded-xl border border-border bg-cream/40 p-3">
+            <div key={item.index} className="flex items-center gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface-2)]/40 p-3">
               <span className="w-6 h-6 rounded-full bg-green/10 text-green text-[11px] font-bold flex items-center justify-center flex-shrink-0">
                 {item.index + 1}
               </span>
-              <span className="flex-1 min-w-0 text-xs font-bold text-dark truncate">{item.title}</span>
+              <span className="flex-1 min-w-0 text-xs font-bold text-[var(--dark)] truncate">{item.title}</span>
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
                 done ? 'text-green-700 bg-green-100' : 'text-orange-700 bg-orange-100'
               }`}>
@@ -97,7 +97,7 @@ export default function CampaignPostStatusManager({ request }: Props) {
           )
         })}
       </div>
-      <p className="text-[11px] text-muted">عند وسم خبر كمكتمل يصل العميل إيميل. أكمل الطلب كاملاً يدوياً من «تحديث الحالة» بعد إنهاء كل الأخبار.</p>
+      <p className="text-[11px] text-[var(--muted)]">عند وسم خبر كمكتمل يصل العميل إيميل. أكمل الطلب كاملاً يدوياً من «تحديث الحالة» بعد إنهاء كل الأخبار.</p>
     </div>
   )
 }

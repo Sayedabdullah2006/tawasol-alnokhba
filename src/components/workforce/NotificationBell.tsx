@@ -136,7 +136,7 @@ export default function NotificationBell({ admin }: { admin: boolean }) {
         <aside
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-5 z-50 max-w-sm rounded-2xl border border-border bg-white p-4 shadow-xl"
+          className="fixed bottom-5 left-5 z-50 max-w-sm rounded-2xl border border-[var(--hairline)] bg-white p-4 shadow-xl"
         >
           <div className="flex items-start gap-4">
             <p className="text-sm font-bold">{notice.title}</p>

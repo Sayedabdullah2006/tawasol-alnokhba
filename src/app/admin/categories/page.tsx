@@ -149,10 +149,10 @@ export default function AdminCategoriesPage() {
   return (
     <div className="p-4 md:p-6">
       <div className="flex gap-2 mb-6">
-        <button onClick={() => setTab('categories')} className={`px-4 py-2 rounded-xl text-sm font-medium cursor-pointer transition-all ${tab === 'categories' ? 'bg-green text-white' : 'bg-card border border-border text-dark'}`}>
+        <button onClick={() => setTab('categories')} className={`px-4 py-2 rounded-xl text-sm font-medium cursor-pointer transition-all ${tab === 'categories' ? 'bg-green text-white' : 'bg-[var(--surface)] border border-[var(--hairline)] text-[var(--dark)]'}`}>
           فئات المحتوى
         </button>
-        <button onClick={() => setTab('extras')} className={`px-4 py-2 rounded-xl text-sm font-medium cursor-pointer transition-all ${tab === 'extras' ? 'bg-green text-white' : 'bg-card border border-border text-dark'}`}>
+        <button onClick={() => setTab('extras')} className={`px-4 py-2 rounded-xl text-sm font-medium cursor-pointer transition-all ${tab === 'extras' ? 'bg-green text-white' : 'bg-[var(--surface)] border border-[var(--hairline)] text-[var(--dark)]'}`}>
           المزايا الإضافية
         </button>
       </div>
@@ -161,18 +161,18 @@ export default function AdminCategoriesPage() {
       {tab === 'categories' && (
         <>
           <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl font-black text-dark">فئات المحتوى</h1>
+            <h1 className="text-2xl font-black text-[var(--dark)]">فئات المحتوى</h1>
             <Button onClick={openAddCat}>+ إضافة فئة</Button>
           </div>
-          <p className="text-sm text-muted mb-6">أضف أو عدّل أو أخفِ فئات المحتوى — التغييرات تنعكس فوراً في نموذج الطلب</p>
+          <p className="text-sm text-[var(--muted)] mb-6">أضف أو عدّل أو أخفِ فئات المحتوى — التغييرات تنعكس فوراً في نموذج الطلب</p>
 
           <div className="space-y-3">
             {categories.map(c => (
-              <div key={c.id} className={`bg-card rounded-2xl border p-4 flex items-center gap-3 ${c.is_active ? 'border-border' : 'border-red-200 opacity-60'}`}>
+              <div key={c.id} className={`bg-[var(--surface)] rounded-2xl border p-4 flex items-center gap-3 ${c.is_active ? 'border-[var(--hairline)]' : 'border-red-200 opacity-60'}`}>
                 <span className="text-3xl">{c.icon}</span>
                 <div className="flex-1">
-                  <h3 className="font-bold text-dark">{c.name_ar}</h3>
-                  <p className="text-xs text-muted">{c.description} · ID: {c.id} · ترتيب: {c.sort_order}</p>
+                  <h3 className="font-bold text-[var(--dark)]">{c.name_ar}</h3>
+                  <p className="text-xs text-[var(--muted)]">{c.description} · ID: {c.id} · ترتيب: {c.sort_order}</p>
                   {c.client_types && <p className="text-xs text-blue-500 mt-1">متاح لـ: {c.client_types.join(', ')}</p>}
                 </div>
                 <button onClick={() => openEditCat(c)} className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer bg-blue-50 text-blue-600">تعديل</button>
@@ -203,18 +203,18 @@ export default function AdminCategoriesPage() {
       {tab === 'extras' && (
         <>
           <div className="flex items-center justify-between mb-4">
-            <h1 className="text-2xl font-black text-dark">المزايا الإضافية</h1>
+            <h1 className="text-2xl font-black text-[var(--dark)]">المزايا الإضافية</h1>
             <Button onClick={openAddExt}>+ إضافة ميزة</Button>
           </div>
-          <p className="text-sm text-muted mb-6">هذه إعدادات المزايا للمسارات اليدوية. لإدارة باقات الأفراد وأسعارها ومزاياها والربط مع أول سعودي، انتقل إلى <Link href="/admin/packages" className="underline">الباقات والأسعار</Link>.</p>
+          <p className="text-sm text-[var(--muted)] mb-6">هذه إعدادات المزايا للمسارات اليدوية. لإدارة باقات الأفراد وأسعارها ومزاياها والربط مع أول سعودي، انتقل إلى <Link href="/admin/packages" className="underline">الباقات والأسعار</Link>.</p>
 
           <div className="space-y-3">
             {extras.map(e => (
-              <div key={e.id} className={`bg-card rounded-2xl border p-4 flex items-center gap-3 ${e.is_active ? 'border-border' : 'border-red-200 opacity-60'}`}>
+              <div key={e.id} className={`bg-[var(--surface)] rounded-2xl border p-4 flex items-center gap-3 ${e.is_active ? 'border-[var(--hairline)]' : 'border-red-200 opacity-60'}`}>
                 <span className="text-2xl">{e.icon}</span>
                 <div className="flex-1">
-                  <h3 className="font-bold text-dark">{e.name_ar}</h3>
-                  <p className="text-xs text-muted">
+                  <h3 className="font-bold text-[var(--dark)]">{e.name_ar}</h3>
+                  <p className="text-xs text-[var(--muted)]">
                     السعر الافتراضي: {e.default_price} ر.س · ID: {e.id}
                     {e.category_only && ` · خاص بفئة: ${e.category_only}`}
                   </p>

@@ -179,7 +179,7 @@ export default function AdminUsersPage() {
   return (
     <div className="p-4 md:p-6">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
-        <h1 className="text-2xl font-black text-dark">إدارة المستخدمين</h1>
+        <h1 className="text-2xl font-black text-[var(--dark)]">إدارة المستخدمين</h1>
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIncOpen(true)}
@@ -187,7 +187,7 @@ export default function AdminUsersPage() {
           >
             🎁 تحفيز من لم يطلبوا ({eligibleCount})
           </button>
-          <span className="text-sm text-muted">{users.length} مستخدم</span>
+          <span className="text-sm text-[var(--muted)]">{users.length} مستخدم</span>
         </div>
       </div>
 
@@ -200,10 +200,10 @@ export default function AdminUsersPage() {
         />
       </div>
 
-      <div className="bg-card rounded-2xl border border-border overflow-hidden">
+      <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-cream">
+            <thead className="bg-[var(--surface-2)]">
               <tr>
                 <th className="px-4 py-3 text-right font-bold">المستخدم</th>
                 <th className="px-4 py-3 text-right font-bold">البريد</th>
@@ -217,17 +217,17 @@ export default function AdminUsersPage() {
             </thead>
             <tbody>
               {filtered.map(u => (
-                <tr key={u.id} className="border-t border-border hover:bg-cream/30 transition-colors">
+                <tr key={u.id} className="border-t border-[var(--hairline)] hover:bg-[var(--surface-2)]/30 transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 bg-green/10 rounded-full flex items-center justify-center text-green text-xs font-black flex-shrink-0">
                         {u.full_name?.charAt(0) || '?'}
                       </div>
-                      <span className="font-medium text-dark">{u.full_name || '—'}</span>
+                      <span className="font-medium text-[var(--dark)]">{u.full_name || '—'}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted" dir="ltr">{u.email}</td>
-                  <td className="px-4 py-3 text-muted" dir="ltr">{u.phone || '—'}</td>
+                  <td className="px-4 py-3 text-[var(--muted)]" dir="ltr">{u.email}</td>
+                  <td className="px-4 py-3 text-[var(--muted)]" dir="ltr">{u.phone || '—'}</td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                       u.role === 'admin' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
@@ -236,9 +236,9 @@ export default function AdminUsersPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <span className="font-bold text-dark">{u.requests_count}</span>
+                    <span className="font-bold text-[var(--dark)]">{u.requests_count}</span>
                   </td>
-                  <td className="px-4 py-3 text-muted text-xs">{formatDate(u.created_at)}</td>
+                  <td className="px-4 py-3 text-[var(--muted)] text-xs">{formatDate(u.created_at)}</td>
                   <td className="px-4 py-3">
                     {u.is_banned ? (
                       <span className="px-2 py-1 rounded-full text-xs font-medium bg-red-50 text-red-600 border border-red-200">
@@ -289,16 +289,16 @@ export default function AdminUsersPage() {
           </table>
         </div>
         {filtered.length === 0 && (
-          <p className="p-8 text-center text-muted">لا توجد نتائج</p>
+          <p className="p-8 text-center text-[var(--muted)]">لا توجد نتائج</p>
         )}
       </div>
 
       {pwUser && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-dark/50 p-0 md:p-4">
-          <div className="bg-card rounded-t-2xl md:rounded-2xl border border-border w-full md:max-w-md p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+          <div className="bg-[var(--surface)] rounded-t-2xl md:rounded-2xl border border-[var(--hairline)] w-full md:max-w-md p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
             <div>
-              <h3 className="font-black text-dark text-lg">تغيير كلمة المرور</h3>
-              <p className="text-sm text-muted mt-1">{pwUser.full_name || pwUser.email}</p>
+              <h3 className="font-black text-[var(--dark)] text-lg">تغيير كلمة المرور</h3>
+              <p className="text-sm text-[var(--muted)] mt-1">{pwUser.full_name || pwUser.email}</p>
             </div>
             <Input
               id="admin_new_password"
@@ -322,10 +322,10 @@ export default function AdminUsersPage() {
 
       {incOpen && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-dark/50 p-0 md:p-4">
-          <div className="bg-card rounded-t-2xl md:rounded-2xl border border-border w-full md:max-w-lg p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+          <div className="bg-[var(--surface)] rounded-t-2xl md:rounded-2xl border border-[var(--hairline)] w-full md:max-w-lg p-5 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
             <div>
-              <h3 className="font-black text-dark text-lg">🎁 تحفيز المستخدمين بدون طلبات</h3>
-              <p className="text-sm text-muted mt-1">
+              <h3 className="font-black text-[var(--dark)] text-lg">🎁 تحفيز المستخدمين بدون طلبات</h3>
+              <p className="text-sm text-[var(--muted)] mt-1">
                 سيُرسَل كود خصم ترحيبي عبر البريد إلى <strong className="text-green">{eligibleCount}</strong> مستخدم لم يقدّموا أي طلب.
               </p>
             </div>
@@ -359,16 +359,16 @@ export default function AdminUsersPage() {
             />
 
             <div>
-              <label htmlFor="inc_msg" className="block text-sm font-medium text-dark mb-1.5">نص الرسالة</label>
+              <label htmlFor="inc_msg" className="block text-sm font-medium text-[var(--dark)] mb-1.5">نص الرسالة</label>
               <textarea
                 id="inc_msg"
                 rows={6}
                 dir="rtl"
                 value={incMessage}
                 onChange={e => setIncMessage(e.target.value)}
-                className="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm leading-relaxed text-dark focus:border-green focus:outline-none focus:ring-1 focus:ring-green resize-y"
+                className="w-full rounded-xl border border-[var(--hairline)] bg-white px-3 py-2.5 text-sm leading-relaxed text-[var(--dark)] focus:border-green focus:outline-none focus:ring-1 focus:ring-green resize-y"
               />
-              <p className="text-xs text-muted mt-1">سيظهر هذا النص أعلى بطاقة كود الخصم. تُحفظ الأسطر كما هي.</p>
+              <p className="text-xs text-[var(--muted)] mt-1">سيظهر هذا النص أعلى بطاقة كود الخصم. تُحفظ الأسطر كما هي.</p>
             </div>
 
             <div className="flex gap-2">

@@ -43,7 +43,7 @@ export default function DateInput({
   ];
   return (
     <fieldset id={id} className="min-w-0 space-y-2">
-      <legend className="mb-2 text-sm font-bold text-dark">{label}</legend>
+      <legend className="mb-2 text-sm font-bold text-[var(--dark)]">{label}</legend>
       {name && <input type="hidden" name={name} value={value} />}
       <div className="grid grid-cols-3 gap-2">
         <select

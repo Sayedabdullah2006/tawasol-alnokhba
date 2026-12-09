@@ -56,7 +56,7 @@ export default function NotificationDelivery() {
   }, []);
   return (
     <section
-      className="mx-auto mt-5 max-w-4xl space-y-4 rounded-2xl border border-border bg-white p-5"
+      className="mx-auto mt-5 max-w-4xl space-y-4 rounded-2xl border border-[var(--hairline)] bg-white p-5"
       aria-labelledby="delivery-status"
     >
       <div className="flex flex-wrap justify-between gap-3">
@@ -74,7 +74,7 @@ export default function NotificationDelivery() {
       <Notice message={error} error />
       {data && (
         <>
-          <div className="flex flex-wrap justify-between gap-2 text-xs text-muted">
+          <div className="flex flex-wrap justify-between gap-2 text-xs text-[var(--muted)]">
             <span>
               {data.settings.enabled ? "الإرسال مفعّل" : "الإرسال متوقف"}
             </span>
@@ -83,7 +83,7 @@ export default function NotificationDelivery() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {Object.entries(data.counts).map(([key, value]) => (
               <div key={key} className="rounded-xl bg-slate-50 p-3">
-                <p className="text-xs text-muted">{labels[key]}</p>
+                <p className="text-xs text-[var(--muted)]">{labels[key]}</p>
                 <p className="mt-2 text-xl font-black">{value}</p>
               </div>
             ))}
@@ -102,7 +102,7 @@ export default function NotificationDelivery() {
                     <span>{row.notification?.title || "إشعار وظيفي"}</span>
                     <span
                       className={
-                        row.status === "failed" ? "text-red-700" : "text-muted"
+                        row.status === "failed" ? "text-red-700" : "text-[var(--muted)]"
                       }
                     >
                       {labels[row.status]}

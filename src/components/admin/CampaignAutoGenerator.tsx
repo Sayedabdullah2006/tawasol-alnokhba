@@ -96,14 +96,14 @@ export default function CampaignAutoGenerator({ request, onFinished }: { request
   return (
     <div className="bg-green/5 border border-green/25 rounded-2xl p-5 space-y-3" dir="rtl">
       <div>
-        <h4 className="font-bold text-dark">⚡ توليد الحملة تلقائياً</h4>
-        <p className="text-sm text-muted mt-1">يولد كل خبر بالتتابع: تحليل، نص مختلف، ثم 3 تصاميم. تُمرر عناوين ومضامين بقية الحملة للنموذج حتى لا تتكرر المعلومة أو زاوية الخبر.</p>
+        <h4 className="font-bold text-[var(--dark)]">⚡ توليد الحملة تلقائياً</h4>
+        <p className="text-sm text-[var(--muted)] mt-1">يولد كل خبر بالتتابع: تحليل، نص مختلف، ثم 3 تصاميم. تُمرر عناوين ومضامين بقية الحملة للنموذج حتى لا تتكرر المعلومة أو زاوية الخبر.</p>
       </div>
       <div className="space-y-1.5">
         {posts.map((post, index) => {
           const entry = states[index]
           const icon = entry?.state === 'done' ? '✓' : entry?.state === 'failed' ? '!' : entry?.state === 'running' ? '…' : '•'
-          const color = entry?.state === 'done' ? 'text-green' : entry?.state === 'failed' ? 'text-red-600' : entry?.state === 'running' ? 'text-blue-600' : 'text-muted'
+          const color = entry?.state === 'done' ? 'text-green' : entry?.state === 'failed' ? 'text-red-600' : entry?.state === 'running' ? 'text-blue-600' : 'text-[var(--muted)]'
           return <div key={index} className="flex items-center gap-2 text-xs"><span className={`w-5 text-center font-bold ${color}`}>{icon}</span><span className="min-w-0 flex-1 truncate">{index + 1}. {post?.title || `منشور ${index + 1}`}</span><span className={`${color} whitespace-nowrap`}>{entry?.message ?? 'بانتظار البدء'}</span></div>
         })}
       </div>

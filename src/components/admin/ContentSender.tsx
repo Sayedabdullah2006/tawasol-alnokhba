@@ -85,13 +85,13 @@ export default function ContentSender({ request, onSent, onCancel, initialConten
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-dark">
+        <h3 className="font-bold text-[var(--dark)]">
           {isRevision ? 'تعديل المحتوى وإعادة الإرسال' : 'إرسال المحتوى للمراجعة'}
           {postLabel ? <span className="text-green text-sm font-normal"> — {postLabel}</span> : null}
         </h3>
         <button
           onClick={onCancel}
-          className="text-muted hover:text-dark text-sm"
+          className="text-[var(--muted)] hover:text-[var(--dark)] text-sm"
         >
           ✕ إلغاء
         </button>
@@ -102,13 +102,13 @@ export default function ContentSender({ request, onSent, onCancel, initialConten
           ✏️ عدّل النص أو الصور بناءً على ملاحظات العميل ثم أعد الإرسال
         </div>
       ) : (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-[var(--muted)]">
           أرسل النص والتصميم المقترح للعميل للمراجعة والموافقة
         </p>
       )}
 
       <div>
-        <label htmlFor={contentId} className="block text-sm font-medium text-dark mb-2">
+        <label htmlFor={contentId} className="block text-sm font-medium text-[var(--dark)] mb-2">
           النص المقترح <span className="text-red-500">*</span>
         </label>
         <textarea
@@ -118,15 +118,15 @@ export default function ContentSender({ request, onSent, onCancel, initialConten
           value={proposedContent}
           onChange={e => setProposedContent(e.target.value)}
           placeholder="اكتب النص المقترح هنا..."
-          className="w-full px-4 py-3 rounded-xl border border-border bg-white text-sm min-h-[120px] resize-y"
+          className="w-full px-4 py-3 rounded-xl border border-[var(--hairline)] bg-white text-sm min-h-[120px] resize-y"
         />
-        <p id={`${contentId}-help`} className="text-xs text-muted mt-1">
+        <p id={`${contentId}-help`} className="text-xs text-[var(--muted)] mt-1">
           النصوص الطويلة والإيموجي والروابط مدعومة، دون حد لعدد الأحرف.
         </p>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-dark mb-2">
+        <label className="block text-sm font-medium text-[var(--dark)] mb-2">
           التصاميم المقترحة (اختياري)
         </label>
         <ContentImagesUploader
@@ -134,7 +134,7 @@ export default function ContentSender({ request, onSent, onCancel, initialConten
           onChange={setProposedImages}
           maxImages={5}
         />
-        <p className="text-xs text-muted mt-1">
+        <p className="text-xs text-[var(--muted)] mt-1">
           يمكنك رفع التصاميم المقترحة (الحد الأقصى 5 صور)
         </p>
       </div>
@@ -148,7 +148,7 @@ export default function ContentSender({ request, onSent, onCancel, initialConten
           </div>
           <div className="p-4 space-y-3" dir="rtl">
             {proposedContent.trim() ? (
-              <div className="bg-white rounded-xl border border-border p-3 whitespace-pre-line text-sm text-dark">
+              <div className="bg-white rounded-xl border border-[var(--hairline)] p-3 whitespace-pre-line text-sm text-[var(--dark)]">
                 {proposedContent.trim()}
               </div>
             ) : (
@@ -163,7 +163,7 @@ export default function ContentSender({ request, onSent, onCancel, initialConten
                     src={url}
                     alt={`تصميم ${i + 1}`}
                     onClick={() => setLightbox(url)}
-                    className="aspect-square w-full object-cover rounded-xl border border-border cursor-zoom-in"
+                    className="aspect-square w-full object-cover rounded-xl border border-[var(--hairline)] cursor-zoom-in"
                     title="اضغط للتكبير"
                   />
                 ))}

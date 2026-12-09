@@ -275,14 +275,14 @@ export default function EmployeeProfile({
       >
         <div className="space-y-6">
           {!admin && section === "job-description" && (
-            <section className="rounded-2xl border border-border bg-white p-5">
+            <section className="rounded-2xl border border-[var(--hairline)] bg-white p-5">
               <p className="whitespace-pre-wrap break-words text-sm leading-7">
                 {employee.responsibilities || "—"}
               </p>
             </section>
           )}
           {!admin && section === "contract" && (
-            <section className="rounded-2xl border border-border bg-white p-5">
+            <section className="rounded-2xl border border-[var(--hairline)] bg-white p-5">
               <dl className="grid gap-4 text-sm sm:grid-cols-2">
                 {[
                   ["نوع التعاقد", CONTRACT_LABELS[employee.contract_type]],
@@ -302,7 +302,7 @@ export default function EmployeeProfile({
                   ],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <dt className="text-muted">{label}</dt>
+                    <dt className="text-[var(--muted)]">{label}</dt>
                     <dd className="mt-1 font-bold">{value}</dd>
                   </div>
                 ))}
@@ -324,7 +324,7 @@ export default function EmployeeProfile({
                   ["العنوان الوطني", employee.national_address || "—"],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <dt className="text-muted">{label}</dt>
+                    <dt className="text-[var(--muted)]">{label}</dt>
                     <dd className="mt-1 break-words font-bold">{value}</dd>
                   </div>
                 ))}
@@ -424,7 +424,7 @@ export default function EmployeeProfile({
                           </Button>
                         )}
                       </div>
-                      <p className="mt-2 text-xs leading-6 text-muted">
+                      <p className="mt-2 text-xs leading-6 text-[var(--muted)]">
                         {Math.ceil(document.size_bytes / 1024)} كيلوبايت ·{" "}
                         {document.employee_visible
                           ? "مشترك مع الموظف"
@@ -437,11 +437,11 @@ export default function EmployeeProfile({
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted">لم تُضف مستندات بعد.</p>
+                  <p className="text-sm text-[var(--muted)]">لم تُضف مستندات بعد.</p>
                 )}
                 {olderRecordsButton("documents", "عرض مستندات أقدم")}
               </div>
-              <details className="mt-5 border-t border-border pt-4">
+              <details className="mt-5 border-t border-[var(--hairline)] pt-4">
                 <summary className="cursor-pointer text-sm font-bold">
                   إضافة مستند
                 </summary>
@@ -536,11 +536,11 @@ export default function EmployeeProfile({
             <Panel title="بيانات الصرف">
               <dl className="space-y-4 text-sm">
                 <div>
-                  <dt className="text-muted">البنك</dt>
+                  <dt className="text-[var(--muted)]">البنك</dt>
                   <dd className="mt-1">{data.bank?.bank_name || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">الآيبان</dt>
+                  <dt className="text-[var(--muted)]">الآيبان</dt>
                   <dd className="mt-1 break-all" dir="ltr">
                     {data.bank?.iban || "—"}
                   </dd>
@@ -642,7 +642,7 @@ export default function EmployeeProfile({
                 {data.changes.length ? (
                   data.changes.map((change) => (
                     <div
-                      className="rounded-xl border border-border p-3 text-sm"
+                      className="rounded-xl border border-[var(--hairline)] p-3 text-sm"
                       key={change.id}
                     >
                       <div className="flex justify-between gap-2">
@@ -651,7 +651,7 @@ export default function EmployeeProfile({
                       </div>
                       <div className="mt-3"><RequestMetadata id={change.id} createdAt={change.created_at} /></div>
                       <p className="mt-2 break-all">{change.proposed_value}</p>
-                      <p className="mt-2 text-muted">{change.reason}</p>
+                      <p className="mt-2 text-[var(--muted)]">{change.reason}</p>
                       {change.decision_reason && <div className="mt-3"><DecisionReason reason={change.decision_reason} /></div>}
                       {admin && change.status === "pending" && (
                         <Link
@@ -664,7 +664,7 @@ export default function EmployeeProfile({
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted">لا توجد طلبات تغيير.</p>
+                  <p className="text-sm text-[var(--muted)]">لا توجد طلبات تغيير.</p>
                 )}
                 {olderRecordsButton("changes", "عرض طلبات أقدم")}
               </div>
@@ -772,7 +772,7 @@ export default function EmployeeProfile({
                 تحديث الحالة
               </Button>
             </form>
-            <ol className="mt-5 space-y-2 text-xs text-muted">
+            <ol className="mt-5 space-y-2 text-xs text-[var(--muted)]">
               {data.events?.map((event) => (
                 <li key={event.id}>
                   {formatDate(event.created_at)} ·{" "}

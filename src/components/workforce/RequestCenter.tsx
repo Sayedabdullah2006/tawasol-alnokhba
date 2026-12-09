@@ -340,7 +340,7 @@ export default function RequestCenter({
         {loading && !rows.length ? (
           <p role="status">جارٍ التحميل…</p>
         ) : !rows.length ? (
-          <div className="rounded-2xl border bg-white p-8 text-center text-sm text-muted">
+          <div className="rounded-2xl border bg-white p-8 text-center text-sm text-[var(--muted)]">
             لا توجد طلبات
           </div>
         ) : (
@@ -351,7 +351,7 @@ export default function RequestCenter({
               <article
                 key={row.id}
                 data-request-card={row.status}
-                className="min-w-0 space-y-4 rounded-3xl border border-border bg-white/90 p-5 shadow-sm"
+                className="min-w-0 space-y-4 rounded-3xl border border-[var(--hairline)] bg-white/90 p-5 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-4">
                   <h2 className="min-w-0 break-words text-lg font-black leading-8">{row.title}</h2>
@@ -384,7 +384,7 @@ export default function RequestCenter({
                   </RequestDisclosure>
                 )}
                 {row.kind==='leave'&&row.leave_type==='unpaid'&&<UnpaidLeaveSummary estimate={row.unpaid_estimate} error={row.unpaid_estimate_error}/>}
-                {row.body.trim() && row.body.trim() !== row.title.trim() && <div className="space-y-2"><h3 className="text-xs font-bold text-muted">تفاصيل الطلب</h3><p className="whitespace-pre-wrap break-words text-sm leading-7">{row.body}</p></div>}
+                {row.body.trim() && row.body.trim() !== row.title.trim() && <div className="space-y-2"><h3 className="text-xs font-bold text-[var(--muted)]">تفاصيل الطلب</h3><p className="whitespace-pre-wrap break-words text-sm leading-7">{row.body}</p></div>}
                 {!!row.attachments.length && (
                   <ul className="space-y-2">
                     {row.attachments.map((file) => (

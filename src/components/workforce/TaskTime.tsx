@@ -102,7 +102,7 @@ function History({ taskId, entryId }: { taskId: string; entryId: string }) {
             {data.revisions.map((row) => (
               <li
                 key={row.version}
-                className="rounded-xl border border-border p-3 break-words"
+                className="rounded-xl border border-[var(--hairline)] p-3 break-words"
               >
                 <p className="font-bold">
                   {actions[row.action]} · نسخة {row.version} · {row.actorName}
@@ -112,7 +112,7 @@ function History({ taskId, entryId }: { taskId: string; entryId: string }) {
                 </p>
                 <p className="whitespace-pre-wrap">{row.note}</p>
                 <p>السبب: {row.reason}</p>
-                <p className="text-xs text-muted">{workDate(row.created_at)}</p>
+                <p className="text-xs text-[var(--muted)]">{workDate(row.created_at)}</p>
               </li>
             ))}
           </ol>
@@ -268,7 +268,7 @@ export default function TaskTime({
               {data.entries.map((row) => (
                 <li
                   key={row.id}
-                  className="rounded-xl border border-border p-4 space-y-2 break-words"
+                  className="rounded-xl border border-[var(--hairline)] p-4 space-y-2 break-words"
                 >
                   <p className="font-bold">
                     {row.employeeName} ·{" "}

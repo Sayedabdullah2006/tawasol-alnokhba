@@ -100,22 +100,22 @@ export default function AdminSiteContentPage() {
     k => !categories.some(c => c.id === k)
   )
 
-  const card = 'bg-card rounded-2xl border border-border p-5 space-y-3'
-  const textareaCls = 'w-full px-3 py-2 rounded-xl border border-border bg-white text-sm leading-relaxed resize-y'
+  const card = 'bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5 space-y-3'
+  const textareaCls = 'w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm leading-relaxed resize-y'
 
   return (
     <div className="p-4 md:p-6 max-w-3xl space-y-5" dir="rtl">
       <div>
-        <h1 className="text-2xl font-black text-dark">📄 محتوى نموذج الطلب</h1>
-        <p className="text-sm text-muted mt-1">
+        <h1 className="text-2xl font-black text-[var(--dark)]">📄 محتوى نموذج الطلب</h1>
+        <p className="text-sm text-[var(--muted)] mt-1">
           عدّل الشروط والأحكام وشروط قبول الخبر — التعديلات تنعكس تلقائياً على نموذج الطلب.
         </p>
       </div>
 
       {/* الشروط والأحكام وسياسة الخصوصية */}
       <div className={card}>
-        <h2 className="font-bold text-dark">الشروط والأحكام وسياسة الخصوصية</h2>
-        <p className="text-xs text-muted">
+        <h2 className="font-bold text-[var(--dark)]">الشروط والأحكام وسياسة الخصوصية</h2>
+        <p className="text-xs text-[var(--muted)]">
           تظهر في نافذة «الشروط والأحكام وسياسة الخصوصية» أسفل نموذج الطلب.
         </p>
         <textarea
@@ -127,8 +127,8 @@ export default function AdminSiteContentPage() {
 
       {/* شروط قبول الخبر — العامة */}
       <div className={card}>
-        <h2 className="font-bold text-dark">⚠️ شروط قبول الخبر — البنود العامة</h2>
-        <p className="text-xs text-muted">
+        <h2 className="font-bold text-[var(--dark)]">⚠️ شروط قبول الخبر — البنود العامة</h2>
+        <p className="text-xs text-[var(--muted)]">
           تظهر بخط أحمر أعلى قسم «تفاصيل المحتوى». اكتب كل بند في سطر مستقل.
         </p>
         <textarea
@@ -138,27 +138,27 @@ export default function AdminSiteContentPage() {
           placeholder="بند في كل سطر..."
         />
         <div>
-          <label className="block text-xs font-bold text-dark mb-1">السطر الختامي (التحذير)</label>
+          <label className="block text-xs font-bold text-[var(--dark)] mb-1">السطر الختامي (التحذير)</label>
           <input
             value={footerLine}
             onChange={e => setFooterLine(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl border border-border bg-white text-sm"
+            className="w-full px-3 py-2 rounded-xl border border-[var(--hairline)] bg-white text-sm"
           />
         </div>
       </div>
 
       {/* شروط قبول الخبر — بحسب الفئة */}
       <div className={card}>
-        <h2 className="font-bold text-dark">⚠️ شروط قبول الخبر — بحسب نوع الخبر</h2>
-        <p className="text-xs text-muted">
+        <h2 className="font-bold text-[var(--dark)]">⚠️ شروط قبول الخبر — بحسب نوع الخبر</h2>
+        <p className="text-xs text-[var(--muted)]">
           يظهر شرط الفئة المختارة فقط للعميل (في المنشور المفرد وفي كل منشور حملة).
           اترك الحقل فارغاً لإخفاء شرط الفئة.
         </p>
         <div className="space-y-3">
           {categories.map(cat => (
             <div key={cat.id}>
-              <label className="block text-xs font-bold text-dark mb-1">
-                {cat.icon} {cat.name_ar} <span className="text-muted font-normal">({cat.id})</span>
+              <label className="block text-xs font-bold text-[var(--dark)] mb-1">
+                {cat.icon} {cat.name_ar} <span className="text-[var(--muted)] font-normal">({cat.id})</span>
               </label>
               <textarea
                 value={categoryConditions[cat.id] ?? ''}
@@ -171,8 +171,8 @@ export default function AdminSiteContentPage() {
           ))}
           {extraKeys.map(key => (
             <div key={key}>
-              <label className="block text-xs font-bold text-dark mb-1">
-                {key} <span className="text-muted font-normal">(فئة غير معروضة حالياً)</span>
+              <label className="block text-xs font-bold text-[var(--dark)] mb-1">
+                {key} <span className="text-[var(--muted)] font-normal">(فئة غير معروضة حالياً)</span>
               </label>
               <textarea
                 value={categoryConditions[key] ?? ''}

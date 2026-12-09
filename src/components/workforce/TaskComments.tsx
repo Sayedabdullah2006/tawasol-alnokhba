@@ -77,12 +77,12 @@ function CommentHistory({
               {data.revisions.map((row) => (
                 <li
                   key={row.version}
-                  className="space-y-2 rounded-xl border border-border p-4 text-sm leading-7"
+                  className="space-y-2 rounded-xl border border-[var(--hairline)] p-4 text-sm leading-7"
                 >
                   <p className="font-bold">
                     نسخة {row.version} · {revisionActions[row.action]}
                   </p>
-                  <p className="text-muted">
+                  <p className="text-[var(--muted)]">
                     {row.actorName} · {workDate(row.created_at)}
                   </p>
                   <p className="whitespace-pre-wrap break-words">{row.body}</p>
@@ -275,7 +275,7 @@ export default function TaskComments({
           </form>
         )}
         {data && (!data.canComment || frozen) && (
-          <p className="text-sm text-muted">للقراءة فقط</p>
+          <p className="text-sm text-[var(--muted)]">للقراءة فقط</p>
         )}
         <form
           className="flex flex-wrap items-end gap-3"
@@ -322,7 +322,7 @@ export default function TaskComments({
           </Button>
         ) : (
           <>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-[var(--muted)]">
               {data.count} تعليق يطابق التصفية
             </p>
             {!data.comments.length && (
@@ -332,14 +332,14 @@ export default function TaskComments({
               {data.comments.map((comment) => (
                 <li
                   key={comment.id}
-                  className="space-y-3 rounded-xl border border-border p-4"
+                  className="space-y-3 rounded-xl border border-[var(--hairline)] p-4"
                 >
                   <div className="text-sm leading-7">
                     <p className="font-bold">
                       {comment.authorName}
                       {comment.archived_at ? " · مؤرشف" : ""}
                     </p>
-                    <p className="text-muted">
+                    <p className="text-[var(--muted)]">
                       {workDate(comment.created_at)}
                       {comment.edited_at
                         ? ` · معدل ${workDate(comment.edited_at)}`

@@ -17,11 +17,11 @@ export function Field({
 }) {
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-bold text-dark">
+      <label htmlFor={id} className="block text-sm font-bold text-[var(--dark)]">
         {label}
       </label>
       {children}
-      {hint && <p className="text-xs leading-6 text-muted">{hint}</p>}
+      {hint && <p className="text-xs leading-6 text-[var(--muted)]">{hint}</p>}
     </div>
   );
 }
@@ -38,11 +38,11 @@ export function Panel({
 }) {
   return (
     <section
-      className={`portal-panel rounded-3xl border p-5 shadow-sm md:p-6 ${{ white: "border-border bg-white/90", sky: "border-sky-200 bg-sky-50", violet: "border-violet-200 bg-violet-50", emerald: "border-emerald-200 bg-emerald-50", amber: "border-amber-200 bg-amber-50" }[tone]}`}
+      className={`portal-panel rounded-3xl border p-5 shadow-sm md:p-6 ${{ white: "border-[var(--hairline)] bg-white/90", sky: "border-sky-200 bg-sky-50", violet: "border-violet-200 bg-violet-50", emerald: "border-emerald-200 bg-emerald-50", amber: "border-amber-200 bg-amber-50" }[tone]}`}
     >
-      <h2 className="text-lg font-bold text-dark">{title}</h2>
+      <h2 className="text-lg font-bold text-[var(--dark)]">{title}</h2>
       {description && (
-        <p className="mt-1 text-sm leading-7 text-muted">{description}</p>
+        <p className="mt-1 text-sm leading-7 text-[var(--muted)]">{description}</p>
       )}
       <div className="mt-5">{children}</div>
     </section>
@@ -92,7 +92,7 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${wide?'max-w-5xl':'max-w-2xl'} overflow-y-auto overscroll-contain rounded-2xl border border-border bg-white p-5 text-dark shadow-2xl backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-slate-950/50 md:p-7`}
+      className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] ${wide?'max-w-5xl':'max-w-2xl'} overflow-y-auto overscroll-contain rounded-2xl border border-[var(--hairline)] bg-white p-5 text-[var(--dark)] shadow-2xl backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-slate-950/50 md:p-7`}
     >
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 className="text-xl font-bold">{title}</h2>

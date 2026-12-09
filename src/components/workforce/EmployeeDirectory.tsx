@@ -130,7 +130,7 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
       {confirmation}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-dark">إدارة الموظفين</h1>
+          <h1 className="text-3xl font-black text-[var(--dark)]">إدارة الموظفين</h1>
         </div>
         <Button
           onClick={() => {
@@ -146,13 +146,13 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
       <nav aria-label="إدارة الفريق" className="flex flex-wrap gap-3 text-sm">
         <Link
           href="/admin/workforce"
-          className="rounded-full border border-border bg-white px-4 py-2"
+          className="rounded-full border border-[var(--hairline)] bg-white px-4 py-2"
         >
           داشبورد الفريق
         </Link>
         <Link
           href="/admin/workforce/tasks"
-          className="rounded-full border border-border bg-white px-4 py-2"
+          className="rounded-full border border-[var(--hairline)] bg-white px-4 py-2"
         >
           المهام والعمل
         </Link>
@@ -164,7 +164,7 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
         </span>
         <Link
           href="/admin/workforce/approvals"
-          className="rounded-full border border-border bg-white px-4 py-2"
+          className="rounded-full border border-[var(--hairline)] bg-white px-4 py-2"
         >
           طلبات تغيير البيانات
         </Link>
@@ -248,7 +248,7 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
           </Button>
         </form>
         {loading ? (
-          <p role="status" className="py-10 text-center text-muted">
+          <p role="status" className="py-10 text-center text-[var(--muted)]">
             جارٍ تحميل الموظفين…
           </p>
         ) : data?.employees.length ? (
@@ -264,7 +264,7 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
                     <h3 className="break-words text-lg font-bold">
                       {employee.full_name}
                     </h3>
-                    <p className="mt-1 text-sm text-muted">
+                    <p className="mt-1 text-sm text-[var(--muted)]">
                       {employee.job_title || "—"} ·{" "}
                       {data.departments.find(
                         (d) => d.id === employee.department_id,
@@ -279,11 +279,11 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
                 </div>
                 <p
                   dir="ltr"
-                  className="mt-4 break-all text-right text-sm text-muted"
+                  className="mt-4 break-all text-right text-sm text-[var(--muted)]"
                 >
                   {employee.email}
                 </p>
-                <div className="mt-4 flex justify-between text-xs text-muted">
+                <div className="mt-4 flex justify-between text-xs text-[var(--muted)]">
                   <span>انضم {formatDate(employee.start_date)}</span>
                   <span className="font-bold text-green">فتح الملف ←</span>
                 </div>
@@ -317,7 +317,7 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
           </div>
         )}
       </Panel>
-      <details className="rounded-2xl border border-border bg-white/70 p-5">
+      <details className="rounded-2xl border border-[var(--hairline)] bg-white/70 p-5">
         <summary className="cursor-pointer font-bold">
           إدارة أقسام الشركة
         </summary>

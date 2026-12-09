@@ -39,7 +39,7 @@ function FileActions({ file }: { file: TaskAttachment }) {
           </Button>
         )}
         <a
-          className="rounded-xl border border-border px-3 py-2 font-bold"
+          className="rounded-xl border border-[var(--hairline)] px-3 py-2 font-bold"
           href={endpoint}
           download={file.filename}
           aria-label={`تنزيل ${file.filename}`}
@@ -375,7 +375,7 @@ export default function TaskAttachments({
       {!data && !error && <p role="status">جارٍ تحميل المرفقات…</p>}
       {data && (
         <>
-          {!data.count && <p className="text-sm text-muted">لا توجد مرفقات</p>}
+          {!data.count && <p className="text-sm text-[var(--muted)]">لا توجد مرفقات</p>}
           <ul className="grid items-start gap-3 sm:grid-cols-2">
             {data.attachments.map((file) => (
               <li
@@ -384,7 +384,7 @@ export default function TaskAttachments({
               >
                 <div className="min-w-0">
                   <p className="break-all font-bold">{file.title}</p>
-                  <p className="break-all text-muted">
+                  <p className="break-all text-[var(--muted)]">
                     {file.title !== file.filename ? `${file.filename} · ` : ""}
                     {(file.size_bytes / 1024).toFixed(1)} كيلوبايت ·{" "}
                     {workDate(file.created_at)}

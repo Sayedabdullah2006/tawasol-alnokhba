@@ -128,7 +128,7 @@ export default function TaskHistory({
         {!error && data && (
           <>
             {data.count === 0 && (
-              <p className="text-sm text-muted">
+              <p className="text-sm text-[var(--muted)]">
                 لا توجد {kind === "events" ? "أحداث" : "تسليمات"} مسجلة بعد.
               </p>
             )}
@@ -136,13 +136,13 @@ export default function TaskHistory({
               {data.events.map((event) => (
                 <li
                   key={event.id}
-                  className="rounded-xl border border-border p-4 text-sm leading-7"
+                  className="rounded-xl border border-[var(--hairline)] p-4 text-sm leading-7"
                 >
                   <p className="font-bold">
                     {actions[event.action] ?? "إجراء على المهمة"} ·{" "}
                     {event.actorName}
                   </p>
-                  <p className="text-muted">{workDate(event.created_at)}</p>
+                  <p className="text-[var(--muted)]">{workDate(event.created_at)}</p>
                   {event.summary && (
                     <p className="whitespace-pre-wrap break-words">
                       {event.summary}
@@ -161,7 +161,7 @@ export default function TaskHistory({
               {data.submissions.map((submission, index) => (
                 <li
                   key={submission.id}
-                  className="space-y-2 rounded-xl border border-border p-4 text-sm leading-7"
+                  className="space-y-2 rounded-xl border border-[var(--hairline)] p-4 text-sm leading-7"
                 >
                   <h3 className="font-bold">
                     محاولة {data.count - (page - 1) * 20 - index} ·{" "}
@@ -173,7 +173,7 @@ export default function TaskHistory({
                       }[submission.status]
                     }
                   </h3>
-                  <p className="text-muted">
+                  <p className="text-[var(--muted)]">
                     التسليم: {workDate(submission.created_at)}
                   </p>
                   <p className="whitespace-pre-wrap break-words">

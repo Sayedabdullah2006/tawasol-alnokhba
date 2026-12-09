@@ -94,7 +94,7 @@ export default function BoardMembers({
                 {members.map((m) => (
                   <li
                     key={m.employee_id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--hairline)] p-3"
                   >
                     <span>{m.employee.full_name}</span>
                     <Button

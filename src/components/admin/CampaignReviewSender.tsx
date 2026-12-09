@@ -154,20 +154,20 @@ export default function CampaignReviewSender({
       dir="rtl"
     >
       <div>
-        <h4 className="font-bold text-dark">📬 إرسال الحملة كاملة للمراجعة</h4>
-        <p className="text-sm text-muted mt-1">
+        <h4 className="font-bold text-[var(--dark)]">📬 إرسال الحملة كاملة للمراجعة</h4>
+        <p className="text-sm text-[var(--muted)] mt-1">
           حدد مواعيد النشر، ثم راجع نص كل خبر والتصاميم المختارة في نافذة واحدة
           قبل وصولها للعميل.
         </p>
       </div>
       <div className="space-y-2 rounded-xl bg-white/70 border border-green/15 p-3">
-        <p className="text-xs font-bold text-dark">
+        <p className="text-xs font-bold text-[var(--dark)]">
           مواعيد النشر المقترحة لكل خبر
         </p>
         {posts.map((post, index) => (
           <label
             key={index}
-            className="flex flex-wrap items-center gap-2 text-xs text-dark"
+            className="flex flex-wrap items-center gap-2 text-xs text-[var(--dark)]"
           >
             <span className="min-w-0 flex-1 truncate">
               {index + 1}. {post?.title || `منشور ${index + 1}`}
@@ -181,11 +181,11 @@ export default function CampaignReviewSender({
                   [index]: event.target.value,
                 }))
               }
-              className="w-[145px] rounded-lg border border-border bg-white px-2 py-1.5 text-xs"
+              className="w-[145px] rounded-lg border border-[var(--hairline)] bg-white px-2 py-1.5 text-xs"
             />
           </label>
         ))}
-        <p className="text-[11px] text-muted">
+        <p className="text-[11px] text-[var(--muted)]">
           {loadingSuggestions
             ? "جارٍ فحص التقويم واقتراح المواعيد…"
             : "الأول في أقرب وقت مناسب غير مزدحم، ثم فاصل يومين على الأقل. يمكنك تعديل أي موعد قبل الإرسال."}
@@ -214,12 +214,12 @@ export default function CampaignReviewSender({
             className="w-full max-w-4xl max-h-[94vh] overflow-hidden bg-white rounded-2xl shadow-2xl flex flex-col"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-border flex items-center gap-3">
+            <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <h3 className="font-black text-dark">
+                <h3 className="font-black text-[var(--dark)]">
                   مراجعة الحملة قبل الإرسال
                 </h3>
-                <p className="text-xs text-muted mt-1">
+                <p className="text-xs text-[var(--muted)] mt-1">
                   عدّل النص واختر التصاميم التي ستصل للعميل لكل خبر.
                 </p>
               </div>
@@ -227,7 +227,7 @@ export default function CampaignReviewSender({
                 type="button"
                 onClick={() => setReviewOpen(false)}
                 disabled={sending}
-                className="text-muted text-xl"
+                className="text-[var(--muted)] text-xl"
               >
                 ×
               </button>
@@ -244,16 +244,16 @@ export default function CampaignReviewSender({
                 return (
                   <section
                     key={index}
-                    className="rounded-xl border border-border p-3 sm:p-4 space-y-3"
+                    className="rounded-xl border border-[var(--hairline)] p-3 sm:p-4 space-y-3"
                   >
                     <div className="flex items-center gap-2">
                       <span className="w-6 h-6 rounded-full bg-green/10 text-green text-xs font-bold flex items-center justify-center">
                         {index + 1}
                       </span>
-                      <h4 className="font-bold text-dark text-sm flex-1">
+                      <h4 className="font-bold text-[var(--dark)] text-sm flex-1">
                         {post?.title || `منشور ${index + 1}`}
                       </h4>
-                      <span className="text-[11px] text-muted">
+                      <span className="text-[11px] text-[var(--muted)]">
                         {dates[index] || "بلا موعد"}
                       </span>
                     </div>
@@ -265,10 +265,10 @@ export default function CampaignReviewSender({
                           [index]: { ...item, content: event.target.value },
                         }))
                       }
-                      className="w-full min-h-[110px] rounded-xl border border-border p-3 text-sm leading-relaxed resize-y"
+                      className="w-full min-h-[110px] rounded-xl border border-[var(--hairline)] p-3 text-sm leading-relaxed resize-y"
                     />
                     <div>
-                      <p className="text-xs font-bold text-dark mb-2">
+                      <p className="text-xs font-bold text-[var(--dark)] mb-2">
                         التصاميم التي ستصل للعميل
                       </p>
                       {allImages.length ? (
@@ -280,7 +280,7 @@ export default function CampaignReviewSender({
                                 type="button"
                                 key={image}
                                 onClick={() => toggleImage(index, image)}
-                                className={`relative aspect-[4/5] overflow-hidden rounded-lg border-2 ${checked ? "border-green ring-2 ring-green/30" : "border-border opacity-55"}`}
+                                className={`relative aspect-[4/5] overflow-hidden rounded-lg border-2 ${checked ? "border-green ring-2 ring-green/30" : "border-[var(--hairline)] opacity-55"}`}
                               >
                                 <img
                                   src={image}
@@ -306,7 +306,7 @@ export default function CampaignReviewSender({
                 );
               })}
             </div>
-            <div className="border-t border-border p-4 flex gap-2">
+            <div className="border-t border-[var(--hairline)] p-4 flex gap-2">
               <Button
                 onClick={send}
                 loading={sending}

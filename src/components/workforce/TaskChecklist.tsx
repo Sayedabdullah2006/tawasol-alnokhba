@@ -74,11 +74,11 @@ export default function TaskChecklist({
           {items.filter((item) => item.completed).length} من {items.length}
         </p>
         {!items.length && (
-          <p className="text-sm text-muted">لم تضف بنود تحقق لهذه المهمة.</p>
+          <p className="text-sm text-[var(--muted)]">لم تضف بنود تحقق لهذه المهمة.</p>
         )}
         <ul className="space-y-3">
           {items.map((item) => (
-            <li key={item.id} className="rounded-xl border border-border p-3">
+            <li key={item.id} className="rounded-xl border border-[var(--hairline)] p-3">
               <label className="flex items-start gap-3 text-sm leading-7">
                 <input
                   type="checkbox"
@@ -102,7 +102,7 @@ export default function TaskChecklist({
                 </span>
               </label>
               {item.completed_at && (
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   اكتمل: {workDate(item.completed_at)}
                 </p>
               )}
@@ -152,7 +152,7 @@ export default function TaskChecklist({
             إضافة بند تحقق
           </Button>
         )}
-        {frozen && <p className="text-sm text-muted">للقراءة فقط</p>}
+        {frozen && <p className="text-sm text-[var(--muted)]">للقراءة فقط</p>}
       </div>
       <Dialog
         title={draft?.adding ? "إضافة بند تحقق" : "تعديل بند تحقق"}

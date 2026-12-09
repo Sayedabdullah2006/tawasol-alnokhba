@@ -28,8 +28,8 @@ export function StepHead({
         {done ? '✓' : n}
       </span>
       <div className="min-w-0 flex-1">
-        <h4 className="font-black text-dark leading-tight">{title}</h4>
-        {subtitle && <p className="text-[11px] text-muted mt-0.5 leading-snug">{subtitle}</p>}
+        <h4 className="font-black text-[var(--dark)] leading-tight">{title}</h4>
+        {subtitle && <p className="text-[11px] text-[var(--muted)] mt-0.5 leading-snug">{subtitle}</p>}
       </div>
     </div>
   )

@@ -167,7 +167,7 @@ export default function TaskBoard({
     <div className="space-y-3">
       <Notice message={error} error />
       {busy && (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-sm text-[var(--muted)]">
           جارٍ حفظ النقل…
         </p>
       )}
@@ -336,7 +336,7 @@ export default function TaskBoard({
                               }
                             : undefined
                         }
-                        className="block break-words text-sm font-bold leading-6 text-dark hover:text-green"
+                        className="block break-words text-sm font-bold leading-6 text-[var(--dark)] hover:text-green"
                       >
                         {task.title}
                       </Link>

@@ -106,7 +106,7 @@ export default function TaskMembers({
             {data.members.map((member) => (
               <li
                 key={member.employee_id}
-                className="flex flex-wrap justify-between gap-2 rounded-lg border border-border p-3 text-sm"
+                className="flex flex-wrap justify-between gap-2 rounded-lg border border-[var(--hairline)] p-3 text-sm"
               >
                 <span>{member.name}</span>
                 <span>
@@ -118,11 +118,11 @@ export default function TaskMembers({
             ))}
           </ul>
           {!data.members.length && (
-            <p className="text-sm text-muted">
+            <p className="text-sm text-[var(--muted)]">
               لا يوجد مشاركون إضافيون أو متابعون.
             </p>
           )}
-          <p className="text-sm text-muted">
+          <p className="text-sm text-[var(--muted)]">
             {data.sharedWithBoard
               ? "المهمة مشتركة أيضًا مع أعضاء اللوحة؛ إزالة مشاركة موظف لا تلغي وصوله للقراءة من عضوية اللوحة."
               : "المهمة غير مشتركة مع جميع أعضاء اللوحة."}{" "}
@@ -243,7 +243,7 @@ export default function TaskMembers({
               {draft.map((member) => (
                 <li
                   key={member.employee_id}
-                  className="space-y-3 rounded-xl border border-border p-3"
+                  className="space-y-3 rounded-xl border border-[var(--hairline)] p-3"
                 >
                   <p className="font-bold">{member.name}</p>
                   <Field
@@ -301,7 +301,7 @@ export default function TaskMembers({
               حفظ المشاركين والمتابعين
             </Button>
             {!!chosen.id && (
-              <p className="text-sm text-muted">
+              <p className="text-sm text-[var(--muted)]">
                 أضف الشخص المختار إلى القائمة أو ألغِ اختياره قبل الحفظ.
               </p>
             )}

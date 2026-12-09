@@ -26,12 +26,12 @@ export default function AdminStandaloneStudioPage() {
   if (loading) return <LoadingSpinner size="lg" />
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-[var(--surface-2)]">
       <div className="max-w-3xl mx-auto p-4 md:p-6">
         <div className="mb-5">
           <Link href="/admin/requests" className="inline-flex items-center gap-2 text-green hover:underline mb-3">← العودة للطلبات</Link>
-          <h1 className="text-2xl font-black text-dark">🤖 استوديو الذكاء الاصطناعي (مستقل)</h1>
-          <p className="text-muted text-sm">أدخل الخبر ونفّذ الخطوات يدوياً لتوليد المحتوى والتصاميم — بلا حاجة لطلب.</p>
+          <h1 className="text-2xl font-black text-[var(--dark)]">🤖 استوديو الذكاء الاصطناعي (مستقل)</h1>
+          <p className="text-[var(--muted)] text-sm">أدخل الخبر ونفّذ الخطوات يدوياً لتوليد المحتوى والتصاميم — بلا حاجة لطلب.</p>
         </div>
         <StandaloneStudio />
       </div>
