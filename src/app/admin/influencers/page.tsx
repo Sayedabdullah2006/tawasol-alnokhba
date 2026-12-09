@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/ui/Toast'
+import { PageHeader } from '@/components/admin/ui'
 import { formatNumberShort } from '@/lib/utils'
 import { CATEGORIES, EXTRAS } from '@/lib/constants'
 import Button from '@/components/ui/Button'
@@ -375,10 +376,12 @@ export default function AdminInfluencersPage() {
   // ─── Influencers List ───
   return (
     <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-black text-[var(--dark)]">إدارة المؤثرين</h1>
-        <Button onClick={openAddForm}>+ إضافة مؤثر</Button>
-      </div>
+      <PageHeader
+        title="إدارة المؤثرين"
+        breadcrumb={[{ label: 'الإدارة' }, { label: 'الكتالوج والتسعير' }, { label: 'المؤثرون' }]}
+        actions={<Button onClick={openAddForm}>+ إضافة مؤثر</Button>}
+        className="mb-6"
+      />
 
       <div className="grid gap-4">
         {influencers.map(inf => {

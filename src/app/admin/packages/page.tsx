@@ -1,5 +1,6 @@
 'use client'
 import {useCallback,useEffect,useState} from 'react'
+import { PageHeader } from '@/components/admin/ui'
 import {CHANNEL_IDS,newsPrice,type CatalogDocument,type ManagedPackage} from '@/lib/catalog/model'
 import {packagePrice} from '@/lib/individual-packages'
 interface Release{id:string;version:string;published_at:string}
@@ -22,7 +23,13 @@ export default function PackagesAdminPage(){
  const published=state.releases.find(r=>r.id===state.published_release_id)
  const rate=draft.newsRates.find(r=>r.key===previewRate)??draft.newsRates[0]
  return <main dir="rtl" className="mx-auto max-w-7xl space-y-6 px-4 py-6 text-[var(--dark)]">
-  <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold">الباقات والأسعار</h1><p className="mt-2 text-sm text-[var(--muted)]">عدل المسودة ثم انشرها للموقع وأول سعودي. الطلبات السابقة تحتفظ بمزاياها وأسعارها.</p><p className="mt-2 text-xs text-[var(--muted)]">الإصدار المنشور: <bdi>{published?.version}</bdi></p></div><div className="flex gap-2"><button disabled={busy||!dirty} onClick={()=>action('save')} className="rounded-lg border border-[var(--hairline)] px-4 py-3 text-sm disabled:opacity-40">حفظ المسودة</button><button disabled={busy||dirty} onClick={()=>action('publish')} className="rounded-lg bg-dark px-4 py-3 text-sm text-white disabled:opacity-40">نشر الباقات</button></div></header>
+  <PageHeader
+    title="الباقات والأسعار"
+    description="عدل المسودة ثم انشرها للموقع وأول سعودي. الطلبات السابقة تحتفظ بمزاياها وأسعارها."
+    breadcrumb={[{ label: 'الإدارة' }, { label: 'الكتالوج والتسعير' }, { label: 'الباقات' }]}
+    actions={<div className="flex gap-2"><button disabled={busy||!dirty} onClick={()=>action('save')} className="rounded-lg border border-[var(--hairline)] px-4 py-3 text-sm disabled:opacity-40">حفظ المسودة</button><button disabled={busy||dirty} onClick={()=>action('publish')} className="rounded-lg bg-dark px-4 py-3 text-sm text-white disabled:opacity-40">نشر الباقات</button></div>}
+  />
+  <p className="text-xs text-[var(--muted)]">الإصدار المنشور: <bdi>{published?.version}</bdi></p>
   {dirty&&<p className="text-sm">لديك تعديلات غير محفوظة. احفظ المسودة قبل النشر.</p>}{message&&<p role="status" className="text-sm leading-7">{message}</p>}
   <nav className="flex flex-wrap gap-5 border-b border-[var(--hairline)] pb-3" aria-label="أقسام إدارة الباقات">{[['packages','الباقات والمزايا'],['news','أسعار أنواع الأخبار'],['extras','الإضافات'],['history','سجل النشر']].map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'font-bold underline underline-offset-8':'text-[var(--muted)]'}>{label}</button>)}</nav>
   {tab==='packages'&&pkg&&<><div className="flex flex-wrap gap-2">{draft.packages.map(p=><button key={p.id} onClick={()=>setSelected(p.id)} className={`rounded-lg border px-4 py-2 text-sm ${selected===p.id?'border-dark font-bold':'border-[var(--hairline)]'}`}>{p.name}{!p.enabled?' · موقوفة':''}</button>)}</div>
