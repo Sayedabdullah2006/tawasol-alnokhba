@@ -44,6 +44,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/") || pathname === "/admin" || pathname.startsWith("/admin/")) {
     return <PortalScreen area={pathname.startsWith("/admin") ? "admin" : "client"}><Header /><main className="flex min-w-0 flex-1 flex-col pt-[84px]">{children}</main><footer className="px-5 pb-16 pt-8 text-center text-xs text-muted">تواصل النخبة · اترك أثرًا دائمًا</footer></PortalScreen>;
   }
+  // صفحة الطلب ومسارها: ثيمة فاتحة (مثل بوابة العميل والإدارة) بلا الخلفية الليلية.
+  if (pathname === "/request" || pathname.startsWith("/request/")) {
+    return (
+      <PortalScreen area="client">
+        <Header />
+        <main id="site-main" className="min-w-0 flex-1 flex flex-col pt-[84px]">{children}</main>
+        <Footer />
+        <DiscountPopup />
+      </PortalScreen>
+    );
+  }
   return (
     <PortalScreen area="public">
       <Header />

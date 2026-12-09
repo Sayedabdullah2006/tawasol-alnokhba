@@ -1,9 +1,10 @@
 .screen {
-  --request-ink: #0e2540;
-  --request-surface: #10283f;
-  --request-line: #456078;
-  --request-muted: #c3d1e2;
-  --request-gold: #e2bf77;
+  --request-ink: #0E2855;
+  --request-surface: #ffffff;
+  --request-line: rgba(22, 63, 120, .14);
+  --request-muted: #5a6b85;
+  --request-gold: #C9A961;
+  --request-blue: #14366E;
   padding-block-end: 2.5rem;
   accent-color: var(--request-gold);
 }
@@ -15,12 +16,13 @@
   padding: clamp(1.25rem, 3.25vw, 2.25rem);
   border: 1px solid var(--request-line);
   border-radius: 24px;
-  background: radial-gradient(ellipse at top left, #2a4a6b, transparent 68%), var(--request-ink);
-  color: #fff7e5;
+  background: linear-gradient(135deg, #ffffff, #f4f7fb);
+  color: var(--request-ink);
+  box-shadow: 0 1px 2px rgba(16, 40, 85, .05), 0 8px 24px rgba(16, 40, 85, .06);
 }
 
-.intro h1 { margin-block-end: .5rem; font-weight: 900; line-height: 1.3; }
-.intro p { max-width: 48ch; color: #e0e9f6; font-size: clamp(.9375rem, 2vw, 1.125rem); line-height: 1.8; }
+.intro h1 { margin-block-end: .5rem; font-weight: 900; line-height: 1.3; color: var(--request-ink); }
+.intro p { max-width: 48ch; color: var(--request-muted); font-size: clamp(.9375rem, 2vw, 1.125rem); line-height: 1.8; }
 
 .progress,
 .panel {
@@ -28,7 +30,8 @@
   border: 1px solid var(--request-line);
   border-radius: 18px;
   background: var(--request-surface);
-  color: #edf3ff;
+  color: var(--request-ink);
+  box-shadow: 0 1px 2px rgba(16, 40, 85, .05), 0 8px 24px rgba(16, 40, 85, .06);
 }
 
 .progress { margin-block-end: 1.25rem; }
@@ -43,9 +46,9 @@
   overflow: hidden;
   border: 0;
   border-radius: 10px;
-  background: #293f5a;
+  background: #e6edf7;
 }
-.progress progress::-webkit-progress-bar { background: #293f5a; }
+.progress progress::-webkit-progress-bar { background: #e6edf7; }
 .progress progress::-webkit-progress-value { background: var(--request-gold); }
 .progress progress::-moz-progress-bar { background: var(--request-gold); }
 .progress ol { display: flex; gap: .5rem; }
@@ -60,24 +63,24 @@
   padding-inline: .75rem;
   border: 1px solid var(--request-line);
   border-radius: 10px;
-  background: #172e48;
+  background: #f4f7fb;
   color: var(--request-muted);
   text-align: start;
   font-size: .9375rem;
 }
 .progress button:enabled { cursor: pointer; }
 .progress button:enabled:hover,
-.progress button[data-state="available"] { border-color: var(--request-gold); color: #fff7e5; }
-.progress button[data-state="complete"] { background: #203d5a; color: #edf3ff; }
-.progress button[data-state="current"] { background: #274663; color: white; border-color: var(--request-gold); font-weight: 800; }
-.stepNumber { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: #293f5a; color: #edf3ff; font-weight: 800; }
-.progress button[data-state="complete"] .stepNumber { background: #365774; }
+.progress button[data-state="available"] { border-color: var(--request-gold); color: var(--request-ink); }
+.progress button[data-state="complete"] { background: #eef4fd; color: var(--request-blue); }
+.progress button[data-state="current"] { background: var(--request-blue); color: #ffffff; border-color: var(--request-blue); font-weight: 800; }
+.stepNumber { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: #e6edf7; color: var(--request-blue); font-weight: 800; }
+.progress button[data-state="complete"] .stepNumber { background: #cfe0f5; color: var(--request-blue); }
 .progress button[data-state="current"] .stepNumber { background: var(--request-gold); color: var(--request-ink); }
 
 .panel { padding: clamp(1rem, 2.5vw, 1.75rem); }
 .panel > h2 {
   margin-block-end: 1.25rem;
-  color: #fff7e5;
+  color: var(--request-ink);
   font-size: clamp(1.25rem, 3vw, 1.75rem);
   font-weight: 800;
   line-height: 1.5;
@@ -94,18 +97,18 @@
   padding: .875rem;
   border: 1px solid var(--request-line);
   border-radius: 12px;
-  background: #172e48;
+  background: #f9fbfe;
   cursor: pointer;
 }
 .roleOptions input { flex: none; width: 1.125rem; height: 1.125rem; margin-block-start: .25rem; }
 .roleOptions label:hover,
 .roleOptions label[data-selected="true"] { border-color: var(--request-gold); }
-.roleOptions label[data-selected="true"] { background: #273e56; box-shadow: inset 0 0 0 1px var(--request-gold); }
+.roleOptions label[data-selected="true"] { background: #f7f1df; box-shadow: inset 0 0 0 1px var(--request-gold); }
 .roleOptions strong,
 .roleOptions label > span > span { display: block; }
 .roleOptions label > span > span { margin-block-start: .125rem; color: var(--request-muted); font-size: .9375rem; }
 
-.guidance { margin-block-end: 1rem; padding-inline: 1rem; border: 1px solid var(--request-line); border-radius: 12px; background: #172e48; }
+.guidance { margin-block-end: 1rem; padding-inline: 1rem; border: 1px solid var(--request-line); border-radius: 12px; background: #f4f7fb; }
 .guidance summary { min-height: 3rem; padding-block: .625rem; font-weight: 700; cursor: pointer; }
 .guidance :is(ul,p) { margin-block-end: .875rem; }
 .reviewGrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; }
@@ -119,10 +122,10 @@
   padding-inline: 1.25rem;
   border: 1px solid var(--request-gold);
   border-radius: .5rem;
-  color: var(--request-gold);
+  color: #9a7b1f;
   font-weight: 700;
 }
-.accountActions a:first-child { background: var(--request-gold); color: #10263b; }
+.accountActions a:first-child { background: var(--request-gold); color: var(--request-ink); border-color: var(--request-gold); }
 
 .actions {
   display: flex;
@@ -133,7 +136,7 @@
   padding: .75rem;
   border: 1px solid var(--request-line);
   border-radius: 14px;
-  background: #122b45;
+  background: #f4f7fb;
 }
 
 @media (max-width: 760px) {
@@ -141,7 +144,7 @@
   .progress button { justify-content: center; min-height: 3rem; padding: 0; }
   .stepLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .reviewGrid { grid-template-columns: minmax(0, 1fr); }
-  .actions { position: sticky; inset-block-end: max(.5rem, env(safe-area-inset-bottom)); z-index: 3; box-shadow: 0 4px 20px #06112295; }
+  .actions { position: sticky; inset-block-end: max(.5rem, env(safe-area-inset-bottom)); z-index: 3; box-shadow: 0 4px 20px rgba(16, 40, 85, .14); }
   .actions button { padding-inline: .75rem; }
   .actions button:last-child { flex: 1; }
   .panel :is(input, textarea, select, summary) { scroll-margin-block-end: 6rem; }
