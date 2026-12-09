@@ -224,7 +224,7 @@ export default function KnowledgeCenter({ admin }: { admin: boolean }) {
       {confirmation}
       {unsaved}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-black">مركز المعرفة</h1>
+        {!admin && <h1 className="text-2xl font-black">مركز المعرفة</h1>}
         <div className="flex gap-2">
           <Button variant="outline" disabled={busy || loading} onClick={() => setRevision(n => n + 1)}>تحديث</Button>
           <Button

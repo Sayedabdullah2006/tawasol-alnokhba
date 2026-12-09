@@ -208,9 +208,11 @@ export default function TaskWorkspace({
       {confirmation}
       {unsaved}
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Heading className="text-2xl font-black">المهام</Heading>
-        </div>
+        {!admin && (
+          <div>
+            <Heading className="text-2xl font-black">المهام</Heading>
+          </div>
+        )}
         {canManageTasks && (
           <div className="flex flex-wrap gap-3">
             <Button

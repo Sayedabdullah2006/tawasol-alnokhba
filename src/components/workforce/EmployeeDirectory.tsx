@@ -129,9 +129,6 @@ export default function EmployeeDirectory({ userId }: { userId: string }) {
       {unsavedPrompt}
       {confirmation}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-[var(--dark)]">إدارة الموظفين</h1>
-        </div>
         <Button
           onClick={() => {
             requestKey.current = crypto.randomUUID();

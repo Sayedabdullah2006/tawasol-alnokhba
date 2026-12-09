@@ -249,9 +249,9 @@ export default function RequestCenter({
       {confirmation}
       {warning}
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <Heading className="text-2xl font-black">
-          {admin ? "طلبات الموظفات" : "طلباتي"}
-        </Heading>
+        {!admin && (
+          <Heading className="text-2xl font-black">طلباتي</Heading>
+        )}
         {!admin && (
           <Button
             onClick={() => {
