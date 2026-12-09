@@ -5,7 +5,6 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { PageHeader } from '@/components/admin/ui'
-import PartnerOrderPanel from '@/components/admin/PartnerOrderPanel'
 import { CATEGORIES, EXTRAS, PACKAGES, REQUEST_STATUSES, type RequestStatus } from '@/lib/constants'
 import { formatNumber, formatDate, generateRequestNumber } from '@/lib/utils'
 import { useToast } from '@/components/ui/Toast'
@@ -224,6 +223,8 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
   const [negotiatedPrice, setNegotiatedPrice] = useState('')
   const [negotiationNotes, setNegotiationNotes] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  // نافذة تأكيد موحّدة تحلّ محلّ confirm() الأصلية.
+  const [confirmAction, setConfirmAction] = useState<{ title: string; message: string; confirmLabel: string; onConfirm: () => void } | null>(null)
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [sendingReminder, setSendingReminder] = useState(false)
@@ -257,6 +258,20 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
     }
     loadData()
   }, [id, supabase, router])
+
+  // إعادة جلب الطلب وتحديث الحالة في المكان (بدل إعادة تحميل الصفحة).
+  const refreshRequest = async () => {
+    const { data } = await supabase
+      .from('publish_requests')
+      .select('*, influencer:influencers(name_ar, name_en)')
+      .eq('id', id)
+      .single()
+    if (data) {
+      setRequest(data as AdminRequest)
+      setNewStatus(data.status)
+      setAdminNotes(data.admin_notes ?? '')
+    }
+  }
 
   const handleReject = async () => {
     if (!request) return
@@ -494,7 +509,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
         showToast('تم إرسال الطلب للعميل')
-        window.location.reload()
+        await refreshRequest()
       } else {
         showToast(data.error ?? 'فشل إرسال الطلب', 'error')
       }
@@ -515,10 +530,10 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
   const storeRequestMeta = parseStoreRequestMeta(request.sub_option)
 
   const TABS: { key: TabKey; label: string }[] = [
-    { key: 'details', label: '📋 تفاصيل الطلب' },
-    ...(!storeRequestMeta ? [{ key: 'content' as TabKey, label: '🎨 المحتوى والتصاميم' }] : []),
-    { key: 'actions', label: '⚙️ الإجراءات' },
-    { key: 'log',     label: '🕓 سجل الإجراءات' },
+    { key: 'details', label: 'تفاصيل الطلب' },
+    ...(!storeRequestMeta ? [{ key: 'content' as TabKey, label: 'المحتوى والتصاميم' }] : []),
+    { key: 'actions', label: 'الإجراءات' },
+    { key: 'log',     label: 'سجل الإجراءات' },
   ]
 
   // مُولّد دالة onUsed للاستوديو (يُستخدم في المفرد والحملة)
@@ -629,7 +644,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                           <p className="text-xs text-[var(--muted)] bg-[var(--surface-2)] rounded-lg p-2">
                             🚀 هذه حملة من {campaignPosts.length} منشورات — لكل خبر استوديو مستقل خاص به.
                           </p>
-                          <CampaignAutoGenerator request={request} onFinished={() => window.location.reload()} />
+                          <CampaignAutoGenerator request={request} onFinished={() => { void refreshRequest() }} />
                           {campaignPosts.map((post: Record<string, unknown>, idx: number) => (
                             <details key={idx} className="group rounded-2xl border border-[var(--hairline)]/70 bg-[var(--surface-2)]/30">
                               <summary className="cursor-pointer list-none p-3 flex items-center gap-2 text-sm font-bold text-[var(--dark)]">
@@ -736,7 +751,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                 if (hasSentPostReview) return null
                 return (
                   <div className="space-y-4">
-                    {isCampaign && <CampaignReviewSender request={request} onSent={() => window.location.reload()} />}
+                    {isCampaign && <CampaignReviewSender request={request} onSent={() => { void refreshRequest() }} />}
                     <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
                     <h4 className="font-bold text-blue-700">📝 إرسال المحتوى للمراجعة</h4>
                     {isCampaign ? (
@@ -888,11 +903,12 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                       راجع ملاءمة الخبر وصحة البيانات والصور. عند القبول يبدأ التنفيذ ويُستهلك الرصيد المحجوز نهائياً.
                     </div>
                     <Button
-                      onClick={() => {
-                        if (confirm('هل راجعت الطلب وتريد قبوله وبدء التنفيذ؟ سيُستهلك الرصيد المحجوز.')) {
-                          handleUpdateStatus('in_progress', 'تمت مراجعة طلب العضوية وقبوله لبدء التنفيذ')
-                        }
-                      }}
+                      onClick={() => setConfirmAction({
+                        title: 'قبول طلب العضوية وبدء التنفيذ',
+                        message: 'هل راجعت الطلب وتريد قبوله وبدء التنفيذ؟ سيُستهلك الرصيد المحجوز.',
+                        confirmLabel: 'قبول وبدء التنفيذ',
+                        onConfirm: () => handleUpdateStatus('in_progress', 'تمت مراجعة طلب العضوية وقبوله لبدء التنفيذ'),
+                      })}
                       loading={saving}
                       className="w-full"
                     >
@@ -1106,13 +1122,16 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                 ) : !isFinalStatus(request.status) && (
                   <Button
                     variant="outline"
-                    onClick={() => {
-                      if (confirm('هل تريد تعليق هذا الطلب مؤقتاً؟ لن يُرسل أي إشعار للعميل.')) handleUpdateStatus('suspended')
-                    }}
+                    onClick={() => setConfirmAction({
+                      title: 'تعليق الطلب مؤقتًا',
+                      message: 'هل تريد تعليق هذا الطلب مؤقتاً؟ لن يُرسل أي إشعار للعميل.',
+                      confirmLabel: 'تعليق الطلب',
+                      onConfirm: () => handleUpdateStatus('suspended'),
+                    })}
                     loading={saving}
                     className="w-full border-slate-300 text-slate-700 hover:bg-slate-50"
                   >
-                    ⏸️ تعليق الطلب دون إشعار العميل
+                    تعليق الطلب دون إشعار العميل
                   </Button>
                 )}
                 {waitingForClient(request.status) && !adminActions.showStatusUpdate && !canConfirmPayment && (
@@ -1139,15 +1158,21 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                     disabled={sendingReminder || !request.client_email}
                     loading={sendingReminder}
                   >
-                    📧 إرسال تذكير للعميل
+                    إرسال تذكير للعميل
                   </Button>
+                </div>
+
+                {/* منطقة خطر — إجراءات لا رجعة فيها، مفصولة بصريًا عن الروتينية */}
+                <div className="mt-4 rounded-xl border border-red-200 bg-red-50/60 p-4 space-y-2">
+                  <p className="text-sm font-bold text-red-700">منطقة خطر</p>
+                  <p className="text-xs text-red-600">حذف الطلب نهائي ولا يمكن التراجع عنه.</p>
                   <Button
                     variant="outline"
                     onClick={() => setShowDeleteDialog(true)}
                     className="w-full border-red-300 text-red-700 hover:bg-red-50"
                     disabled={deleting}
                   >
-                    🗑️ حذف الطلب نهائياً
+                    حذف الطلب نهائياً
                   </Button>
                 </div>
               </div>
@@ -1211,6 +1236,20 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
           </div>
         </div>
       )}
+
+      {/* ── نافذة تأكيد موحّدة (بدل confirm الأصلية) ──────────────────── */}
+      {confirmAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--surface)] p-6">
+            <h3 className="mb-2 text-lg font-bold text-[var(--dark)]">{confirmAction.title}</h3>
+            <p className="text-sm text-[var(--muted)] whitespace-pre-line">{confirmAction.message}</p>
+            <div className="mt-5 flex gap-3">
+              <Button variant="outline" onClick={() => setConfirmAction(null)} className="flex-1" disabled={saving}>إلغاء</Button>
+              <Button onClick={() => { const fn = confirmAction.onConfirm; setConfirmAction(null); fn() }} loading={saving} className="flex-1">{confirmAction.confirmLabel}</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -1225,10 +1264,9 @@ function DetailsTab({ request }: { request: AdminRequest }) {
 
   return (
     <div className="space-y-5">
-      {(request.package_snapshot || request.partner_id) && <PartnerOrderPanel id={request.id} />}
       {/* ① بيانات العميل */}
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">👤 بيانات العميل</h2>
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">بيانات العميل</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <InfoRow label="الاسم">
             <ClientName name={request.client_name || ''} className="font-medium" />
@@ -1268,7 +1306,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
 
       {/* ② تفاصيل المنشور */}
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">📋 تفاصيل المنشور</h2>
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">تفاصيل المنشور</h2>
         <div className="space-y-4 text-sm">
           {influencerName && (
             <InfoRow label="المؤثر"><span className="font-bold text-green">{influencerName}</span></InfoRow>
@@ -1375,7 +1413,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {request.request_type === 'campaign' && Array.isArray(request.campaign_posts) && request.campaign_posts.length > 0 && (
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
           <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">
-            🚀 منشورات الحملة
+            منشورات الحملة
             <span className="text-xs bg-green/10 text-green-700 font-bold px-2 py-0.5 rounded-full mr-1">
               {request.campaign_posts.length} منشور
             </span>
@@ -1468,7 +1506,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
 
       {/* ③ الخدمات الإضافية */}
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">✨ الخدمات الإضافية</h2>
+        <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">الخدمات الإضافية</h2>
         {selectedExtras.length > 0 ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1505,7 +1543,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {request.admin_quoted_price != null && (
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-[var(--dark)] flex items-center gap-2">💰 معلومات التسعير</h2>
+            <h2 className="font-bold text-[var(--dark)] flex items-center gap-2">معلومات التسعير</h2>
             {request.auto_quoted_at && (
               <span className="text-xs bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded-full">🤖 تسعير تلقائي</span>
             )}
@@ -1548,7 +1586,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {/* ⑤ سجل التفاوض */}
       {(request.negotiation_round > 0 || request.original_quoted_price) && (
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">🤝 سجل التفاوض</h2>
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">سجل التفاوض</h2>
           <div className="space-y-3 text-sm">
             {request.original_quoted_price != null && (
               <div className="flex justify-between text-[var(--muted)]">
@@ -1600,7 +1638,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {/* ⑥ بيانات الدفع */}
       {request.paid_at && (
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5">
-          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">💳 بيانات الدفع</h2>
+          <h2 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">بيانات الدفع</h2>
           <div className="space-y-2 text-sm">
             <InfoRow label="تاريخ الدفع"><span className="font-medium text-green">{formatDate(request.paid_at)}</span></InfoRow>
             {request.payment_method && (
@@ -1630,7 +1668,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
       {/* ⑦ ملاحظات الإدارة */}
       {request.admin_notes && (
         <div className="bg-yellow-50 rounded-2xl border border-yellow-200 p-5">
-          <h2 className="font-bold text-yellow-800 mb-2 flex items-center gap-2">📝 ملاحظات الإدارة</h2>
+          <h2 className="font-bold text-yellow-800 mb-2 flex items-center gap-2">ملاحظات الإدارة</h2>
           <p className="text-sm text-yellow-700 whitespace-pre-line">{request.admin_notes}</p>
         </div>
       )}
@@ -1671,7 +1709,7 @@ function ActivityTab({ request }: { request: AdminRequest }) {
 
   return (
     <div className="bg-[var(--surface)] rounded-2xl border border-[var(--hairline)] p-5" dir="rtl">
-      <h3 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">🕓 سجل الإجراءات على الطلب</h3>
+      <h3 className="font-bold text-[var(--dark)] mb-4 flex items-center gap-2">سجل الإجراءات على الطلب</h3>
       {evs.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">لا يوجد سجل بعد.</p>
       ) : (
