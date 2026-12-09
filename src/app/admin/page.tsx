@@ -168,25 +168,6 @@ export default function AdminStatsPage() {
 
   useEffect(() => {
     const load = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        router.push("/auth/login");
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-      if (profile?.role !== "admin") {
-        router.push("/dashboard");
-        return;
-      }
-
       const { count: totalCount } = await supabase
         .from("publish_requests")
         .select("id", { count: "exact", head: true });

@@ -52,11 +52,6 @@ export default function AdminCategoriesPage() {
   const [extForm, setExtForm] = useState({ id: '', name_ar: '', icon: '📋', default_price: 0, category_only: '', sort_order: 0 })
 
   const loadData = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { router.push('/auth/login'); return }
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-    if (profile?.role !== 'admin') { router.push('/dashboard'); return }
-
     const [catsRes, extsRes] = await Promise.all([
       supabase.from('categories').select('*').order('sort_order'),
       supabase.from('extras').select('*').order('sort_order'),

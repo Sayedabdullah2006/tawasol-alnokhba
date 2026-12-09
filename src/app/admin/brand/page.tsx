@@ -21,12 +21,6 @@ export default function AdminBrandPage() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
-    // Verify admin
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { router.push('/auth/login'); return }
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-    if (profile?.role !== 'admin') { router.push('/dashboard'); return }
-
     const res = await fetch('/api/admin/brand-settings')
     if (res.ok) {
       const data = await res.json()

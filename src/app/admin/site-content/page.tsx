@@ -26,12 +26,6 @@ export default function AdminSiteContentPage() {
   const [categories, setCategories] = useState<CategoryRow[]>([])
 
   const load = useCallback(async () => {
-    // Verify admin
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { router.push('/auth/login'); return }
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-    if (profile?.role !== 'admin') { router.push('/dashboard'); return }
-
     const [res, cats] = await Promise.all([
       fetch('/api/admin/site-content'),
       supabase.from('categories').select('id, name_ar, icon').order('sort_order'),

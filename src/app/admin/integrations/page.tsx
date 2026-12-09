@@ -53,10 +53,6 @@ function IntegrationsInner() {
 
   useEffect(() => {
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { router.push('/auth/login'); return }
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-      if (profile?.role !== 'admin') { router.push('/dashboard'); return }
       // حالة الربط الأولية
       const res = await fetch('/api/postpulse/accounts')
       setConnected(res.ok)
