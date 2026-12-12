@@ -28,6 +28,14 @@
 .price { color: #f2d396; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .plan[data-selected="true"] .price { color: inherit; }
 
+/* قاعدة البوّابة العامة `[data-portal-area] th { color:#14366E }` تلوّن رؤوس
+   جداول البوّابة الفاتحة بالنيلي الداكن، وتتسرّب إلى رؤوس هذا الجدول الداكن
+   فتجعل النص داكنًا على خلفية داكنة. نعيد فرض الألوان الفاتحة بأولويّة أعلى. */
+.root .table tbody th { color: #edf3ff; }
+.root .table .key { color: #f4f7ff; }
+.root .table .plan { color: #f4f7ff; }
+.root .table .plan[data-selected="true"] { color: #10213a; }
+
 .root .choose {
   display: block;
   width: 100%;
