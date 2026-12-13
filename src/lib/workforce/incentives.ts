@@ -70,8 +70,6 @@ export const PREVIEW_ASSUMPTIONS: { [K in DecisionKey]: keyof (typeof DECISIONS)
 };
 
 export type PolicyConfig = {
-  fixed: { basic: string; allowances: { name: string; amount: string }[] };
-  probation_days: number;
   allowance: { enabled: boolean; cap: string; minimum_tasks: number; stages: AllowanceStage[] };
   commission: {
     enabled: boolean;
@@ -84,7 +82,7 @@ export type PolicyConfig = {
   decisions: Decisions;
 };
 export type PolicyRow = {
-  id: string; kind: "template" | "employee"; employee_id: string | null; template_id: string | null;
+  id: string; kind: "template" | "employee"; lineage: string; employee_id: string | null; template_id: string | null;
   name: string; version: number; effective_from: string | null; status: "draft" | "active" | "archived";
   reason: string; config: PolicyConfig; created_at: string; activated_at: string | null;
 };
@@ -183,15 +181,7 @@ const source = (value: unknown): IncentiveSource => {
 /** Normalises a policy and rejects overlaps, gaps, bad weights and conflicting values. */
 export function validatePolicyConfig(value: unknown): PolicyConfig {
   const data = record(value, "السياسة");
-  const fixedData = record(data.fixed, "الثابت الشهري");
-  const fixed = {
-    basic: money(fixedData.basic, "الراتب الأساسي"),
-    allowances: list(fixedData.allowances, "البدلات الثابتة", 20).map((raw) => {
-      const item = record(raw, "البدل");
-      return { name: textField(item.name, "اسم البدل", 2, 80), amount: money(item.amount, "قيمة البدل") };
-    }),
-  };
-  const probation_days = integer(data.probation_days, "فترة التجربة بالأيام", 0, 365);
+  // Fixed salary and probation belong to the employee's own compensation record, not to the incentive policy.
   const a = record(data.allowance, "بدل الأداء");
   const cap = money(a.cap, "سقف بدل الأداء");
   const stages = list(a.stages, "مراحل البدل", 12).map((raw, index): AllowanceStage => {
@@ -262,7 +252,7 @@ export function validatePolicyConfig(value: unknown): PolicyConfig {
   }
   if (Object.keys(d).some((key) => !Object.hasOwn(DECISIONS, key))) throw new WorkforceError("قرار غير معروف");
   if (!allowance.enabled && !commission.enabled) throw new WorkforceError("فعّل بدل الأداء أو العمولة على الأقل");
-  return { fixed, probation_days, allowance, commission, decisions };
+  return { allowance, commission, decisions };
 }
 export function pendingDecisions(config: PolicyConfig): DecisionKey[] {
   return (Object.keys(DECISIONS) as DecisionKey[]).filter((key) => config.decisions[key] === null);
@@ -272,18 +262,16 @@ export function pendingDecisions(config: PolicyConfig): DecisionKey[] {
 
 const comp = (key: string, src: IncentiveSource, amount: string, target: string): AllowanceComponent => ({ key, source: src, amount, target });
 const track = (key: string, src: IncentiveSource, target: string | null): TrackingTarget => ({ key, source: src, target });
-/** Samia's sales representative model. A template only: activation needs a real employee and owner decisions. */
-export function samiaTemplate(): PolicyConfig {
+/** Default sales template for any employee: copied into an employee policy, then edited from the admin panel. */
+export function defaultSalesTemplate(): PolicyConfig {
   const tiers: CommissionTier[] = [
     { from: "0.00", to: "10000.00", rate: "10" }, { from: "10000.00", to: "20000.00", rate: "15" },
     { from: "20000.00", to: "30000.00", rate: "20" }, { from: "30000.00", to: "40000.00", rate: "25" },
     { from: "40000.00", to: "50000.00", rate: "30" }, { from: "50000.00", to: null, rate: "35" },
   ];
   return {
-    fixed: { basic: "3200.00", allowances: [{ name: "بدل سكن", amount: "800.00" }, { name: "بدل نقل", amount: "500.00" }, { name: "بدل اتصال", amount: "500.00" }] },
-    probation_days: 180,
     allowance: {
-      enabled: true, cap: "1000.00", minimum_tasks: 5,
+      enabled: true, cap: "1000.00", minimum_tasks: 4,
       stages: [
         { from_month: 1, to_month: 1,
           components: [comp("opportunities", "qualified_opportunities", "300.00", "8.00"), comp("meetings", "meetings_quotes", "200.00", "4.00"), comp("tasks", "task_score", "500.00", "100.00")],
@@ -297,7 +285,8 @@ export function samiaTemplate(): PolicyConfig {
       ],
     },
     commission: { enabled: true, basis: "collected_net_profit", beneficiary: "source", tiers, preapproval_origins: ["company", "existing_client", "renewal"], renewal_requires_negotiation: true },
-    decisions: { partial_start_month: null, late_cost_approval: null, refund_after_payout: null, payout_cycle: null, meeting_quote_same_opportunity: null },
+    // Owner decisions approved on 2026-12-13; every policy can still change them in a new version.
+    decisions: { partial_start_month: "prorated", late_cost_approval: "wait", refund_after_payout: "offset_same_deal", payout_cycle: "next_month", meeting_quote_same_opportunity: "count_once" },
   };
 }
 

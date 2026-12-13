@@ -3,14 +3,14 @@ import {randomUUID} from 'node:crypto';
 import {createIncentiveDB,command,ids,setTime} from './incentive-db.mjs';
 import {payrollSnapshot} from './payroll-attendance-db.mjs';
 import {defaultSalesPlan,evaluateSales} from '../../src/lib/workforce/sales.ts';
-import {samiaTemplate,addMonths} from '../../src/lib/workforce/incentives.ts';
+import {defaultSalesTemplate,addMonths} from '../../src/lib/workforce/incentives.ts';
 // The shipped sales CRM stamps activities with the database clock, so the cycle runs in the real current
 // Riyadh month and the incentive clock (work_now) moves forward to close it.
 export const MONTH=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
 export const NEXT=addMonths(MONTH,1),M2=addMonths(MONTH,2),M3=addMonths(MONTH,3),D1=MONTH+'-01',YM=MONTH.replace('-','');
 export const SERVICE_INDEX=(Number(MONTH.slice(0,4))-2026)*12+Number(MONTH.slice(5,7))-10+1;
-export const decided={...samiaTemplate().decisions,partial_start_month:'counts',late_cost_approval:'wait',refund_after_payout:'offset_same_deal',payout_cycle:'next_month',meeting_quote_same_opportunity:'count_both'};
-export const config=()=>({...samiaTemplate(),decisions:decided});
+export const decided={...defaultSalesTemplate().decisions,partial_start_month:'counts',late_cost_approval:'wait',refund_after_payout:'offset_same_deal',payout_cycle:'next_month',meeting_quote_same_opportunity:'count_both'};
+export const config=()=>({...defaultSalesTemplate(),decisions:decided});
 export async function sales(db,cmd,payload={},actor=ids.admin,month=MONTH,key=randomUUID()){
  const snap=(await db.query('select wf_sales_snapshot($1,$2) d',[ids.admin,month+'-01'])).rows[0].d;
  return(await db.query('select wf_sales_command($1,$2,$3,$4,$5,$6) d',[actor,month+'-01',snap.month?.version??0,cmd,payload,key])).rows[0].d;
@@ -24,7 +24,7 @@ export async function cycle(){
  await sales(db,'create_month',{closing_employee_id:ids.en});
  await sales(db,'save_plan',{employee_id:ids.en,...defaultSalesPlan(MONTH,true),reason:'خطة نوفمبر'});
  await sales(db,'publish',{});
- const tpl=await command(db,'save_template',{name:'نموذج سامية',config:config(),reason:'قالب المبيعات المعتمد'});
+ const tpl=await command(db,'save_template',{name:'قالب المبيعات',config:config(),reason:'قالب المبيعات المعتمد'});
  const draft=await command(db,'save_policy',{employee_id:ids.en,template_id:tpl.id,name:'سياسة نور',effective_from:D1,config:config(),preview:{month:MONTH,total:'0.00'},reason:'نسخة من القالب'});
  await command(db,'activate_policy',{id:draft.id,reason:'تفعيل بعد المعاينة'});
  const account=randomUUID(),opp=randomUUID();

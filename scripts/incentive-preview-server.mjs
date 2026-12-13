@@ -16,7 +16,7 @@ http.createServer(async(req,res)=>{
  try{
   if(req.method==='OPTIONS')return send(res,204,{});
   const url=new URL(req.url,'http://localhost');const as=url.searchParams.get('as')??'admin';
-  if(url.pathname==='/payroll')return send(res,200,{statement:await statement(db,ids.en,url.searchParams.get('month')??NEXT)});
+  if(url.pathname==='/payroll')return send(res,200,{statement:await statement(db,url.searchParams.get('employee_id')??ids.en,url.searchParams.get('month')??NEXT)});
   if(url.pathname!=='/incentives')return send(res,404,{error:'غير موجود'});
   const deps=coreDeps(db,actor(as));
   if(req.method==='GET')return send(res,200,await buildView(deps,url.searchParams.get('employee_id')??ids.en,url.searchParams.get('month')??MONTH));

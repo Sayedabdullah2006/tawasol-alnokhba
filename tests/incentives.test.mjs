@@ -1,13 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {samiaTemplate,validatePolicyConfig,tieredCommission,halalas,riyals,computeIncentives,policyForMonth,servicePosition,variances,pendingDecisions,scopeForEmployee} from '../src/lib/workforce/incentives.ts';
+import {defaultSalesTemplate,validatePolicyConfig,tieredCommission,halalas,riyals,computeIncentives,policyForMonth,servicePosition,variances,pendingDecisions,scopeForEmployee} from '../src/lib/workforce/incentives.ts';
 
-const SAMIA='samia',OTHER='other';
-const decided=()=>{const c=samiaTemplate();c.decisions={partial_start_month:'counts',late_cost_approval:'wait',refund_after_payout:'offset_same_deal',payout_cycle:'next_month',meeting_quote_same_opportunity:'count_both'};return c;};
-const policy=(config=decided(),id='p1',version=1)=>({id,version,name:'نموذج سامية',config});
+const SAMIA='rep',OTHER='other';
+const decided=()=>{const c=defaultSalesTemplate();c.decisions={partial_start_month:'counts',late_cost_approval:'wait',refund_after_payout:'offset_same_deal',payout_cycle:'next_month',meeting_quote_same_opportunity:'count_both'};return c;};
+const policy=(config=decided(),id='p1',version=1)=>({id,version,name:'قالب المبيعات',config});
 const task=(score,extra={})=>({score,eligible:score===null?2:5,required:5,pending:0,assigned:score===null?2:6,...extra});
 let seq=0;const id=p=>`${p}-${String(++seq).padStart(4,'0')}`;
 /** Builds approved CRM facts the way the RPC returns them. */
-function facts({start='2026-09-01',employee=SAMIA}={}){return{employee:{id:employee,full_name:'سامية',start_date:start,status:'active'},activities:[],opportunities:[],financials:[],costs:[],accruals:[]};}
+function facts({start='2026-09-01',employee=SAMIA}={}){return{employee:{id:employee,full_name:'موظفة المبيعات',start_date:start,status:'active'},activities:[],opportunities:[],financials:[],costs:[],accruals:[]};}
 function opportunity(f,{source=f.employee.id,closer=f.employee.id,origin='employee',vat='excluded',confirmed=true,created='2026-08-01T08:00:00+00:00'}={}){
  const o={id:id('opp'),title:`فرصة ${seq}`,account_id:id('acc'),account_name:'جهة',account_has_contact:true,source_employee_id:source,closing_employee_id:closer,need:'احتياج موثق',next_action:'اجتماع متابعة',created_at:created};
  f.opportunities.push(o);f.financials.push({opportunity_id:o.id,origin,vat_mode:vat,vat_rate:'15',costs_confirmed:confirmed,beneficiary_id:null,preapproved_at:null,renewal_participation:'',version:1});return o;
@@ -18,10 +18,15 @@ function deal(f,collections,{costs=[],contract,...opts}={}){const o=opportunity(
 function activity(f,month,{opps=0,meetings=0}){for(let i=0;i<opps;i++){const o=opportunity(f);act(f,'qualified',o,`${month}-0${1+i%9}`);}for(let i=0;i<meetings;i++){const o=opportunity(f);act(f,'meeting',o,`${month}-1${i%9}`);}}
 const run=(f,month,score,config)=>computeIncentives(f,policy(config),month,task(score));
 
-test('Samia template is valid, needs owner decisions, and its fixed pay is 5,000',()=>{
- const t=samiaTemplate();const v=validatePolicyConfig(t);
- assert.equal(riyals([v.fixed.basic,...v.fixed.allowances.map(a=>a.amount)].reduce((s,x)=>s+halalas(x),0n)),'5000.00');
- assert.deepEqual(pendingDecisions(v).sort(),['late_cost_approval','meeting_quote_same_opportunity','partial_start_month','payout_cycle','refund_after_payout']);
+test('default sales template is generic, carries the approved owner decisions and a minimum of 4 tasks',()=>{
+ const t=defaultSalesTemplate();const v=validatePolicyConfig(t);
+ assert.equal(pendingDecisions(v).length,0);
+ assert.deepEqual(v.decisions,{partial_start_month:'prorated',late_cost_approval:'wait',refund_after_payout:'offset_same_deal',payout_cycle:'next_month',meeting_quote_same_opportunity:'count_once'});
+ assert.equal(v.allowance.minimum_tasks,4);assert.equal('fixed' in v,false);assert.equal('probation_days' in v,false);
+ // Fixed pay is the employee's own salary record, so the template has nothing employee-specific.
+ assert.ok(!JSON.stringify(t).includes('3200'));
+ const undecided=validatePolicyConfig({...t,decisions:{partial_start_month:null,late_cost_approval:null,refund_after_payout:null,payout_cycle:null,meeting_quote_same_opportunity:null}});
+ assert.deepEqual(pendingDecisions(undecided).sort(),['late_cost_approval','meeting_quote_same_opportunity','partial_start_month','payout_cycle','refund_after_payout']);
  for(const stage of v.allowance.stages)assert.equal(riyals(stage.components.reduce((s,c)=>s+halalas(c.amount),0n)),'1000.00');
 });
 
@@ -45,7 +50,7 @@ test('new allowance cases: 1,000 / 770 / 700 / 930',()=>{
 });
 
 test('commission tiers on the monthly total',()=>{
- const tiers=samiaTemplate().commission.tiers;
+ const tiers=defaultSalesTemplate().commission.tiers;
  const expected={0:'0.00',10000:'1000.00',20000:'2500.00',30000:'4500.00',40000:'7000.00',50000:'10000.00',75000:'18750.00',100000:'27500.00'};
  for(const [profit,amount] of Object.entries(expected))assert.equal(tieredCommission(halalas(String(profit)),tiers).total,amount,`profit ${profit}`);
  // one halala before and after every boundary
@@ -146,7 +151,7 @@ test('month transitions, partial joining month decisions and policy versions',()
  assert.equal(servicePosition(ex,'2026-10-01','2026-10').index,1,'joining on the 1st is not partial');
  const pr=decided();pr.decisions.partial_start_month='prorated';const f=facts({start:'2026-11-16'});activity(f,'2026-11',{opps:8,meetings:4});
  const r=computeIncentives(f,policy(pr),'2026-11',task(100));assert.equal(r.allowance.cap,'500.00');assert.equal(r.allowance.components.find(x=>x.key==='opportunities').target,'4.00');assert.equal(r.allowance.amount,'500.00');
- const undecided=samiaTemplate();assert.equal(servicePosition(undecided,'2026-10-20','2026-10').assumed,true);
+ const undecided={...defaultSalesTemplate(),decisions:{partial_start_month:null,late_cost_approval:null,refund_after_payout:null,payout_cycle:null,meeting_quote_same_opportunity:null}};assert.equal(servicePosition(undecided,'2026-10-20','2026-10').assumed,true);
  const rows=[{id:'v1',kind:'employee',status:'active',effective_from:'2026-10-01',version:1},{id:'v2',kind:'employee',status:'active',effective_from:'2027-01-01',version:2},{id:'d',kind:'employee',status:'draft',effective_from:'2026-12-01',version:3}];
  assert.equal(policyForMonth(rows,'2026-12').id,'v1');assert.equal(policyForMonth(rows,'2027-02').id,'v2');assert.equal(policyForMonth(rows,'2026-09'),null);
 });
@@ -163,7 +168,7 @@ test('two employees on different policies are independent; a third without polic
 });
 
 test('policy validation rejects overlaps, gaps, over-cap stages and bad tiers',()=>{
- const bad=fn=>{const c=samiaTemplate();fn(c);return()=>validatePolicyConfig(c);};
+ const bad=fn=>{const c=defaultSalesTemplate();fn(c);return()=>validatePolicyConfig(c);};
  assert.throws(bad(c=>{c.allowance.stages[1].from_month=3;c.allowance.stages[1].to_month=3;}),/فجوة|تداخل/);
  assert.throws(bad(c=>{c.allowance.stages[2].to_month=12;}),/مستمرة/);
  assert.throws(bad(c=>{c.allowance.stages[0].components[0].amount='900.00';}),/يتجاوز السقف/);

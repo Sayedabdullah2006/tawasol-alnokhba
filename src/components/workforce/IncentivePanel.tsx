@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import type { IncentiveView } from "@/lib/workforce/incentive-core";
 import {
-  DECISIONS, INCENTIVE_SOURCES, samiaTemplate, validatePolicyConfig,
-  type DecisionKey, type IncentiveResult, type PolicyConfig, type PolicyRow,
+  DECISIONS, INCENTIVE_SOURCES, defaultSalesTemplate, validatePolicyConfig,
+  type AllowanceStage, type CommissionTier, type DecisionKey, type IncentiveResult, type IncentiveSource, type PolicyConfig, type PolicyRow,
 } from "@/lib/workforce/incentives";
 import IncentiveReport, { ACCRUAL_KIND, money } from "./IncentiveReport";
 import { api, controlClass, Field, Notice, Panel } from "./shared";
@@ -215,50 +215,87 @@ function Deal({ view, opp, busy, run }: { view: IncentiveView; opp: IncentiveVie
   );
 }
 
+const SOURCES = Object.keys(INCENTIVE_SOURCES) as IncentiveSource[];
+const PREAPPROVAL = ["company", "existing_client", "renewal"] as const;
+const componentKey = (s: IncentiveSource) => s;
+const trackingKey = (s: IncentiveSource) => `track_${s}`;
+/** Stages and tiers stay contiguous while the admin edits them: each starts where the previous one ends, the last is open. */
+function chainStages(stages: AllowanceStage[]) {
+  stages.forEach((s, i) => {
+    s.from_month = i === 0 ? 1 : (stages[i - 1].to_month ?? stages[i - 1].from_month) + 1;
+    if (i === stages.length - 1) s.to_month = null;
+    else if (s.to_month === null || s.to_month < s.from_month) s.to_month = s.from_month;
+  });
+}
+function chainTiers(tiers: CommissionTier[]) {
+  tiers.forEach((t, i) => {
+    if (i === 0) t.from = "0.00"; else t.from = tiers[i - 1].to ?? t.from;
+    if (i === tiers.length - 1) t.to = null;
+  });
+}
+
 function Policies({ view, employeeId, busy, run, setError }: { view: IncentiveView; employeeId: string; busy: string; run: Run; setError: (m: string) => void }) {
   const policies = view.facts.policies as PolicyRow[];
   const templates = view.facts.templates as PolicyRow[];
   const current = policies.filter((p) => p.status === "active").at(-1);
-  const [config, setConfig] = useState<PolicyConfig>(() => clone(current?.config ?? templates[0]?.config ?? samiaTemplate()));
+  const [config, setConfig] = useState<PolicyConfig>(() => clone(current?.config ?? templates[0]?.config ?? defaultSalesTemplate()));
   const [templateId, setTemplateId] = useState<string>(templates[0]?.id ?? "");
+  const [templateName, setTemplateName] = useState(templates[0]?.name ?? "قالب المبيعات");
   const [name, setName] = useState(current?.name ?? `سياسة ${view.facts.employee.full_name}`);
   const [effective, setEffective] = useState(`${view.facts.today.slice(0, 7)}-01`);
   const [trial, setTrial] = useState(view.month);
   const [preview, setPreview] = useState<Preview | null>(null);
   const edit = (fn: (c: PolicyConfig) => void) => setConfig((c) => { const n = clone(c); fn(n); setPreview(null); return n; });
+  const selected = templates.find((t) => t.id === templateId);
 
+  const valid = () => { try { validatePolicyConfig(config); return true; } catch (e) { setError((e as Error).message); return false; } };
   const showPreview = async () => {
-    try { validatePolicyConfig(config); } catch (e) { setError((e as Error).message); return; }
+    if (!valid()) return;
     try { setPreview(await api<Preview>("/api/workforce/incentives", { method: "POST", body: JSON.stringify({ command: "preview", request_key: crypto.randomUUID(), payload: { employee_id: employeeId, month: trial, config } }) })); }
     catch (e) { setError((e as Error).message); }
   };
+  const saveTemplate = (asVersion: boolean) => { if (valid()) run(asVersion ? `tpl-${selected?.lineage}` : "tpl-new", "save_template", { lineage: asVersion ? selected?.lineage : null, name: templateName, config }); };
   const comp = view.facts.compensation;
+  const remove = "rounded-lg px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-40";
   return (
     <section className="space-y-4 rounded-2xl border border-[var(--hairline)] p-4">
       <h3 className="font-bold text-[var(--dark)]">سياسة الأهلية</h3>
       <p className="text-xs leading-6 text-[var(--muted)]">
-        الراتب الثابت من إعداد الراتب الحالي: {comp ? `${money(comp.basic_salary)} أساسي + ${comp.allowances.map((a) => `${a.title ?? a.name ?? "بدل"} ${money(a.amount)}`).join(" + ")}` : "لا يوجد إعداد راتب"}. التعديل يُحفظ إصدارًا جديدًا بتاريخ سريان؛ لا يغيّر الأشهر السابقة ولا الموظفين الآخرين.
+        الراتب الثابت يُقرأ من إعداد الراتب في ملف الموظف ويُعدّل من هناك: {comp ? `${money(comp.basic_salary)} أساسي + ${comp.allowances.map((a) => `${a.title ?? a.name ?? "بدل"} ${money(a.amount)}`).join(" + ")}` : "لا يوجد إعداد راتب"}. تعديل السياسة يُحفظ إصدارًا جديدًا بتاريخ سريان؛ لا يغيّر الأشهر السابقة ولا الموظفين الآخرين.
       </p>
       <ul className="space-y-2 text-sm">
         {policies.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--surface-2)] px-3 py-2">
             <span>{p.name} · الإصدار {p.version} · يسري من {p.effective_from} · {{ draft: "مسودة", active: "سارية", archived: "مؤرشفة" }[p.status]}{(p as PolicyRow & { preview?: { total?: string } }).preview?.total ? ` · معاينة ${money((p as PolicyRow & { preview: { total: string } }).preview.total)}` : ""}</span>
             <span className="flex gap-2">
+              <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => { setConfig(clone(p.config)); setName(p.name); setPreview(null); }}>نسخ للتعديل</Button>
               {p.status === "draft" && <Button size="sm" disabled={!!busy} onClick={() => run(`act-${p.id}`, "activate_policy", { id: p.id })}>تفعيل</Button>}
               {p.status !== "archived" && <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run(`arc-${p.id}`, "archive_policy", { id: p.id })}>أرشفة</Button>}
             </span>
           </li>
         ))}
-        {!policies.length && <li className="text-[var(--muted)]">لا توجد سياسة؛ الموظفة على النظام السابق.</li>}
+        {!policies.length && <li className="text-[var(--muted)]">لا توجد سياسة سارية؛ يبقى كشف الراتب على النظام السابق.</li>}
       </ul>
 
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Field label="القالب" id="p-tpl">
-          <select id="p-tpl" className={controlClass} value={templateId} onChange={(e) => { setTemplateId(e.target.value); const t = templates.find((x) => x.id === e.target.value); edit((c) => Object.assign(c, clone(t?.config ?? samiaTemplate()))); }}>
-            {templates.map((t) => <option key={t.id} value={t.id}>{t.name} (إصدار {t.version})</option>)}
-            <option value="">نموذج سامية الافتراضي</option>
-          </select>
-        </Field>
+      <div className="space-y-3 rounded-xl bg-[var(--surface-2)] p-3">
+        <p className="text-sm font-bold">القوالب</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="البدء من قالب" id="p-tpl">
+            <select id="p-tpl" className={controlClass} value={templateId} onChange={(e) => { setTemplateId(e.target.value); const t = templates.find((x) => x.id === e.target.value); setTemplateName(t?.name ?? "قالب المبيعات"); edit((c) => Object.assign(c, clone(t?.config ?? defaultSalesTemplate()))); }}>
+              {templates.map((t) => <option key={t.id} value={t.id}>{t.name} (إصدار {t.version})</option>)}
+              <option value="">القالب الافتراضي للمبيعات</option>
+            </select>
+          </Field>
+          <Field label="اسم القالب" id="p-tname"><input id="p-tname" className={controlClass} value={templateName} onChange={(e) => setTemplateName(e.target.value)} /></Field>
+        </div>
+        <p className="text-xs text-[var(--muted)]">حفظ الإعدادات الحالية قالبًا يجعلها متاحة لأي موظف يُضاف لاحقًا. الإصدار الجديد لا يغيّر سياسات الموظفين القائمة.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => saveTemplate(false)}>حفظ كقالب جديد</Button>
+          <Button size="sm" variant="outline" disabled={!!busy || !selected} onClick={() => saveTemplate(true)}>حفظ إصدار جديد من القالب المحدد</Button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
         <Field label="اسم السياسة" id="p-name"><input id="p-name" className={controlClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="يسري من" id="p-eff"><input id="p-eff" type="month" className={controlClass} value={effective.slice(0, 7)} onChange={(e) => setEffective(`${e.target.value}-01`)} /></Field>
         <Field label="شهر المعاينة" id="p-trial"><input id="p-trial" type="month" className={controlClass} value={trial} onChange={(e) => setTrial(e.target.value)} /></Field>
@@ -270,52 +307,91 @@ function Policies({ view, employeeId, busy, run, setError }: { view: IncentiveVi
         <Field label="الحد الأدنى للمهام المؤهلة" id="p-min"><input id="p-min" inputMode="numeric" className={controlClass} value={config.allowance.minimum_tasks} onChange={(e) => edit((c) => { c.allowance.minimum_tasks = Number(e.target.value) || 0; })} /></Field>
       </div>
       <div className="space-y-3">
-        {config.allowance.stages.map((s, i) => (
-          <div key={i} className="overflow-x-auto rounded-xl border border-[var(--hairline)] p-3">
-            <p className="mb-2 text-sm font-bold">الشهر {s.from_month}{s.to_month === null ? " فما بعده" : s.to_month !== s.from_month ? ` إلى ${s.to_month}` : ""} من الخدمة</p>
-            <table className="w-full min-w-[520px] text-xs">
-              <thead><tr className="text-[var(--muted)]"><th className="p-1 text-start">البند</th><th className="p-1 text-start">المبلغ</th><th className="p-1 text-start">المستهدف</th></tr></thead>
-              <tbody>
-                {s.components.map((c, j) => (
-                  <tr key={c.key}>
-                    <td className="p-1">{INCENTIVE_SOURCES[c.source]}</td>
-                    <td className="p-1"><input aria-label="المبلغ" inputMode="decimal" className={controlClass} value={c.amount} onChange={(e) => edit((x) => { x.allowance.stages[i].components[j].amount = e.target.value; })} /></td>
-                    <td className="p-1">{c.source === "task_score" ? "100" : <input aria-label="المستهدف" inputMode="decimal" className={controlClass} value={c.target} onChange={(e) => edit((x) => { x.allowance.stages[i].components[j].target = e.target.value; })} />}</td>
-                  </tr>
-                ))}
-                {s.tracking.map((t, j) => (
-                  <tr key={t.key} className="text-[var(--muted)]">
-                    <td className="p-1">{INCENTIVE_SOURCES[t.source]} (متابعة فقط)</td><td className="p-1">—</td>
-                    <td className="p-1"><input aria-label="مستهدف المتابعة" inputMode="decimal" className={controlClass} value={t.target ?? ""} placeholder="غير مطلوب" onChange={(e) => edit((x) => { x.allowance.stages[i].tracking[j].target = e.target.value === "" ? null : e.target.value; })} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ))}
+        {config.allowance.stages.map((s, i) => {
+          const last = i === config.allowance.stages.length - 1;
+          const used = new Set(s.components.map((c) => c.source));
+          const tracked = new Set(s.tracking.map((t) => t.source));
+          return (
+            <div key={i} className="overflow-x-auto rounded-xl border border-[var(--hairline)] p-3">
+              <div className="mb-2 flex flex-wrap items-end gap-2">
+                <p className="text-sm font-bold">المرحلة {i + 1}: من الشهر {s.from_month}</p>
+                {last ? <span className="text-sm">فما بعده من الخدمة</span> : (
+                  <label className="flex items-center gap-2 whitespace-nowrap text-sm">إلى الشهر
+                    <input aria-label={`نهاية المرحلة ${i + 1}`} inputMode="numeric" className={`${controlClass} w-20`} value={s.to_month ?? ""} onChange={(e) => edit((x) => { x.allowance.stages[i].to_month = Number(e.target.value) || s.from_month; chainStages(x.allowance.stages); })} />
+                  </label>
+                )}
+                <button type="button" className={remove} disabled={config.allowance.stages.length < 2} onClick={() => edit((x) => { x.allowance.stages.splice(i, 1); chainStages(x.allowance.stages); })}>حذف المرحلة</button>
+              </div>
+              <table className="w-full min-w-[560px] text-xs">
+                <thead><tr className="text-[var(--muted)]"><th className="p-1 text-start">البند</th><th className="p-1 text-start">المبلغ</th><th className="p-1 text-start">المستهدف</th><th /></tr></thead>
+                <tbody>
+                  {s.components.map((c, j) => (
+                    <tr key={c.key}>
+                      <td className="p-1">
+                        <select aria-label="مصدر البند" className={controlClass} value={c.source} onChange={(e) => edit((x) => { const src = e.target.value as IncentiveSource; Object.assign(x.allowance.stages[i].components[j], { source: src, key: componentKey(src), target: src === "task_score" ? "100.00" : c.target }); })}>
+                          {SOURCES.filter((src) => src === c.source || !used.has(src)).map((src) => <option key={src} value={src}>{INCENTIVE_SOURCES[src]}</option>)}
+                        </select>
+                      </td>
+                      <td className="p-1"><input aria-label="المبلغ" inputMode="decimal" className={controlClass} value={c.amount} onChange={(e) => edit((x) => { x.allowance.stages[i].components[j].amount = e.target.value; })} /></td>
+                      <td className="p-1">{c.source === "task_score" ? "100" : <input aria-label="المستهدف" inputMode="decimal" className={controlClass} value={c.target} onChange={(e) => edit((x) => { x.allowance.stages[i].components[j].target = e.target.value; })} />}</td>
+                      <td className="p-1"><button type="button" className={remove} onClick={() => edit((x) => { x.allowance.stages[i].components.splice(j, 1); })}>حذف</button></td>
+                    </tr>
+                  ))}
+                  {s.tracking.map((t, j) => (
+                    <tr key={t.key} className="text-[var(--muted)]">
+                      <td className="p-1">
+                        <select aria-label="مؤشر المتابعة" className={controlClass} value={t.source} onChange={(e) => edit((x) => { const src = e.target.value as IncentiveSource; Object.assign(x.allowance.stages[i].tracking[j], { source: src, key: trackingKey(src) }); })}>
+                          {SOURCES.filter((src) => src !== "task_score" && (src === t.source || !tracked.has(src))).map((src) => <option key={src} value={src}>{INCENTIVE_SOURCES[src]} (متابعة فقط)</option>)}
+                        </select>
+                      </td>
+                      <td className="p-1">—</td>
+                      <td className="p-1"><input aria-label="مستهدف المتابعة" inputMode="decimal" className={controlClass} value={t.target ?? ""} placeholder="غير مطلوب" onChange={(e) => edit((x) => { x.allowance.stages[i].tracking[j].target = e.target.value === "" ? null : e.target.value; })} /></td>
+                      <td className="p-1"><button type="button" className={remove} onClick={() => edit((x) => { x.allowance.stages[i].tracking.splice(j, 1); })}>حذف</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="ghost" disabled={used.size >= SOURCES.length} onClick={() => edit((x) => { const src = SOURCES.find((v) => !used.has(v))!; x.allowance.stages[i].components.push({ key: componentKey(src), source: src, amount: "0.00", target: src === "task_score" ? "100.00" : "1.00" }); })}>+ بند مدفوع</Button>
+                <Button size="sm" variant="ghost" disabled={SOURCES.every((v) => v === "task_score" || tracked.has(v))} onClick={() => edit((x) => { const src = SOURCES.find((v) => v !== "task_score" && !tracked.has(v))!; x.allowance.stages[i].tracking.push({ key: trackingKey(src), source: src, target: null }); })}>+ مؤشر متابعة</Button>
+              </div>
+            </div>
+          );
+        })}
+        <Button size="sm" variant="outline" onClick={() => edit((x) => { const st = x.allowance.stages; const lastStage = st[st.length - 1]; lastStage.to_month = lastStage.from_month; st.push({ ...clone(lastStage), to_month: null }); chainStages(st); })}>+ مرحلة بعد الأخيرة</Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={config.commission.enabled} onChange={(e) => edit((c) => { c.commission.enabled = e.target.checked; })} /> العمولة مفعّلة</label>
-        <Field label="المستفيد" id="p-ben"><select id="p-ben" className={controlClass} value={config.commission.beneficiary} onChange={(e) => edit((c) => { c.commission.beneficiary = e.target.value as "source" | "closer"; })}><option value="source">منشئة الفرصة الموثقة قبل التعاقد</option><option value="closer">مسؤولة الإغلاق والمتابعة</option></select></Field>
+        <Field label="المستفيد" id="p-ben"><select id="p-ben" className={controlClass} value={config.commission.beneficiary} onChange={(e) => edit((c) => { c.commission.beneficiary = e.target.value as "source" | "closer"; })}><option value="source">منشئ الفرصة الموثقة قبل التعاقد</option><option value="closer">مسؤول الإغلاق والمتابعة</option></select></Field>
       </div>
+      <fieldset className="flex flex-wrap gap-4 text-sm">
+        <legend className="mb-1 text-xs text-[var(--muted)]">صفقات تحتاج موافقة مسبقة قبل احتساب عمولتها</legend>
+        {PREAPPROVAL.map((o) => (
+          <label key={o} className="flex items-center gap-2"><input type="checkbox" checked={config.commission.preapproval_origins.includes(o)} onChange={(e) => edit((c) => { c.commission.preapproval_origins = e.target.checked ? [...c.commission.preapproval_origins, o] : c.commission.preapproval_origins.filter((v) => v !== o); })} /> {ORIGIN[o]}</label>
+        ))}
+        <label className="flex items-center gap-2"><input type="checkbox" checked={config.commission.renewal_requires_negotiation} onChange={(e) => edit((c) => { c.commission.renewal_requires_negotiation = e.target.checked; })} /> التجديد يتطلب توثيق المشاركة في التفاوض</label>
+      </fieldset>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] text-xs">
-          <thead><tr className="text-[var(--muted)]"><th className="p-1 text-start">من</th><th className="p-1 text-start">إلى</th><th className="p-1 text-start">النسبة ٪</th></tr></thead>
+        <table className="w-full min-w-[460px] text-xs">
+          <thead><tr className="text-[var(--muted)]"><th className="p-1 text-start">من</th><th className="p-1 text-start">إلى</th><th className="p-1 text-start">النسبة ٪</th><th /></tr></thead>
           <tbody>
             {config.commission.tiers.map((t, i) => (
               <tr key={i}>
-                <td className="p-1"><input aria-label="من" className={controlClass} value={t.from} onChange={(e) => edit((c) => { c.commission.tiers[i].from = e.target.value; })} /></td>
-                <td className="p-1"><input aria-label="إلى" className={controlClass} value={t.to ?? ""} placeholder="مفتوح" onChange={(e) => edit((c) => { c.commission.tiers[i].to = e.target.value === "" ? null : e.target.value; })} /></td>
-                <td className="p-1"><input aria-label="النسبة" className={controlClass} value={t.rate} onChange={(e) => edit((c) => { c.commission.tiers[i].rate = e.target.value; })} /></td>
+                <td className="p-1">{money(t.from)}</td>
+                <td className="p-1">{i === config.commission.tiers.length - 1 ? "مفتوح" : <input aria-label="إلى" inputMode="decimal" className={controlClass} value={t.to ?? ""} onChange={(e) => edit((c) => { c.commission.tiers[i].to = e.target.value; chainTiers(c.commission.tiers); })} />}</td>
+                <td className="p-1"><input aria-label="النسبة" inputMode="decimal" className={controlClass} value={t.rate} onChange={(e) => edit((c) => { c.commission.tiers[i].rate = e.target.value; })} /></td>
+                <td className="p-1"><button type="button" className={remove} disabled={config.commission.tiers.length < 2} onClick={() => edit((c) => { c.commission.tiers.splice(i, 1); chainTiers(c.commission.tiers); })}>حذف</button></td>
               </tr>
             ))}
           </tbody>
         </table>
+        <Button className="mt-2" size="sm" variant="ghost" onClick={() => edit((c) => { const ts = c.commission.tiers; const lastTier = ts[ts.length - 1]; lastTier.to = (Number(lastTier.from) + 10000).toFixed(2); ts.push({ from: lastTier.to, to: null, rate: lastTier.rate }); chainTiers(ts); })}>+ شريحة أعلى</Button>
       </div>
 
       <div className="space-y-2">
-        <p className="text-sm font-bold">قرارات مالية يحسمها المالك قبل التفعيل</p>
+        <p className="text-sm font-bold">القرارات المالية</p>
+        <p className="text-xs text-[var(--muted)]">معتمدة في القالب الافتراضي، ويمكن تغييرها لهذه السياسة في إصدار جديد. لا تُفعّل سياسة فيها قرار غير محسوم.</p>
         {(Object.keys(DECISIONS) as DecisionKey[]).map((k) => (
           <Field key={k} label={DECISIONS[k].label} id={`d-${k}`}>
             <select id={`d-${k}`} className={controlClass} value={config.decisions[k] ?? ""} onChange={(e) => edit((c) => { (c.decisions as Record<string, string | null>)[k] = e.target.value || null; })}>

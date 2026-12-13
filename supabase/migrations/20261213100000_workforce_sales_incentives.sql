@@ -13,7 +13,7 @@ create table public.wf_incentive_policies (
  version integer not null check(version>0),
  effective_from date check(effective_from is null or extract(day from effective_from)=1),
  status text not null default 'draft' check(status in ('draft','active','archived')),
- config jsonb not null check(jsonb_typeof(config)='object' and config ?& array['fixed','allowance','commission','decisions']),
+ config jsonb not null check(jsonb_typeof(config)='object' and config ?& array['allowance','commission','decisions']),
  fixed_source jsonb,
  preview jsonb,
  reason text not null check(length(btrim(reason)) between 3 and 2000),

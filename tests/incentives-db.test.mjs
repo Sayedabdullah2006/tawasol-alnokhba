@@ -3,7 +3,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash,randomUUID} from 'node:crypto';
 import {createIncentiveDB,command,facts,ids,setTime} from './helpers/incentive-db.mjs';
 import {MONTH,NEXT,M2,M3,D1,YM,SERVICE_INDEX,config,sales,statement,cycle,closeMonth} from './helpers/incentive-cycle.mjs';
-import {samiaTemplate,computeIncentives,policyForMonth,accrualSnapshot,canonical,scopeForEmployee} from '../src/lib/workforce/incentives.ts';
+import {defaultSalesTemplate,computeIncentives,policyForMonth,accrualSnapshot,canonical,scopeForEmployee} from '../src/lib/workforce/incentives.ts';
 
 const fp=v=>createHash('sha256').update(canonical(v)).digest('hex');
 const FULL_TASK={score:100,eligible:5,required:5,pending:0,assigned:5};
@@ -133,7 +133,7 @@ test('returns, paid statements, adjustments and the employee without a policy',a
 test('activation requires every financial decision and a preview',async()=>{
  const db=await createIncentiveDB();try{
   await setTime(db,`${D1}T09:00:00+03:00`);
-  const undecided=await command(db,'save_policy',{employee_id:ids.em,name:'مسودة',effective_from:D1,config:samiaTemplate(),preview:{month:MONTH},reason:'مسودة'});
+  const undecided=await command(db,'save_policy',{employee_id:ids.em,name:'مسودة',effective_from:D1,config:{...defaultSalesTemplate(),decisions:{partial_start_month:null,late_cost_approval:null,refund_after_payout:null,payout_cycle:null,meeting_quote_same_opportunity:null}},preview:{month:MONTH},reason:'مسودة'});
   await assert.rejects(command(db,'activate_policy',{id:undecided.id,reason:'تفعيل'}),/احسم القرارات/);
   const noPreview=await command(db,'save_policy',{employee_id:ids.em,name:'بلا معاينة',effective_from:D1,config:config(),reason:'مسودة'});
   await assert.rejects(command(db,'activate_policy',{id:noPreview.id,reason:'تفعيل'}),/شهر تجريبي/);
