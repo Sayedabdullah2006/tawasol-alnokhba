@@ -304,7 +304,7 @@ export default function MonthlyPayroll({
     try {
       const gross = form.items.reduce(
         (sum, item) => sum + moneyCents(itemAmount(item)),
-        moneyCents(form.basic_amount) + moneyCents(form.allowances_amount) + moneyCents(String(data?.statement?.overtime_amount??0)),
+        moneyCents(form.basic_amount) + moneyCents(form.allowances_amount) + moneyCents(String(data?.statement?.overtime_amount??0)) + moneyCents(String(data?.statement?.incentive_amount??0)),
       );
       const deducted = form.deductions.reduce(
         (sum, item) => sum + moneyCents(item.amount),
@@ -458,7 +458,7 @@ export default function MonthlyPayroll({
                         )}
                       </strong>
                     </p>
-                    <ExpenseReimbursements items={statement?.reimbursements??[]} admin={admin}/>{Number(statement?.overtime_amount??0)>0&&<p className="flex justify-between font-bold"><span>خارج دوام</span><span>+ {money(String(statement?.overtime_amount))}</span></p>}{statement?.items.map((item, index) => (
+                    <ExpenseReimbursements items={statement?.reimbursements??[]} admin={admin}/>{Number(statement?.overtime_amount??0)>0&&<p className="flex justify-between font-bold"><span>خارج دوام</span><span>+ {money(String(statement?.overtime_amount))}</span></p>}{(statement?.incentives??[]).map(line=><p key={line.posting_ref} className="flex justify-between font-bold"><span>{line.title} · {line.earn_month.slice(0,7)} <span className="text-xs font-normal text-slate-500">{line.posting_ref}</span></span><span>+ {money(String(line.amount))}</span></p>)}{statement?.items.map((item, index) => (
                       <div key={index} className="rounded-xl border p-3">
                         <p className="font-bold">
                           {item.title} — {money(item.amount ?? "0")}

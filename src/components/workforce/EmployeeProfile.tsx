@@ -15,6 +15,7 @@ import EmployeeFields, {
 } from "./EmployeeFields";
 import DateInput from "./DateInput";
 import CompensationPanel from "./CompensationPanel";
+import IncentivePanel from "./IncentivePanel";
 import RequestStatusBadge from "./RequestStatusBadge";
 import RequestMetadata from "./RequestMetadata";
 import DecisionReason from "./DecisionReason";
@@ -379,6 +380,7 @@ export default function EmployeeProfile({
               onDirtyChange={setCompensationDirty}
             />
           )}
+          {admin && <IncentivePanel employeeId={id} />}
           {(admin || section === "documents") && (
             <Panel title="المستندات">
               <div className="space-y-3">
