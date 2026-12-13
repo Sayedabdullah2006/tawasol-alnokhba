@@ -5,7 +5,7 @@ import {createSettlementDB,ids,setTime} from './settlement-db.mjs';
 export {ids,setTime};
 const sql=name=>readFile(new URL(`../../supabase/migrations/${name}.sql`,import.meta.url),'utf8');
 export const SALES=['20261103212605_monthly_sales_crm','20261103220643_sales_opportunity_files_pipeline','20261103220911_sales_file_evidence_integrity','20261103222721_overall_sales_task_performance','20261104075134_monthly_minimum_performance_tasks'];
-export const INCENTIVES='20261213100000_workforce_sales_incentives';
+export const INCENTIVES='20261213205323_workforce_sales_incentives';
 export async function createIncentiveDB({incentives=true}={}){
  const db=await createSettlementDB();await db.exec('reset role');
  // The payroll fixture has a reduced task table; give it the columns the sales CRM reads and a minimal task command.

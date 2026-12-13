@@ -41,7 +41,7 @@
 
 - المحرك: `src/lib/workforce/incentives.ts`، والمنطق: `incentive-core.ts`، والربط: `incentive-server.ts`، والواجهة البرمجية: `src/app/api/workforce/incentives/route.ts`.
 - الواجهات: `IncentivePanel.tsx` (المدير)، `EmployeeIncentives.tsx` (الموظفة)، `IncentiveReport.tsx` (العرض المشترك)، وبنود الكشف في `PayrollCard.tsx` و`MonthlyPayroll.tsx`.
-- الترحيل: `supabase/migrations/20261213100000_workforce_sales_incentives.sql`.
+- الترحيل: `supabase/migrations/20261213205323_workforce_sales_incentives.sql`.
 - الاختبارات: `tests/incentives.test.mjs` (المحرك)، `tests/incentives-db.test.mjs` (الدورة المحاسبية على SQL الحقيقي في PGlite).
 - معاينة التطوير: `scripts/incentive-preview-server.mjs` + `/card/incentives-preview` (بيئة التطوير فقط، بيانات تجريبية في الذاكرة).
 
