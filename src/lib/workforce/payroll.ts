@@ -39,6 +39,8 @@ export type PayrollStatement = PayrollInput & {
   insurance_details?:import("./payroll-attendance").PayrollCardData["insurance_details"];
   daily_accrual?:import("./payroll-attendance").DailyPayrollAccrual;
   overtime_amount?:string;
+  incentive_amount?:string;
+  incentives?:import("./payroll-attendance").IncentivePayrollLine[];
   reimbursement_amount?:string;
   reimbursements?:import("./payroll-attendance").ExpenseReimbursement[];
 };

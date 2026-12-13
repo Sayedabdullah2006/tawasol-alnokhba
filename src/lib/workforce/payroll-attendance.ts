@@ -30,6 +30,8 @@ export type PayrollCardData = {
  insurance_details?:{rate:string;basis_amount:string;amount:string;reference:string}|null;
  daily_accrual?:DailyPayrollAccrual;
  overtime_amount?:string;
+ incentive_amount?:string;
+ incentives?:IncentivePayrollLine[];
  reimbursement_amount?:string;
  reimbursements?:ExpenseReimbursement[];
 };
@@ -43,4 +45,6 @@ export function payrollCardProjection(data:PayrollCardData|null|undefined) {
  const extra=remaining>available?available:remaining;
  return {adjustment:{...adjustment,remote:fromCents(posted+extra)},total:fromCents(available-extra),remoteDays:data?.status!=='paid'&&data?.remote_work_projection?.days.length?data.remote_work_projection.days:detail?.remote_work?.days??[]};
 }
+/** Approved sales entitlements posted to the statement, one line each with its unique reference. */
+export type IncentivePayrollLine={accrual_id:string;posting_ref:string;kind:string;title:string;earn_month:string;amount:string};
 export type ExpenseReimbursement={request_id:string;title:string;amount:string;approved_at:string;invoices:{id:string;filename:string;mime_type:string}[]};
