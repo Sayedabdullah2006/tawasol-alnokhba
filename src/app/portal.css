@@ -131,9 +131,9 @@ body:has(.portal-screen)::before { display: none; }
 .portal-screen .employee-dock .portal-launcher:focus-visible { outline: 2px solid #e2bf77; outline-offset: 3px; }
 @media(max-width:639px) { .portal-screen .employee-dock .portal-launcher { min-height: 79px; gap: 7px; font-size: 11px; border-radius: 12px; } .employee-dock .portal-icon { width: 21px; height: 21px; } }
 
-/* Employee screens keep the night palette, including shared controls designed
+/* Employee and team management screens share the night palette, including shared controls designed
    for light surfaces elsewhere. Keep text and surface pairs local to this area. */
-[data-portal-area="employee"] {
+:is([data-portal-area="employee"], [data-portal-area="team"]) {
   --surface: #142e4c;
   --surface-2: #234362;
   --surface-3: #305474;
@@ -145,71 +145,71 @@ body:has(.portal-screen)::before { display: none; }
   --warning: #f3d493;
   --danger: #ffb5bd;
 }
-[data-portal-area="employee"]:not(.portal-high-contrast) .portal-wallpaper::after {
+:is([data-portal-area="employee"], [data-portal-area="team"]):not(.portal-high-contrast) .portal-wallpaper::after {
   background: linear-gradient(#06112270, #0611224d);
 }
-[data-portal-area="employee"] [data-button-variant="secondary"] {
+:is([data-portal-area="employee"], [data-portal-area="team"]) [data-button-variant="secondary"] {
   background: #daba78;
   color: #10213a;
 }
-[data-portal-area="employee"] [data-button-variant="outline"]:enabled:hover {
+:is([data-portal-area="employee"], [data-portal-area="team"]) [data-button-variant="outline"]:enabled:hover {
   border-color: #afc8e7;
 }
-[data-portal-area="employee"] [data-button-variant]:disabled {
+:is([data-portal-area="employee"], [data-portal-area="team"]) [data-button-variant]:disabled {
   opacity: 1;
   color: #acbdd1;
   background: #1c2d42;
   border-color: #435a74;
 }
-[data-portal-area="employee"] [data-button-variant][aria-pressed="true"] {
+:is([data-portal-area="employee"], [data-portal-area="team"]) [data-button-variant][aria-pressed="true"] {
   background: #e2bf77;
   color: #10213a;
   box-shadow: inset 0 0 0 1px #f4dca8;
 }
-[data-portal-area="employee"] [data-button-variant][aria-pressed="true"]:hover { background: #f0d59c; }
-[data-portal-area="employee"] :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) {
+:is([data-portal-area="employee"], [data-portal-area="team"]) [data-button-variant][aria-pressed="true"]:hover { background: #f0d59c; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) {
   border-color: var(--hairline);
   min-width: 0;
 }
-[data-portal-area="employee"] :is(input,textarea,select,button,a,summary):focus-visible {
+:is([data-portal-area="employee"], [data-portal-area="team"]) :is(input,textarea,select,button,a,summary):focus-visible {
   outline: 2px solid #ffdf94;
   outline-offset: 3px;
 }
-[data-portal-area="employee"] :is(input,textarea)::placeholder { color: #b2c4da; }
-[data-portal-area="employee"] :is(.bg-white\/40,.bg-slate-50\/60,.bg-slate-100\/90) { background-color: #142e4c; }
-[data-portal-area="employee"] :is(.bg-amber-100:not(button),.bg-amber-50\/60) { background-color: #423824; }
-[data-portal-area="employee"] .bg-emerald-50\/40 { background-color: #103a36; }
-[data-portal-area="employee"] .text-fuchsia-950 { color: #ebc8ff; }
-[data-portal-area="employee"] .text-orange-950 { color: #ffcf9e; }
-[data-portal-area="employee"] :is([class~="text-[var(--green)]"],[class~="hover:text-[var(--green)]"]:hover) { color: var(--gold); }
-[data-portal-area="employee"] :is(.hover\:bg-blue-100,.hover\:bg-sky-100,.hover\:bg-indigo-100,.hover\:bg-violet-100,.hover\:bg-fuchsia-100,.hover\:bg-orange-100,.hover\:bg-amber-100,.hover\:bg-emerald-100,.hover\:bg-teal-100,.hover\:bg-red-50):hover:not([class~="text-[#102b57]"]) {
+:is([data-portal-area="employee"], [data-portal-area="team"]) :is(input,textarea)::placeholder { color: #b2c4da; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) :is(.bg-white\/40,.bg-slate-50\/60,.bg-slate-100\/90) { background-color: #142e4c; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) :is(.bg-amber-100:not(button),.bg-amber-50\/60) { background-color: #423824; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .bg-emerald-50\/40 { background-color: #103a36; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .text-fuchsia-950 { color: #ebc8ff; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .text-orange-950 { color: #ffcf9e; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) :is([class~="text-[var(--green)]"],[class~="hover:text-[var(--green)]"]:hover) { color: var(--gold); }
+:is([data-portal-area="employee"], [data-portal-area="team"]) :is(.hover\:bg-blue-100,.hover\:bg-sky-100,.hover\:bg-indigo-100,.hover\:bg-violet-100,.hover\:bg-fuchsia-100,.hover\:bg-orange-100,.hover\:bg-amber-100,.hover\:bg-emerald-100,.hover\:bg-teal-100,.hover\:bg-red-50):hover:not([class~="text-[#102b57]"]) {
   background-color: #234361;
 }
-[data-portal-area="employee"] .portal-toolbar button:not([aria-pressed="true"]):hover { background: #234361; color: #fff; }
-[data-portal-area="employee"] .portal-contrast-toggle { bottom: max(12px, env(safe-area-inset-bottom)); }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .portal-toolbar button:not([aria-pressed="true"]):hover { background: #234361; color: #fff; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .portal-contrast-toggle { bottom: max(12px, env(safe-area-inset-bottom)); }
 @media (max-width: 639px) {
-  [data-portal-area="employee"] .portal-contrast-toggle { left: 10px; padding: 8px 12px; font-size: 18px; }
-  [data-portal-area="employee"] .portal-contrast-toggle span { display: none; }
-  [data-portal-area="employee"] :is(input,select,textarea) { font-size: 16px; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .portal-contrast-toggle { left: 10px; padding: 8px 12px; font-size: 18px; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .portal-contrast-toggle span { display: none; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) :is(input,select,textarea) { font-size: 16px; }
 }
 
-[data-portal-area="employee"] .employee-dock .portal-launcher { height: 100%; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .employee-dock .portal-launcher { height: 100%; }
 @media (max-width: 767px) {
-  [data-portal-area="employee"] .portal-topbar { position: sticky; }
-  [data-portal-area="employee"] #workspace-main { padding-top: 1rem; }
-  [data-portal-area="employee"] .portal-topbar nav { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
-  [data-portal-area="employee"] .portal-topbar nav > :is(a,button) { padding-inline: 6px; font-size: 12px; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .portal-topbar { position: sticky; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) #workspace-main { padding-top: 1rem; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .portal-topbar nav { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .portal-topbar nav > :is(a,button) { padding-inline: 6px; font-size: 12px; }
 }
-[data-portal-area="employee"] .hover\:text-green:hover { color: var(--gold); }
-[data-portal-area="employee"] [data-task-lane] { flex: 1 0 min(100%, 14.5rem); }
-[data-portal-area="employee"] [data-task-card] { overflow-wrap: anywhere; }
-[data-portal-area="employee"] .meeting-days { min-width: 0; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .hover\:text-green:hover { color: var(--gold); }
+:is([data-portal-area="employee"], [data-portal-area="team"]) [data-task-lane] { flex: 1 0 min(100%, 14.5rem); }
+:is([data-portal-area="employee"], [data-portal-area="team"]) [data-task-card] { overflow-wrap: anywhere; }
+:is([data-portal-area="employee"], [data-portal-area="team"]) .meeting-days { min-width: 0; }
 @media (max-width: 767px) {
-  [data-portal-area="employee"] .meeting-days > div > span { padding-inline: 0; font-size: clamp(9px, 2.7vw, 12px); }
-  [data-portal-area="employee"] [data-calendar-day] { min-height: 3.25rem; padding: 2px 0; }
-  [data-portal-area="employee"] [data-calendar-day] > button { width: min(100%, 2.5rem); height: 2.5rem; margin: 0 auto; }
-  [data-portal-area="employee"] .meeting-marker { display: block; width: 5px; height: 5px; margin: 0 auto; border-radius: 50%; background: var(--gold); }
-  [data-portal-area="employee"] .meeting-day-events { display: none; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .meeting-days > div > span { padding-inline: 0; font-size: clamp(9px, 2.7vw, 12px); }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) [data-calendar-day] { min-height: 3.25rem; padding: 2px 0; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) [data-calendar-day] > button { width: min(100%, 2.5rem); height: 2.5rem; margin: 0 auto; }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .meeting-marker { display: block; width: 5px; height: 5px; margin: 0 auto; border-radius: 50%; background: var(--gold); }
+  :is([data-portal-area="employee"], [data-portal-area="team"]) .meeting-day-events { display: none; }
 }
 
 /* Stable summary surfaces: backdrop-filter layers can smear adjacent live cards. */
@@ -228,136 +228,132 @@ body:has(.portal-screen)::before { display: none; }
 .portal-screen [data-performance-card] dialog { color: #f3f7ff; }
 
 /* ════════════════════════════════════════════════════════════════════
-   واجهة SaaS الفاتحة لمنطقتَي الإدارة والفريق.
-   تُلغي ثيم «البوابة» الداكن أعلاه (نفس الأولوية، وترتيبها لاحق في
-   المصدر فتفوز) لتظهر الإدارة ومنطقة الفريق على سطح فاتح موحّد مع بقيّة
-   إعادة التصميم. لا تمسّ مساحات العميل/الموظّف العامّة (تبقى على الثيم الداكن).
-   ════════════════════════════════════════════════════════════════════ */
-body:has([data-portal-area="admin"]), body:has([data-portal-area="team"]), body:has([data-portal-area="client"]) { background: #f6f9fd; color: #0E2855; }
+   اللوحة العامة وبوابة العميل تستخدمان الألوان الفاتحة. فريق العمل والموظفون يشتركون في الخلفية الداكنة. */
+body:has([data-portal-area="admin"]), body:has([data-portal-area="client"]) { background: #f6f9fd; color: #0E2855; }
 
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) {
+:is([data-portal-area="admin"], [data-portal-area="client"]) {
   --dark: #0E2855; --foreground: #0E2855; --cream: #f4f7fb; --background: #f6f9fd;
   --card: #ffffff; --border: rgba(22, 63, 120, .12); --muted: #5a6b85;
   --green: #14366E; --light: #2C5099; --gold: #C9A961;
   color: #0E2855; color-scheme: light;
 }
 /* خلفية نظيفة بدل الورق الجداري الداكن */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-wallpaper {
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-wallpaper {
   background: #f6f9fd; background-color: #f6f9fd;
 }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-wallpaper::after { display: none; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) ::selection { background: #C9A961; color: #0E2855; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :focus-visible { outline: 2px solid #2C5099; outline-offset: 3px; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-wallpaper::after { display: none; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) ::selection { background: #C9A961; color: #0E2855; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :focus-visible { outline: 2px solid #2C5099; outline-offset: 3px; }
 
 /* عناصر الهيكل: ألواح وأشرطة فاتحة */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.glass-panel, .portal-panel) {
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.glass-panel, .portal-panel) {
   background: #ffffff; border-color: rgba(22, 63, 120, .12);
   box-shadow: 0 1px 2px rgba(16, 40, 85, .05), 0 8px 24px rgba(16, 40, 85, .06);
   backdrop-filter: none;
 }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-topbar {
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-topbar {
   background: rgba(255, 255, 255, .92); border-color: rgba(22, 63, 120, .12);
   backdrop-filter: blur(12px); box-shadow: 0 1px 3px rgba(16, 40, 85, .06);
 }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-dock {
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-dock {
   background: #ffffff; border-color: rgba(22, 63, 120, .12);
   box-shadow: 0 1px 2px rgba(16, 40, 85, .05), 0 8px 24px rgba(16, 40, 85, .06);
   backdrop-filter: none;
 }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-dock .portal-launcher { color: #3f4e67; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-icon { color: #C9A961; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-dock .portal-launcher:hover,
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-dock .portal-launcher[aria-expanded="true"] {
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-dock .portal-launcher { color: #3f4e67; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-icon { color: #C9A961; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-dock .portal-launcher:hover,
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-dock .portal-launcher[aria-expanded="true"] {
   background: #eef3fb; color: #0E2855; border-color: rgba(22, 63, 120, .12);
 }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-dock .portal-launcher[aria-current="page"],
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-dock .portal-launcher[data-active="true"] {
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-dock .portal-launcher[aria-current="page"],
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-dock .portal-launcher[data-active="true"] {
   background: linear-gradient(135deg, #14366E, #1d4a8f); color: #ffffff; border-color: #14366E; box-shadow: 0 4px 14px rgba(20, 54, 110, .2);
 }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-launcher[aria-current="page"] .portal-icon,
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-launcher[data-active="true"] .portal-icon { color: #e8d49b; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-submenu { border-color: rgba(22, 63, 120, .14); background: #ffffff !important; box-shadow: 0 20px 55px rgba(16, 40, 85, .18); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-submenu a:hover { background: #eef3fb; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-submenu a[aria-current="page"] { background: #14366E; color: #fff; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-contrast-toggle {
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-launcher[aria-current="page"] .portal-icon,
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-launcher[data-active="true"] .portal-icon { color: #e8d49b; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-submenu { border-color: rgba(22, 63, 120, .14); background: #ffffff !important; box-shadow: 0 20px 55px rgba(16, 40, 85, .18); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-submenu a:hover { background: #eef3fb; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-submenu a[aria-current="page"] { background: #14366E; color: #fff; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-contrast-toggle {
   background: rgba(255, 255, 255, .95); border-color: rgba(22, 63, 120, .14); color: #14366E; box-shadow: 0 6px 20px rgba(16, 40, 85, .12);
 }
 
 /* إلغاء تحويلات أدوات تيلويند الداكنة → عودتها فاتحة */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70, .bg-white\/60, .bg-white\/50, .bg-white\/45) { background-color: #ffffff; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) { background-color: #f4f7fb; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700, .text-gray-950, .text-gray-900, .text-gray-800, .text-gray-700) { color: #0E2855; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-slate-600, .text-slate-500, .text-gray-600, .text-gray-500) { color: #5a6b85; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.border-slate-300, .border-slate-200, .border-slate-100, .border-gray-200, .border-white\/80, .border-white\/60) { border-color: rgba(22, 63, 120, .12); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-blue-950, .text-blue-900, .text-blue-800, .text-blue-700, .text-sky-950, .text-sky-900, .text-sky-800, .text-sky-700, .text-indigo-950, .text-indigo-900) { color: #14366E; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-sky-600, .text-sky-700, .text-blue-600) { color: #2C5099; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .text-emerald-600 { color: #1f9d57; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-emerald-950, .text-emerald-900, .text-emerald-800, .text-emerald-700, .text-teal-950, .text-teal-900) { color: #15663f; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-rose-950, .text-rose-900, .text-rose-800, .text-rose-700, .text-red-800, .text-red-700) { color: #d64545; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700, .text-orange-700, .text-yellow-700) { color: #9a7b1f; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-violet-950, .text-violet-900, .text-violet-800, .text-violet-700, .text-purple-700) { color: #6b4ea8; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.text-cyan-700, .text-green-800, .text-green-700) { color: #1f7a6b; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-sky-100, .bg-indigo-50, .bg-indigo-50\/60) { background-color: #eef4fd; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-emerald-50, .bg-emerald-100, .bg-teal-50, .bg-green-50, .bg-emerald-50\/70, .bg-emerald-50\/80) { background-color: #e8f6ee; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-rose-50, .bg-red-50, .bg-rose-100) { background-color: #fbeaea; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-amber-50, .bg-orange-50, .bg-yellow-50, .bg-amber-50\/70, .bg-amber-50\/80) { background-color: #f7f1df; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-cyan-50, .bg-cyan-100) { background-color: #e7f4f6; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.bg-violet-50, .bg-violet-100, .bg-fuchsia-50) { background-color: #f1ecfb; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.border-blue-200, .border-sky-200, .border-indigo-100) { border-color: rgba(44, 80, 153, .28); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.border-emerald-200, .border-teal-200) { border-color: rgba(31, 157, 87, .3); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.border-amber-200, .border-orange-200, .border-yellow-200) { border-color: rgba(201, 169, 97, .4); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.border-violet-200, .border-fuchsia-200) { border-color: rgba(107, 78, 168, .3); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.border-rose-200, .border-red-200) { border-color: rgba(214, 69, 69, .3); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70, .bg-white\/60, .bg-white\/50, .bg-white\/45) { background-color: #ffffff; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) { background-color: #f4f7fb; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700, .text-gray-950, .text-gray-900, .text-gray-800, .text-gray-700) { color: #0E2855; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-slate-600, .text-slate-500, .text-gray-600, .text-gray-500) { color: #5a6b85; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.border-slate-300, .border-slate-200, .border-slate-100, .border-gray-200, .border-white\/80, .border-white\/60) { border-color: rgba(22, 63, 120, .12); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-blue-950, .text-blue-900, .text-blue-800, .text-blue-700, .text-sky-950, .text-sky-900, .text-sky-800, .text-sky-700, .text-indigo-950, .text-indigo-900) { color: #14366E; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-sky-600, .text-sky-700, .text-blue-600) { color: #2C5099; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .text-emerald-600 { color: #1f9d57; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-emerald-950, .text-emerald-900, .text-emerald-800, .text-emerald-700, .text-teal-950, .text-teal-900) { color: #15663f; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-rose-950, .text-rose-900, .text-rose-800, .text-rose-700, .text-red-800, .text-red-700) { color: #d64545; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700, .text-orange-700, .text-yellow-700) { color: #9a7b1f; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-violet-950, .text-violet-900, .text-violet-800, .text-violet-700, .text-purple-700) { color: #6b4ea8; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.text-cyan-700, .text-green-800, .text-green-700) { color: #1f7a6b; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-sky-100, .bg-indigo-50, .bg-indigo-50\/60) { background-color: #eef4fd; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-emerald-50, .bg-emerald-100, .bg-teal-50, .bg-green-50, .bg-emerald-50\/70, .bg-emerald-50\/80) { background-color: #e8f6ee; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-rose-50, .bg-red-50, .bg-rose-100) { background-color: #fbeaea; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-amber-50, .bg-orange-50, .bg-yellow-50, .bg-amber-50\/70, .bg-amber-50\/80) { background-color: #f7f1df; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-cyan-50, .bg-cyan-100) { background-color: #e7f4f6; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.bg-violet-50, .bg-violet-100, .bg-fuchsia-50) { background-color: #f1ecfb; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.border-blue-200, .border-sky-200, .border-indigo-100) { border-color: rgba(44, 80, 153, .28); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.border-emerald-200, .border-teal-200) { border-color: rgba(31, 157, 87, .3); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.border-amber-200, .border-orange-200, .border-yellow-200) { border-color: rgba(201, 169, 97, .4); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.border-violet-200, .border-fuchsia-200) { border-color: rgba(107, 78, 168, .3); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.border-rose-200, .border-red-200) { border-color: rgba(214, 69, 69, .3); }
 
 /* عناصر العلامة التجارية والنماذج */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .bg-dark { background-color: #0E2855; color: #ffffff; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .text-green { color: #14366E; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(button.bg-green, a.bg-green, .portal-primary) { background: #14366E; color: #ffffff; border-color: #14366E; font-weight: 800; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(button.bg-green, a.bg-green, .portal-primary):hover { filter: brightness(1.08); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { color-scheme: light; background-color: #ffffff; border-color: rgba(22, 63, 120, .18); color: #0E2855; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) input::placeholder, :is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) textarea::placeholder { color: #8a99b2; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) option { background: #ffffff; color: #0E2855; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) dialog { background: #ffffff; border-color: rgba(22, 63, 120, .14); box-shadow: 0 30px 100px rgba(16, 40, 85, .25); color: #0E2855; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) dialog::backdrop { background: rgba(14, 40, 85, .4); backdrop-filter: blur(4px); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(.hover\:bg-white:hover, .hover\:bg-white\/80:hover, .hover\:bg-white\/70:hover, .hover\:bg-white\/60:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-50:hover) { background-color: #eef3fb; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) table { border-color: rgba(22, 63, 120, .12); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) th { color: #14366E; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is(th, td) { border-color: rgba(22, 63, 120, .12); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .bg-dark { background-color: #0E2855; color: #ffffff; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .text-green { color: #14366E; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(button.bg-green, a.bg-green, .portal-primary) { background: #14366E; color: #ffffff; border-color: #14366E; font-weight: 800; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(button.bg-green, a.bg-green, .portal-primary):hover { filter: brightness(1.08); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { color-scheme: light; background-color: #ffffff; border-color: rgba(22, 63, 120, .18); color: #0E2855; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) input::placeholder, :is([data-portal-area="admin"], [data-portal-area="client"]) textarea::placeholder { color: #8a99b2; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) option { background: #ffffff; color: #0E2855; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) dialog { background: #ffffff; border-color: rgba(22, 63, 120, .14); box-shadow: 0 30px 100px rgba(16, 40, 85, .25); color: #0E2855; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) dialog::backdrop { background: rgba(14, 40, 85, .4); backdrop-filter: blur(4px); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(.hover\:bg-white:hover, .hover\:bg-white\/80:hover, .hover\:bg-white\/70:hover, .hover\:bg-white\/60:hover, .hover\:bg-slate-100:hover, .hover\:bg-slate-50:hover) { background-color: #eef3fb; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) table { border-color: rgba(22, 63, 120, .12); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) th { color: #14366E; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is(th, td) { border-color: rgba(22, 63, 120, .12); }
 
 /* أدوات شفّافة تظهر داخل ألواح portal-panel الفاتحة (ليست داخل البطاقات
    الداكنة المقصودة): نجعلها سطوحًا/حدودًا فاتحة خفيفة. البطاقات الداكنة
    المقصودة (bg-[#10243c]/bg-dark/التدرّجات) تبقى داكنة ونصّها الأبيض سليم. */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-panel :is(.bg-white\/5, .bg-white\/10, .bg-white\/15) { background-color: #f4f7fb; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-panel :is(.border-white\/10, .border-white\/15, .border-white\/20) { border-color: rgba(22, 63, 120, .12); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-panel :is(.text-amber-200, .text-amber-300) { color: #9a7b1f; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-panel :is(.text-white\/80, .text-white\/70, .text-white\/60) { color: #5a6b85; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-panel :is(.bg-white\/5, .bg-white\/10, .bg-white\/15) { background-color: #f4f7fb; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-panel :is(.border-white\/10, .border-white\/15, .border-white\/20) { border-color: rgba(22, 63, 120, .12); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-panel :is(.text-amber-200, .text-amber-300) { color: #9a7b1f; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-panel :is(.text-white\/80, .text-white\/70, .text-white\/60) { color: #5a6b85; }
 
 /* شبكات/سطوح لوحات الفريق المعرّفة ببيانات → فاتحة */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is([data-dashboard-panels] > section, [data-staff-card], [data-admin-queues] > section, [data-task-lane], [data-task-card], [data-date-range-picker], .portal-request-card, [data-request-card], section[data-work-summary-card], [data-performance-card], [data-admin-dashboard] #admin-work) {
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is([data-dashboard-panels] > section, [data-staff-card], [data-admin-queues] > section, [data-task-lane], [data-task-card], [data-date-range-picker], .portal-request-card, [data-request-card], section[data-work-summary-card], [data-performance-card], [data-admin-dashboard] #admin-work) {
   background: #ffffff !important; border-color: rgba(22, 63, 120, .12); color: #0E2855; backdrop-filter: none; box-shadow: 0 1px 2px rgba(16, 40, 85, .05), 0 8px 24px rgba(16, 40, 85, .06);
 }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) [data-staff-card]::before { display: none; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) [data-task-card]:hover { border-color: rgba(201, 169, 97, .6); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) [data-date-range-picker] :is(legend, h3) { color: #14366E; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-toolbar { border-color: rgba(22, 63, 120, .12); background: #f4f7fb; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-toolbar button { color: #3f4e67; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-toolbar button[aria-pressed="true"] { background: #14366E; color: #ffffff; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) nav[aria-label="ملخص مهامي"] > a, :is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) section[aria-label="ملخص أداء الفريق"] > button { background: #ffffff; border-color: rgba(22, 63, 120, .12); backdrop-filter: none; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .attendance-stat { background: #f4f7fb; border-color: rgba(22, 63, 120, .12); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) [data-staff-card]::before { display: none; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) [data-task-card]:hover { border-color: rgba(201, 169, 97, .6); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) [data-date-range-picker] :is(legend, h3) { color: #14366E; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-toolbar { border-color: rgba(22, 63, 120, .12); background: #f4f7fb; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-toolbar button { color: #3f4e67; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-toolbar button[aria-pressed="true"] { background: #14366E; color: #ffffff; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) nav[aria-label="ملخص مهامي"] > a, :is([data-portal-area="admin"], [data-portal-area="client"]) section[aria-label="ملخص أداء الفريق"] > button { background: #ffffff; border-color: rgba(22, 63, 120, .12); backdrop-filter: none; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .attendance-stat { background: #f4f7fb; border-color: rgba(22, 63, 120, .12); }
 
 /* بطاقات داكنة مقصودة (خلفية كحلية صريحة) تبقى داكنة ليظلّ نصّها الأبيض
    مقروءًا — تفوز على قاعدة portal-panel الفاتحة أعلاه. */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) :is([class*="bg-[#10243c]"], [class*="bg-[#10253"], [class*="bg-[#102b57]"], [class*="bg-[#0b2039]"], [class*="bg-[#0b1f3"], [class*="bg-[#091c32"], [class*="bg-[#102b45]"], [class*="bg-[#17324c]"]) {
+:is([data-portal-area="admin"], [data-portal-area="client"]) :is([class*="bg-[#10243c]"], [class*="bg-[#10253"], [class*="bg-[#102b57]"], [class*="bg-[#0b2039]"], [class*="bg-[#0b1f3"], [class*="bg-[#091c32"], [class*="bg-[#102b45]"], [class*="bg-[#17324c]"]) {
   background-color: #10243c !important; color: #eaf1fb;
 }
 
 /* ترويسة PortalIntro: ألوانها معرّفة عالميًا (فاتحة على داكن)، فنعيدها
    داكنة على السطح الفاتح حتى لا يختفي العنوان في منطقتَي الإدارة والفريق. */
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-intro h1 { color: #0E2855; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-eyebrow { color: #9a7b1f; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-eyebrow > span { background: #C9A961; box-shadow: 0 0 10px rgba(201, 169, 97, .5); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-intro-detail { color: #5a6b85; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-time { border-inline-start-color: rgba(22, 63, 120, .16); }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-time time { color: #14366E; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-time > p { color: #5a6b85; }
-:is([data-portal-area="admin"], [data-portal-area="team"], [data-portal-area="client"]) .portal-fullscreen { color: #14366E; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-intro h1 { color: #0E2855; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-eyebrow { color: #9a7b1f; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-eyebrow > span { background: #C9A961; box-shadow: 0 0 10px rgba(201, 169, 97, .5); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-intro-detail { color: #5a6b85; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-time { border-inline-start-color: rgba(22, 63, 120, .16); }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-time time { color: #14366E; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-time > p { color: #5a6b85; }
+:is([data-portal-area="admin"], [data-portal-area="client"]) .portal-fullscreen { color: #14366E; }

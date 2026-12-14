@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 export const dynamic = 'force-dynamic'
 
 // قائمة شجرية: أقسام رئيسية وتحتها روابط فرعية ذات علاقة.
-// البنية الجديدة: نظام تنقّل واحد منظّم في مساحات عمل حسب عمل المالك.
+// بوابة إدارة الموظفين لها تنقّل مستقل داخل مسارها.
 // (راجع docs/admin-restructure-design.md)
 const adminNav: NavEntry[] = [
   { href: '/admin', label: 'لوحة القيادة', icon: '📊' },
@@ -58,22 +58,7 @@ const adminNav: NavEntry[] = [
       { href: '/admin/influencers', label: 'المؤثرون والتسعير', icon: '👥' },
     ],
   },
-  {
-    label: 'الفريق',
-    icon: '🧑‍💼',
-    children: [
-      { href: '/admin/workforce', label: 'الأداء', icon: '📈' },
-      { href: '/admin/workforce/sales', label: 'المبيعات', icon: '💰' },
-      { href: '/admin/workforce/tasks', label: 'المهام', icon: '✅' },
-      { href: '/admin/workforce/meetings', label: 'الاجتماعات', icon: '📅' },
-      { href: '/admin/workforce/employees', label: 'الموظفات', icon: '👥' },
-      { href: '/admin/workforce/people', label: 'شؤون الفريق', icon: '🗂️' },
-      { href: '/admin/workforce/attendance', label: 'الحضور والإجازات', icon: '🕒' },
-      { href: '/admin/workforce/payroll', label: 'الرواتب والحوافز', icon: '💵' },
-      { href: '/admin/workforce/approvals', label: 'طلبات الموظفات', icon: '📥' },
-      { href: '/admin/workforce/knowledge', label: 'مركز المعرفة', icon: '📚' },
-    ],
-  },
+  { href: '/admin/workforce', label: 'إدارة الموظفين', icon: '👥' },
   { href: '/admin/virtual-office', label: 'المكتب الافتراضي', icon: '🏢' },
   {
     label: 'الإعدادات والأدوات',

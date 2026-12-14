@@ -1,4 +1,6 @@
 "use client";
+import { usePathname } from "next/navigation";
+import { isAdminChrome } from "@/lib/admin/chrome";
 import Sidebar, {
   type NavEntry,
   type NavLeaf,
@@ -14,7 +16,9 @@ export default function AdminAreaShell({
   items: NavEntry[];
   flatItems: NavLeaf[];
 }) {
-  // تنقّل موحّد: كل مسارات /admin (بما فيها الفريق) تُعرَض داخل نفس الشِل.
+  const pathname = usePathname();
+  if (!isAdminChrome(pathname)) return children;
+
   return (
     <div className="admin-shell flex w-full min-w-0 flex-1 overflow-x-clip">
       <Sidebar items={items} title="لوحة الإدارة" />

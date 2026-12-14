@@ -81,7 +81,7 @@ export default function WorkforceHeader({ admin }: { admin: boolean }) {
             href={admin ? "/admin" : "/employee"}
             className="rounded-xl px-3 py-3 text-sm font-bold text-[var(--dark)] hover:bg-slate-100"
           >
-            {admin ? "إدارة العملاء" : "الرئيسية"}
+            {admin ? "لوحة الإدارة" : "الرئيسية"}
           </Link>
           <Button size="sm" variant="outline" disabled={busy} onClick={logout}>
             {busy ? "جارٍ الخروج…" : "تسجيل الخروج"}
