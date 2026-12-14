@@ -1,5 +1,7 @@
 import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION, FACE_LOCK, STUDIO_EXCLUDED_EMBLEM_RULE, PRINT_BOUNDARY as APPROVED_PRINT_BOUNDARY } from './studio-design-guidelines'
 import https from 'https'
+import { STORY_STYLE, STORY_PALETTE } from './studio-image-prompt'
+import { OPENAI_MODEL } from './studio-model'
 import sharp from 'sharp'
 import { designImageProvider, generateImageWithGemini } from './gemini-image-generation'
 
@@ -21,11 +23,12 @@ interface OpenAIImageOptions {
 }
 
 interface OpenAIImageResponse {
+  output?: Array<{ type: string; result?: string; status?: string }>
   data?: Array<{ b64_json?: string }>
   error?: { message?: string }
 }
 
-// Direct GPT Image API. This avoids the extra mainline-model hop in Responses.
+// The main model directs the image tool. Utility transforms keep the direct Images API.
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2'
 const OPENAI_IMAGE_QUALITY = (process.env.OPENAI_IMAGE_QUALITY || 'medium') as OpenAIImageOptions['quality']
 const OA_AGENT = new https.Agent({ keepAlive: false })
@@ -49,7 +52,10 @@ export const PROFESSIONAL_EDITORIAL_DESIGN_BASELINE = [
 export function withProfessionalEditorialBaseline(promptText: string): string {
   const prompt = promptText.trim()
   if (prompt.includes(PROFESSIONAL_EDITORIAL_BASELINE_MARKER)) return prompt
-  return `${PROFESSIONAL_EDITORIAL_DESIGN_BASELINE}\n\n=== ROUTE-SPECIFIC CREATIVE BRIEF ===\n${prompt}`
+  const baseline = prompt.includes(STORY_STYLE)
+    ? PROFESSIONAL_EDITORIAL_DESIGN_BASELINE.replace(STUDIO_BRAND_RULES, STORY_PALETTE)
+    : PROFESSIONAL_EDITORIAL_DESIGN_BASELINE
+  return `${baseline}\n\n=== ROUTE-SPECIFIC CREATIVE BRIEF ===\n${prompt}`
 }
 // Shared print boundary for studio, requests, newsletters, and campaign imagery.
 // Directional metadata belongs to the prompt, never to the artwork itself.
@@ -271,7 +277,29 @@ function postMultipartOnce(
   })
 }
 
-async function createImageViaImageApi(
+function designRequest(fields: Record<string, string>, refs: RefImage[]) {
+  return {
+    model: OPENAI_MODEL,
+    store: false,
+    reasoning: { effort: 'low' },
+    instructions: 'Produce one final design with the image tool. Preserve all approved text verbatim, layout constraints, source identities, and reference order. Never print production instructions.',
+    input: [{
+      role: 'user',
+      content: [
+        { type: 'input_text', text: fields.prompt },
+        ...refs.map(ref => ({ type: 'input_image', image_url: `data:${ref.mimeType};base64,${ref.data}` })),
+      ],
+    }],
+    tools: [{
+      type: 'image_generation', model: fields.model, size: fields.size, quality: fields.quality,
+      output_format: 'png', action: refs.length ? 'edit' : 'generate',
+    }],
+    tool_choice: { type: 'image_generation' },
+    parallel_tool_calls: false,
+  }
+}
+
+async function createOpenAIImage(
   promptText: string,
   refs: RefImage[],
   opts: OpenAIImageOptions,
@@ -293,10 +321,15 @@ async function createImageViaImageApi(
   let lastErr: unknown
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const json = refs.length
-        ? await postMultipartOnce(apiKey, '/images/edits', commonFields, refs, timeoutMs)
-        : await postJsonOnce(apiKey, '/images/generations', commonFields, timeoutMs)
-      const imageBase64 = json.data?.find(item => typeof item.b64_json === 'string' && item.b64_json.length > 0)?.b64_json
+      const design = opts.applyEditorialBaseline !== false
+      const json = design
+        ? await postJsonOnce(apiKey, '/responses', designRequest(commonFields, refs), timeoutMs)
+        : refs.length
+          ? await postMultipartOnce(apiKey, '/images/edits', commonFields, refs, timeoutMs)
+          : await postJsonOnce(apiKey, '/images/generations', commonFields, timeoutMs)
+      const imageBase64 = design
+        ? json.output?.find(item => item.type === 'image_generation_call' && item.status === 'completed' && item.result)?.result
+        : json.data?.find(item => item.b64_json)?.b64_json
       if (imageBase64) return { b64: imageBase64, mimeType: 'image/png' }
 
       const message = json.error?.message || 'لم يُرجِع OpenAI صورة'
@@ -318,7 +351,7 @@ async function createImageViaImageApi(
       providerMessage: lastErr instanceof Error ? lastErr.message.slice(0, 500) : String(lastErr).slice(0, 500),
     })
     try {
-      return await createImageViaImageApi(
+      return await createOpenAIImage(
         opts.safetyFallbackPrompt?.trim() || (refs.length ? SAFE_EDITORIAL_REFERENCE_FALLBACK_PROMPT : SAFE_EDITORIAL_FALLBACK_PROMPT),
         refs,
         { ...opts, retries: 0, allowSafetyFallback: false, safetyFallbackPrompt: undefined },
@@ -353,5 +386,5 @@ export async function generateImageFromPartsWithOpenAI(
   if (opts.applyEditorialBaseline !== false && designImageProvider() === 'gemini') {
     return generateImageWithGemini(`${withProfessionalEditorialBaseline(promptText)}${PRINT_BOUNDARY}`, refs, opts)
   }
-  return createImageViaImageApi(promptText, refs, opts)
+  return createOpenAIImage(promptText, refs, opts)
 }

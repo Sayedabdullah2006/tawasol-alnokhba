@@ -95,11 +95,11 @@ export async function classifySection(args: { title?: string; content?: string; 
 
   // احتياطي: استدعاء واحد للذكاء الاصطناعي (يُستورَد openai ديناميكياً).
   try {
-    const { getOpenAI, chatComplete } = await import('./openai')
+    const { OPENAI_MODEL, getOpenAI, chatComplete } = await import('./openai')
     const openai = getOpenAI()
     const list = SECTION_NAMES.join('\n')
     const completion = await chatComplete(openai, {
-      model: 'gpt-5.5',
+      model: OPENAI_MODEL,
       messages: [
         {
           role: 'system',

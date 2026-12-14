@@ -1,7 +1,9 @@
 import OpenAI from 'openai'
 import https from 'https'
+import { OPENAI_MODEL } from './studio-model'
 import { STUDIO_DESIGN_DIRECTIONS } from './studio-design-guidelines'
 import { STUDIO_TWEET_COPY_RULES } from './studio-reference-prompts'
+export { OPENAI_MODEL }
 export { SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, SYS_IMAGE } from './studio-reference-prompts'
 export { STUDIO_EDITORIAL_DESIGN_RULES } from './studio-design-guidelines'
 
@@ -109,10 +111,13 @@ export async function chatComplete(
   const retries = opts.retries ?? 4
   const timeoutMs = opts.timeoutMs ?? 120_000
 
+  const body = params.model === OPENAI_MODEL
+    ? { reasoning_effort: 'low', store: false, ...params }
+    : params
   let lastErr: unknown
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      return await postChatOnce(apiKey, baseURL, params, timeoutMs)
+      return await postChatOnce(apiKey, baseURL, body, timeoutMs)
     } catch (err) {
       lastErr = err
       if (attempt === retries || !isTransient(err)) break
@@ -142,7 +147,7 @@ export const CONCEPT_STYLE_FAMILIES = STUDIO_DESIGN_DIRECTIONS.map(direction => 
 export function buildConceptDirectives(opts?: { exclude?: string[]; poolSize?: number }): string {
   const exclude = (opts?.exclude ?? []).map(s => String(s).trim()).filter(Boolean)
   return [
-    `اقترح ثلاثة اتجاهات ديناميكية بحسب الخبر وصورته، تختلف في التكوين وحجم الصورة والإيقاع البصري وتنظيم الإنفوجرافيك. الاسم في الأعلى ثم خبر مترابط يوضح ما حُصد وفي أي مناسبة أو جهة، ثم رقم واحد موثق ومفيد إن وجد؛ الصورة الأصلية أكبر عنصر وتشغل 60% على الأقل والتفاصيل للتغريدة. لا تغيّر هذا التسلسل للتنويع. يدمج نموذج الصور المرجع في التصميم نفسه مع تثبيت ملامح الشخص وملابسه وهيئته، ولا تركّب الصورة برمجيًا بعد الخلفية. الاتجاهات السابقة تلميحات للتنويع لا عائلات ثابتة.`,
+    `اقترح ثلاثة اتجاهات ديناميكية بحسب الخبر وصورته، تختلف في التكوين وحجم الصورة والإيقاع البصري وتنظيم الإنفوجرافيك. الصورة الأصلية بالأعلى ثم الاسم بالليموني على أخضر داكن ثم خبر مترابط يوضح ما حُصد وفي أي مناسبة أو جهة، ثم رقم واحد موثق ومفيد إن وجد؛ الصورة الأصلية أكبر عنصر وتشغل 60% على الأقل والتفاصيل للتغريدة. لا تغيّر هذا التسلسل للتنويع. يدمج نموذج الصور المرجع في التصميم نفسه مع تثبيت ملامح الشخص وملابسه وهيئته، ولا تركّب الصورة برمجيًا بعد الخلفية. الاتجاهات السابقة تلميحات للتنويع لا عائلات ثابتة.`,
     exclude.length ? 'غيّر التنفيذ والعناوين السابقة حسب الخبر والصورة، مع ثبات التسلسل والهوية. الاتجاهات السابقة: ' + exclude.join(' · ') : '',
   ].filter(Boolean).join('\n')
 }

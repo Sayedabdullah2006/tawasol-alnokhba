@@ -14,16 +14,17 @@ import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { FACE_LOCK, EVERGREEN_NOTE, TWEET_CAMPAIGN_NOTE } from './studio-reference-prompts'
-import { getOpenAI, chatComplete, SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, buildConceptDirectives, buildTweetDirectives } from './openai'
+import { OPENAI_MODEL, getOpenAI, chatComplete, SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, buildConceptDirectives, buildTweetDirectives } from './openai'
 import { generateImageWithOpenAI, generateImageFromPartsWithOpenAI } from './image-generation'
 import { compositeLogoBottomRight, compositeCampaignLogos, resizeToPoster } from './logo-overlay'
 import { createServiceRoleClient } from './supabase-server'
 import { selectEditorialTemplate } from './editorial-template-selector'
 import { greetingCopyFromNewsText } from './studio-print-copy'
-import { buildCompactImagePrompt, videoLayoutFor, type VideoOrientation } from './studio-image-prompt'
+import { finishStoryPoster } from './story-artwork'
+import { STORY_STYLE, buildCompactImagePrompt, videoLayoutFor, type VideoOrientation } from './studio-image-prompt'
 export { buildCompactImagePrompt, videoLayoutFor, type VideoOrientation } from './studio-image-prompt'
 
-export const OPENAI_MODEL = 'gpt-5.5'
+export { OPENAI_MODEL }
 
 /**
  * قفل الصورة المرجعية — تعليمة تحفظ اللقطة الأصلية داخل التكوين التحريري.
@@ -123,10 +124,11 @@ export async function analyzeNews(
   const posterCopy = greetingCopyFromNewsText(args.newsText)
   try {
     const analysis = JSON.parse(raw)
+    if (!analysis || typeof analysis !== 'object' || Array.isArray(analysis) || !Object.keys(analysis).length) throw Error('invalid')
     return posterCopy && analysis && typeof analysis === 'object'
       ? { ...analysis, poster_copy: posterCopy }
       : analysis
-  } catch { return { raw, ...(posterCopy ? { poster_copy: posterCopy } : {}) } }
+  } catch { throw new Error('تعذّر قراءة تحليل الخبر. أعد التحليل قبل المتابعة.') }
 }
 
 /** الخطوة 2 — توليد 3 تغريدات (نص مرقّم). `extra` تعليمات إضافية اختيارية. */
@@ -165,22 +167,15 @@ export async function generateConcepts(
     response_format: { type: 'json_object' },
     messages: [{ role: 'system', content: SYS_CONCEPTS }, { role: 'user', content: conceptContent }],
   })
-  const raw = completion.choices[0]?.message?.content ?? '{}'
-  try {
-    const p = JSON.parse(raw)
-    if (Array.isArray(p?.concepts)) {
-      return prepareConceptImagePrompts(openai, {
-        analysis: args.analysis, concepts: requireThreeConcepts(p.concepts), sourceImageCount: args.sourceImages.length, hasVideo: args.hasVideo, videoOrientation: args.videoOrientation,
-      })
-    }
-    if (Array.isArray(p)) {
-      return prepareConceptImagePrompts(openai, {
-        analysis: args.analysis, concepts: requireThreeConcepts(p), sourceImageCount: args.sourceImages.length, hasVideo: args.hasVideo, videoOrientation: args.videoOrientation,
-      })
-    }
-  } catch { /* تجاهل */ }
+  const raw = completion.choices[0]?.message?.content
+  if (!raw) throw Error('لم تصل اتجاهات التصميم من النموذج، أعد المحاولة.')
+  const parsed = JSON.parse(raw)
+  const concepts = Array.isArray(parsed) ? parsed : parsed?.concepts
+  if (!Array.isArray(concepts) || concepts.length < 3 || new Set(concepts.slice(0, 3).map(c => c?.brief?.trim()).filter(Boolean)).size !== 3) {
+    throw Error('لم تكتمل ثلاثة اتجاهات مختلفة من الخبر، أعد اقتراح الاتجاهات.')
+  }
   return prepareConceptImagePrompts(openai, {
-    analysis: args.analysis, concepts: requireThreeConcepts([]), sourceImageCount: args.sourceImages.length, hasVideo: args.hasVideo, videoOrientation: args.videoOrientation,
+    analysis: args.analysis, concepts, sourceImageCount: args.sourceImages.length, hasVideo: args.hasVideo, videoOrientation: args.videoOrientation,
   })
 }
 
@@ -191,8 +186,8 @@ export function conceptToString(c: Concept | undefined): string {
 }
 
 /** Keeps a moderation retry faithful to the selected studio direction instead of using a generic poster. */
-export function buildStudioSafetyFallbackPrompt(args: { analysis: unknown; chosenConcept: string; sourceText?: string; sourceImageCount?: number; hasVideo?: boolean; videoOrientation?: VideoOrientation }): string {
-  return buildCompactImagePrompt(args)
+export function buildStudioSafetyFallbackPrompt(args: { extra?: string; note?: string; analysis: unknown; chosenConcept: string; sourceText?: string; sourceImageCount?: number; hasVideo?: boolean; videoOrientation?: VideoOrientation }): string {
+  return buildCompactImagePrompt({ ...args, storyStyle: true })
 }
 
 
@@ -215,7 +210,7 @@ export async function generateDesign(
   // تحرير حساسة على الصورة المرجعية. نستخلص فقط الحقائق والاتجاه الآمن الحالي.
   void openai
   void preparedPrompt
-  const designPrompt = buildCompactImagePrompt({ analysis, chosenConcept, sourceText: args.sourceText, sourceImageCount: sourceImages.length, note, extra, hasVideo, videoOrientation, templateDirective })
+  const designPrompt = buildCompactImagePrompt({ storyStyle: true, analysis, chosenConcept, sourceText: args.sourceText, sourceImageCount: sourceImages.length, note, extra, hasVideo, videoOrientation, templateDirective })
 
   // قفل الصورة: يُحاط به موجّه الصورة من الطرفين حتى يبني النموذج القالب حول اللقطة الحقيقية.
   // عند وجود فيديو: نُلحق توجيه تخطيط الفيديو في النهاية (أولوية قصوى).
@@ -224,13 +219,12 @@ export async function generateDesign(
     : `${FACE_LOCK}\n\n${designPrompt}\n\n${FACE_LOCK}`
   const { b64 } = await generateImageWithOpenAI(imagePrompt, sourceImages, {
     quality: 'high',
-    safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis, chosenConcept, sourceText: args.sourceText, sourceImageCount: sourceImages.length, hasVideo, videoOrientation }),
+    safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis, chosenConcept, sourceText: args.sourceText, sourceImageCount: sourceImages.length, extra, note, hasVideo, videoOrientation }),
   })
   const rawImage = Buffer.from(b64, 'base64')
-  const posterBase = await resizeToPoster(rawImage)
-  const { buffer: finalImage, mimeType } = logoUrl
-    ? await compositeLogoBottomRight(posterBase, logoUrl)
-    : { buffer: posterBase, mimeType: 'image/png' }
+  const { buffer: finalImage, mimeType } = designPrompt.includes(STORY_STYLE)
+    ? await finishStoryPoster(rawImage)
+    : await compositeLogoBottomRight(await resizeToPoster(rawImage), logoUrl ?? '')
 
   const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png'
   const path = `studio-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`

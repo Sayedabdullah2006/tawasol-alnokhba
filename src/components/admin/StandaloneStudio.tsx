@@ -1,5 +1,6 @@
 'use client'
 
+import StoryVideo from './StoryVideo'
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useToast } from '@/components/ui/Toast'
@@ -137,7 +138,10 @@ export default function StandaloneStudio() {
   const toggleImage = (url: string) =>
     setSelectedImages(prev => (prev.includes(url) ? prev.filter(u => u !== url) : [...prev, url]))
 
-  const [analysis, setAnalysis] = useState<unknown>(null)
+  const inputs = JSON.stringify([title, content, extraInfo, selectedImages])
+  const [snapshot, setSnapshot] = useState(inputs)
+  const [storedAnalysis, setAnalysis] = useState<unknown>(null)
+  const analysis = inputs === snapshot ? storedAnalysis : null
   const [tweets, setTweets] = useState('')
   const [selectedTweet, setSelectedTweet] = useState('')
   const [conceptItems, setConceptItems] = useState<ConceptItem[]>([])
@@ -223,9 +227,9 @@ export default function StandaloneStudio() {
         previousConcepts: step === 'concepts' ? conceptItems.map(c => c.title ?? '').filter(Boolean) : undefined,
       })
       if (!data) return
-      if (step === 'analyze') { setAnalysis(data.analysis); showToast('تم التحليل', 'success') }
+      if (step === 'analyze') { setSnapshot(inputs); setAnalysis(data.analysis); setConceptItems([]); setChosenConcept(''); setChosenPreparedPrompt(undefined); setTweets(''); setSelectedTweet(''); showToast('تم التحليل', 'success') }
       else if (step === 'tweets') { setTweets(data.tweets ?? ''); setSelectedTweet(data.tweets ?? ''); showToast('تم توليد التغريدات', 'success') }
-      else if (step === 'concepts') { setConceptItems(Array.isArray(data.concepts) ? data.concepts : []); showToast('تم اقتراح الاتجاهات', 'success') }
+      else if (step === 'concepts') { setChosenConcept(''); setChosenPreparedPrompt(undefined); setConceptItems(Array.isArray(data.concepts) ? data.concepts : []); showToast('تم اقتراح الاتجاهات', 'success') }
       else if (step === 'image') {
         if (data.imageUrl) {
           setBatchResults(prev => [...prev, { title: 'تصميم مفرد', imageUrl: data.imageUrl!, brief: chosenConcept, preparedPrompt: chosenPreparedPrompt }])
@@ -256,11 +260,12 @@ export default function StandaloneStudio() {
       const aRes = await post({ step: 'analyze', ...base })
       if (!aRes) return
       const a = aRes.analysis
-      setAnalysis(a)
+      setSnapshot(inputs); setChosenConcept(''); setChosenPreparedPrompt(undefined); setAnalysis(a)
 
       setAutoStage('② كتابة التغريدات…')
       const tRes = await post({ step: 'tweets', ...base, analysis: a })
-      if (tRes) { setTweets(tRes.tweets ?? ''); setSelectedTweet(tRes.tweets ?? '') }
+      if (!tRes) return
+      { setTweets(tRes.tweets ?? ''); setSelectedTweet(tRes.tweets ?? '') }
 
       setAutoStage('③ اقتراح الاتجاهات…')
       const cRes = await post({ step: 'concepts', ...base, analysis: a })
@@ -561,6 +566,7 @@ export default function StandaloneStudio() {
         setTitle(story.title); setContent(story.content)
         setImages(story.images); setSelectedImages(story.selectedImages)
         setExtraInfo(`رابط المصدر: ${story.sourceUrl}`)
+        setSnapshot(JSON.stringify([story.title, story.content, 'رابط المصدر: ' + story.sourceUrl, story.selectedImages]))
         setHasVideo(false); setAnalysis(story.analysis ?? null)
         setTweets(story.tweets ?? ''); setSelectedTweet(story.selectedTweet || splitSuggestedTweets(story.tweets ?? '')[0] || '')
         setConceptItems(story.concepts ?? []); setBatchResults(story.designs)
@@ -610,7 +616,7 @@ export default function StandaloneStudio() {
         <label className={`flex items-start gap-2 px-3 py-2.5 rounded-xl border cursor-pointer transition ${hasVideo ? 'border-amber-400 bg-amber-50' : 'border-[var(--hairline)] bg-white hover:border-amber-300'}`}>
           <input type="checkbox" checked={hasVideo} onChange={e => setHasVideo(e.target.checked)} className="mt-0.5 w-4 h-4 accent-amber-500" />
           <span className="text-sm">
-            <span className="font-bold text-[var(--dark)]">🎬 الخبر يتضمّن فيديو</span>
+            <span className="font-bold text-[var(--dark)]">🎬 حجز مساحة لفيديو داخل الصورة</span>
             <span className="block text-[11px] text-[var(--muted)] mt-0.5">يُحجز قالب كبير للمقطع، مع ترتيب المحتوى حوله وفق اتجاهه.</span>
           </span>
         </label>
@@ -685,6 +691,8 @@ export default function StandaloneStudio() {
 
       {/* 4 تصاميم */}
       <div className={card}>
+        {Boolean(storedAnalysis && !analysis) && <p role="status" className="mb-2 text-sm text-amber-800">تغيّر المصدر أو التعليمات. أعد التحليل قبل التوليد.</p>}
+        <StoryVideo key={JSON.stringify([inputs, analysis, chosenConcept, conceptItems])} source={[title, content, extraInfo].join('\n')} analysis={analysis} images={selectedImages} direction={chosenConcept} concepts={conceptItems} />
         <StepHead n={4} title="التصاميم" subtitle="صمّم الاتجاهات أو الاتجاه المعتمد" done={batchResults.length > 0} />
         <Button onClick={designAll} loading={batchLoading} disabled={autoBusy || batchLoading || loadingStep !== null || !analysis || conceptItems.length === 0} size="sm">🎨 صمّم الاتجاهات الثلاثة</Button>
         {batchLoading && <div className="flex items-center gap-2 text-sm text-[var(--muted)]"><LoadingSpinner size="sm" /><span>{batchProgress || 'جارٍ التوليد…'}</span></div>}

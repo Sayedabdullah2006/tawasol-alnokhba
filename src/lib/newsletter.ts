@@ -8,7 +8,7 @@ import { STUDIO_BRAND_RULES, FACE_LOCK, STUDIO_FACT_RULES, STUDIO_EDITORIAL_VOIC
 import { compositeLogoBottomRight, resizeToPoster } from './logo-overlay'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import { generateImageWithOpenAI } from '@/lib/image-generation'
-import { getOpenAI, chatComplete } from '@/lib/openai'
+import { OPENAI_MODEL, getOpenAI, chatComplete } from '@/lib/openai'
 import { STUDIO_NEWS_LAYOUT_RULES, SYS_TWEETS } from './studio-reference-prompts'
 
 const NL_WIDTH = 1080
@@ -251,7 +251,7 @@ async function refineBlurbs(items: NewsletterItem[]): Promise<string[]> {
       .map((it, i) => `${i + 1}. العنوان: ${it.title}\nنص الخبر الأصلي: ${(it.fullContent || it.blurb || it.title).slice(0, 600)}`)
       .join('\n\n')
     const completion = await chatComplete(openai, {
-      model: 'gpt-5.5',
+      model: OPENAI_MODEL,
       response_format: { type: 'json_object' },
       messages: [
         {
@@ -276,7 +276,7 @@ async function generateCaption(window: WeeklyWindow, items: NewsletterItem[]): P
     const openai = getOpenAI()
     const titles = items.map((it, i) => `${i + 1}. ${it.title}\n${it.fullContent || it.blurb}`).join('\n\n')
     const completion = await chatComplete(openai, {
-      model: 'gpt-5.5',
+      model: OPENAI_MODEL,
       messages: [
         {
           role: 'system',

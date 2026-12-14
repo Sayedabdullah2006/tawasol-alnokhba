@@ -9,7 +9,7 @@
  * علامة ai_auto_generated_at تمنع التكرار. للطلبات المفردة فقط في هذه المرحلة.
  */
 import { createServiceRoleClient } from '@/lib/supabase-server'
-import { getOpenAI, chatComplete } from '@/lib/openai'
+import { OPENAI_MODEL, getOpenAI, chatComplete } from '@/lib/openai'
 import {
   analyzeNews, generateTweets, generateConcepts, generateDesign,
   conceptToString, buildNewsText, rehostImage, type Concept,
@@ -41,7 +41,7 @@ async function selectBestImages(openai: ReturnType<typeof getOpenAI>, images: st
       content.push({ type: 'image_url', image_url: { url } })
     })
     const completion = await chatComplete(openai, {
-      model: 'gpt-5.5',
+      model: OPENAI_MODEL,
       response_format: { type: 'json_object' },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       messages: [{ role: 'user', content: content as any }],

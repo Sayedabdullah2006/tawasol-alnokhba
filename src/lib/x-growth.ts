@@ -2,7 +2,7 @@ import 'server-only'
 import { STUDIO_TWEET_COPY_RULES } from './studio-reference-prompts'
 import { validateTweetOptions } from './studio-tweet-options'
 
-import { chatComplete, getOpenAI } from '@/lib/openai'
+import { OPENAI_MODEL, chatComplete, getOpenAI } from '@/lib/openai'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import { getXInsights, type XInsights } from '@/lib/x-insights'
 
@@ -253,13 +253,12 @@ export async function optimizeXDraft(draft: string, userId: string): Promise<Dra
   let analysis: DraftAnalysis
   try {
     const completion = await chatComplete(getOpenAI(), {
-      model: process.env.OPENAI_TEXT_MODEL || 'gpt-5.2',
+      model: OPENAI_MODEL,
       messages: [
         { role: 'system', content: `${STUDIO_TWEET_COPY_RULES}\nعقد JSON للواجهة فقط: أخرج JSON واحدًا يحوي originalScore تقديرًا تحريريًا لا قياس أداء، strengths وrisks كملاحظات موجزة، وvariants بثلاثة عناصر objectives بالترتيب replies/shares/follows ولكل عنصر label وtext وscore وrationale. جميع حقول text تخضع للقواعد نفسها: هوك وجسم وسؤال ونهاية #أول_سعودي. هذه ثلاث زوايا مستقلة وليست وعود نمو أو ثريدًا. الملاحظات خارج النص.` },
         { role: 'user', content: draft.trim() },
       ],
       response_format: { type: 'json_object' },
-      temperature: 0.55,
     })
     const parsed = JSON.parse(completion.choices[0]?.message?.content ?? '{}') as Omit<DraftAnalysis, 'analyzedAt'>
     if (!Array.isArray(parsed.variants)) throw new Error('invalid variants')

@@ -94,8 +94,9 @@ suggested_format: single أو carousel أو video. للقصة القوية ذا�
 export const SYS_TWEETS = `${STUDIO_FACT_RULES}
 ${STUDIO_TWEET_COPY_RULES}`
 
+export const STORY_PALETTE = 'Use a full bleed deep forest ground #00241E, green glows #16674B, citron #D4FB67 and ivory #FCFAF3. Keep natural event lighting and colors in the original photographs.'
 export const SYS_CONCEPTS = `${STUDIO_FACT_RULES}
-${STUDIO_BRAND_RULES}
+${STORY_PALETTE}
 ${STUDIO_NEWS_LAYOUT_RULES}
 ${FACE_LOCK}
 اقترح ثلاثة اتجاهات ديناميكية مختلفة جوهريًا وفق الخبر والصورة الفعلية، لا ثلاث إعادة تلوين لقالب واحد. حافظ على الصورة المهيمنة 60% على الأقل والنص الأدنى نفسه والشريط السفلي. نوّع التكوين وأدوار الألوان والفراغ والإيقاع ضمن الهوية، ولا تغير الملامح أو الملابس أو الهيئة. أعد JSON فقط {"concepts":[{"title":"","mood":"","brief":""}]} بثلاثة عناصر. brief وصف تصميم موجز لا نصًا للطباعة. للقصة القوية يمكن وصف خطة كاروسيل 3–4 صور أو فيديو 10–20 ثانية كاقتراح يحتاج مساره؛ لا تطلب من مولّد صورة واحدة إخراج شبكة كاروسيل أو فيديو وهمي.`

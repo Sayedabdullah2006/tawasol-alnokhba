@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ImageLightbox from "@/components/ui/ImageLightbox";
 import { isPartnerStudioImageRef } from "@/lib/partners/studio-media";
+import StoryVideo from "./StoryVideo";
 import { StepHead } from "@/components/admin/StudioStep";
 
 interface ConceptItem {
@@ -37,6 +38,8 @@ type StudioSavedState = {
 };
 
 type StudioRequest = {
+  title?: string | null;
+  content?: string | null;
   id: string;
   partner_id?: string | null;
   content_images?: string[] | null;
@@ -94,6 +97,7 @@ interface Props {
   onUsedContent: (text: string, images: string[], reviewIndex: number) => void;
   // ── وضع منشور الحملة: استوديو مستقل لكل خبر في الحملة ──
   postIndex?: number; // فهرس المنشور داخل campaign_posts (غير محدّد = الطلب المفرد)
+  postContent?: string;
   postTitle?: string; // عنوان منشور الحملة (للترويسة)
   postImages?: string[]; // صور هذا المنشور تحديداً
   savedStudio?: StudioSavedState; // الحالة المحفوظة لهذا المنشور (ai_posts[postIndex])
@@ -106,6 +110,7 @@ export default function AIStudioPanel({
   onUsedContent,
   postIndex,
   postTitle,
+  postContent,
   postImages,
   savedStudio,
 }: Props) {
@@ -249,8 +254,9 @@ export default function AIStudioPanel({
 
   // ── State (prefilled from saved studio state when re-opened) ──
   // يمكن اختيار أكثر من صورة مصدر تُضمَّن جميعها ويُبنى عليها التحليل والاتجاهات والتصميم.
+  const previousInputs = (saved.analysis as { studioInputs?: { instructions?: string; images?: string[] } })?.studioInputs;
   const [imageSelection, setSelectedImages] = useState<string[] | null>(
-    isPartnerOrder ? null : saved.selectedImages.length
+    previousInputs?.images ?? (isPartnerOrder ? null : saved.selectedImages.length
       ? saved.selectedImages.filter((url: string) =>
           contentImages.includes(url),
         )
@@ -258,13 +264,13 @@ export default function AIStudioPanel({
         ? [saved.sourceImage]
         : contentImages.length === 1
           ? [contentImages[0]]
-          : [],
+          : []),
   );
   const defaultPartnerSelection = saved.sourceImage && contentImages.includes(saved.sourceImage)
     ? [saved.sourceImage as string]
     : contentImages.length === 1 ? [contentImages[0]] : [];
   const selectedImages = imageSelection ?? defaultPartnerSelection;
-  const [extraInfo, setExtraInfo] = useState("");
+  const [extraInfo, setExtraInfo] = useState(previousInputs?.instructions ?? "");
   const toggleImage = (url: string) =>
     setSelectedImages((prev) => {
       const current = prev ?? defaultPartnerSelection;
@@ -272,7 +278,11 @@ export default function AIStudioPanel({
       persistStudioState({ selectedImages: next });
       return next;
     });
-  const [analysis, setAnalysis] = useState<unknown>(saved.analysis);
+  const source = [isPost ? postTitle : request.title, isPost ? postContent : request.content, extraInfo].filter(Boolean).join("\n");
+  const inputs = JSON.stringify([source, selectedImages]);
+  const [snapshot, setSnapshot] = useState(inputs);
+  const [storedAnalysis, setAnalysis] = useState<unknown>(saved.analysis);
+  const analysis = snapshot === inputs ? storedAnalysis : null;
   const [tweets, setTweets] = useState<string>(saved.tweets?.raw ?? "");
   const [selectedTweet, setSelectedTweet] = useState<string>(
     saved.tweets?.raw ?? "",
@@ -451,13 +461,17 @@ export default function AIStudioPanel({
       }
 
       if (step === "analyze") {
+        setSnapshot(inputs);
         setAnalysis(data.analysis);
+        setConceptItems([]); setChosenConcept(""); setChosenPreparedPrompt(undefined);
+        setTweets(""); setSelectedTweet("");
         showToast("تم تحليل الخبر", "success");
       } else if (step === "tweets") {
         setTweets(data.tweets);
         setSelectedTweet(data.tweets);
         showToast("تم توليد التغريدات", "success");
       } else if (step === "concepts") {
+        setChosenConcept(""); setChosenPreparedPrompt(undefined);
         setConceptItems(Array.isArray(data.concepts) ? data.concepts : []);
         showToast("تم اقتراح الاتجاهات", "success");
       } else if (step === "image") {
@@ -917,7 +931,7 @@ export default function AIStudioPanel({
                 dir="rtl"
                 className="bg-[var(--surface-2)] rounded-xl p-3 text-xs text-[var(--dark)] whitespace-pre-wrap max-h-72 overflow-y-auto border border-[var(--hairline)]"
               >
-                {JSON.stringify(analysis, null, 2)}
+                {JSON.stringify(analysis, (key, value) => key === "studioInputs" ? undefined : value, 2)}
               </pre>
             )}
           </div>
@@ -1061,6 +1075,8 @@ export default function AIStudioPanel({
           done={batchResults.length > 0 || !!imageUrl}
         />
 
+        {Boolean(storedAnalysis && !analysis) && <p role="status" className="mb-2 text-sm text-amber-800">تغيّر المصدر أو التعليمات. أعد التحليل قبل التوليد.</p>}
+        <StoryVideo key={JSON.stringify([inputs, analysis, chosenConcept, conceptItems])} source={source} analysis={analysis} images={selectedImages} direction={chosenConcept} concepts={conceptItems} />
         {/* توليد الاتجاهات الثلاثة دفعة واحدة */}
         <div className="space-y-2">
           <Button

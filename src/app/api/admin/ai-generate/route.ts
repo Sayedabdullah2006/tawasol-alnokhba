@@ -1,24 +1,22 @@
 import { NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
-import { getOpenAI, chatComplete, SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, buildConceptDirectives, buildTweetDirectives } from '@/lib/openai'
-import { parseTweetOptions } from '@/lib/studio-tweet-options'
+import { getOpenAI } from '@/lib/openai'
+import { createHash } from 'node:crypto'
 import { logGeneratedDesign } from '@/lib/newsletter'
 import { generateImageWithOpenAI, imageGenerationErrorMessage } from '@/lib/image-generation'
-import { buildCompactImagePrompt, buildStudioSafetyFallbackPrompt, prepareConceptImagePrompts } from '@/lib/ai-studio'
+import { buildCompactImagePrompt, buildStudioSafetyFallbackPrompt, analyzeNews, generateTweets, generateConcepts } from '@/lib/ai-studio'
+import { finishStoryPoster } from '@/lib/story-artwork'
+import { STORY_STYLE } from '@/lib/studio-image-prompt'
 import { compositeLogoBottomRight, resizeToPoster } from '@/lib/logo-overlay'
 import { completeGenerationJob, failGenerationJob, startGenerationJob, throwIfGenerationCancelled } from '@/lib/generation-jobs'
 import { selectEditorialTemplate } from '@/lib/editorial-template-selector'
 import { isPartnerStudioImage, isPartnerStudioImageRef, partnerStudioImageRef } from '@/lib/partners/studio-media'
 import { normalizeImageUrls, normalizeSupportingDocuments } from '@/lib/request-attachments'
-import { greetingCopyFromNewsText } from '@/lib/studio-print-copy'
 
 export const dynamic = 'force-dynamic'
 // Image generation can be slow — give it room.
 export const maxDuration = 300
-
-// موديل OpenAI النصّي المستخدم في الخطوات 1-3 + بناء برومبت التصميم
-const OPENAI_MODEL = 'gpt-5.5'
 
 type Step = 'analyze' | 'tweets' | 'concepts' | 'image'
 
@@ -232,6 +230,8 @@ export async function POST(req: Request) {
     }
   }
 
+  const digest = createHash('sha256').update(JSON.stringify([withContext(newsText), requestedSourceImages])).digest('hex')
+
   // Build the OpenAI client up front so a missing key returns a clear message.
   let openai: OpenAI
   try {
@@ -247,71 +247,23 @@ export async function POST(req: Request) {
   try {
     // ── STEP: analyze ──────────────────────────────────────────
     if (step === 'analyze') {
-      const userContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [
-        { type: 'text', text: withContext(newsText) },
-      ]
-      // نمرّر جميع الصور المختارة ليُبنى التحليل على كل الصور لا صورة واحدة.
-      for (const img of sourceImages) {
-        userContent.push({ type: 'image_url', image_url: { url: img } })
-      }
-
-      const completion = await chatComplete(openai, {
-        model: OPENAI_MODEL,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: SYS_ANALYZE },
-          { role: 'user', content: userContent },
-        ],
-      })
-
-      const raw = completion.choices[0]?.message?.content ?? '{}'
-      let analysis: unknown
-      try {
-        analysis = JSON.parse(raw)
-      } catch {
-        // Fallback: store the raw text if the model didn't return clean JSON.
-        analysis = { raw }
-      }
-      const posterCopy = greetingCopyFromNewsText(newsText)
-      if (posterCopy && analysis && typeof analysis === 'object') {
-        analysis = { ...analysis, poster_copy: posterCopy }
-      }
-
-      await saveStep({ analysis, sourceImage: primarySource })
-
+      const parsed = await analyzeNews(openai, { newsText: withContext(newsText), sourceImages })
+      const analysis = { ...(parsed as object), studioInputs: { digest, images: requestedSourceImages, instructions: extraInfo ?? '' } }
+      await saveStep({ analysis, sourceImage: primarySource, tweets: null, concepts: null, chosenConcept: null, imagePrompt: '' })
       return success({ analysis })
     }
 
-    // ── STEP: tweets ───────────────────────────────────────────
+    if (!priorAnalysis) return failure('حلّل الخبر أولاً')
+    const { studioInputs, ...current } = priorAnalysis as Record<string, unknown> & { studioInputs?: { digest?: string } }
+    if (studioInputs?.digest && studioInputs.digest !== digest) return failure('تغيّر الخبر أو الصور أو الملاحظات. أعد التحليل أولًا.', 409)
+    priorAnalysis = current
     if (step === 'tweets') {
-      if (!priorAnalysis) {
-        return failure('حلّل الخبر أولاً')
-      }
-
-      const completion = await chatComplete(openai, {
-        model: OPENAI_MODEL,
-        messages: [
-          { role: 'system', content: SYS_TWEETS },
-          {
-            role: 'user',
-            content: `${JSON.stringify(priorAnalysis)}\n\n${withContext(newsText)}\n\n${buildTweetDirectives()}`,
-          },
-        ],
-      })
-
-      const rawText = completion.choices[0]?.message?.content ?? ''
-      parseTweetOptions(rawText)
-      await saveStep({ tweets: { raw: rawText } })
-
-      return success({ tweets: rawText })
+      const raw = await generateTweets(openai, { analysis: current, newsText: withContext(newsText) })
+      await saveStep({ tweets: { raw } })
+      return success({ tweets: raw })
     }
 
-    // ── STEP: concepts ─────────────────────────────────────────
     if (step === 'concepts') {
-      if (!priorAnalysis) {
-        return failure('حلّل الخبر أولاً')
-      }
-
       // استبعاد الاتجاهات المقترحة سابقاً لنفس الخبر (لإعادة توليد مختلفة)
       const prevConceptsSrc = isCampaignPost
         ? reqRow.ai_posts?.[postIndex as number]?.design_concepts
@@ -319,48 +271,12 @@ export async function POST(req: Request) {
       const prevTitles: string[] = Array.isArray(prevConceptsSrc?.items)
         ? prevConceptsSrc.items.map((x: { title?: string }) => x?.title ?? '').filter(Boolean)
         : []
-      // توجيهات التنويع: مجموعة عشوائية من عائلات الاتجاه + محاور التنويع + الاستبعاد
-      const directives = buildConceptDirectives({ exclude: prevTitles })
-
-      // نمرّر الصور المختارة ليُراعي الاتجاهات تكوينها ومزاجها،
-      // فتتغيّر الاتجاهات وفق تحليل الخبر + صوره فعلاً لا قوالب ثابتة.
-      const conceptUserContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [
-        { type: 'text', text: `${JSON.stringify(priorAnalysis)}\n\n${withContext(newsText)}\n\n${directives}` },
-      ]
-      // نمرّر جميع الصور المختارة لتُراعي الاتجاهات تكوين كل الصور ومزاجها.
-      for (const img of sourceImages) {
-        conceptUserContent.push({ type: 'image_url', image_url: { url: img } })
-      }
-
-      const completion = await chatComplete(openai, {
-        model: OPENAI_MODEL,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: SYS_CONCEPTS },
-          { role: 'user', content: conceptUserContent },
-        ],
+      const items = await generateConcepts(openai, {
+        analysis: current, newsText: withContext(newsText), sourceImages, excludeTitles: prevTitles,
       })
-
-      const rawText = completion.choices[0]?.message?.content ?? '{}'
-      // نحاول استخراج مصفوفة الاتجاهات المنظّمة { concepts: [{title, mood, brief}] }
-      let items: Array<{ title?: string; mood?: string; brief?: string }> = []
-      try {
-        const parsed = JSON.parse(rawText)
-        if (Array.isArray(parsed?.concepts)) items = parsed.concepts
-        else if (Array.isArray(parsed)) items = parsed
-      } catch {
-        items = []
-      }
-
-      items = await prepareConceptImagePrompts(openai, {
-        analysis: priorAnalysis,
-        concepts: items,
-        sourceImageCount: sourceImages.length,
-      })
-
-      await saveStep({ concepts: { items, raw: rawText } })
-
-      return success({ concepts: items, raw: rawText })
+      const raw = JSON.stringify({ concepts: items })
+      await saveStep({ concepts: { items, raw }, chosenConcept: null })
+      return success({ concepts: items, raw })
     }
 
     // ── STEP: image ────────────────────────────────────────────
@@ -391,9 +307,12 @@ export async function POST(req: Request) {
       // الأشخاص. نستخدم الحقائق والاتجاه الحاليين فقط لبناء موجّه قصير وآمن.
       void preparedPrompt
       const designPrompt = buildCompactImagePrompt({
+        storyStyle: true,
         analysis: priorAnalysis,
         chosenConcept: String(chosenConcept ?? ''),
         sourceText: newsText,
+        sourceImageCount: sourceImages.length,
+        extra: extraInfo,
         note,
         templateDirective,
       })
@@ -408,15 +327,14 @@ export async function POST(req: Request) {
       // المقاس النهائي يُضبط بـ sharp إلى 1080×1350 لاحقاً.
       const { b64 } = await generateImageWithOpenAI(designPrompt, referenceImages, {
         quality: 'high',
-        safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis: priorAnalysis, chosenConcept: String(chosenConcept ?? ''), sourceText: newsText }),
+        safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis: priorAnalysis, chosenConcept: String(chosenConcept ?? ''), sourceText: newsText, sourceImageCount: sourceImages.length, extra: extraInfo, note }),
       })
 
       // 3) ضبط المقاس إلى 1080×1350 بالضبط، ثم تركيب لوقو أول سعودي أسفل اليمين (إن وُجد).
       const rawImage = Buffer.from(b64, 'base64')
-      const posterBase = await resizeToPoster(rawImage)
-      const { buffer: finalImage, mimeType: finalMime } = logoUrl
-        ? await compositeLogoBottomRight(posterBase, logoUrl)
-        : await compositeLogoBottomRight(posterBase, '')
+      const { buffer: finalImage, mimeType: finalMime } = designPrompt.includes(STORY_STYLE)
+        ? await finishStoryPoster(rawImage)
+        : await compositeLogoBottomRight(await resizeToPoster(rawImage), logoUrl ?? '')
 
       const ext = finalMime.includes('jpeg') || finalMime.includes('jpg') ? 'jpg' : 'png'
       const suffix = isCampaignPost ? `-p${postIndex}` : ''

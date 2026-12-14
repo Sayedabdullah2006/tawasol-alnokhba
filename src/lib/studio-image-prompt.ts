@@ -1,5 +1,15 @@
 import { STUDIO_BRAND_RULES, STUDIO_NEWS_LAYOUT_RULES, STUDIO_LOGO_RESERVATION, STUDIO_FACT_RULES, FACE_LOCK, PRINT_BOUNDARY, STUDIO_NO_SOURCE_IMAGE_RULES } from './studio-design-guidelines'
+import { STORY_PALETTE } from './studio-reference-prompts'
 import { buildGreetingPosterPrompt, greetingCopyFromNewsText, type StudioGreetingCopy } from './studio-print-copy'
+
+export const STORY_STYLE = 'FIRST1SAUDI STORY POST • DECEMBER 2026'
+export { STORY_PALETTE }
+const STORY_LAYOUT = [
+  STORY_STYLE, STORY_PALETTE,
+  'Preserve the real event background and original faces, medals, hands and awards without retouching. Let the authentic image dominate the upper 60%. With two originals, blend the event photo behind the main portrait without duplicating people. With no photo, use only typography and abstract waves.',
+  'Taper into deep green under the subject with subtle flowing lines. Center joined RTL Almarai text in the lower third. Large bold citron full name around 100 px, concise achievement in ivory 43 px, optional single verified fact or location. Keep all copy above y=1175. Never cover faces.',
+  'Leave the bottom 145px solid #00241E. No drawn logos, URLs, rules, handles or icons. The original white logo, website and social lockup are composited separately.',
+].join('\n')
 
 export type VideoOrientation = 'landscape' | 'portrait'
 
@@ -63,6 +73,7 @@ export function buildCompactImagePrompt(args: {
   extra?: string
   hasVideo?: boolean
   videoOrientation?: VideoOrientation
+  storyStyle?: boolean
   templateDirective?: string
 }): string {
   const record = args.analysis && typeof args.analysis === 'object'
@@ -102,9 +113,8 @@ export function buildCompactImagePrompt(args: {
   return [
     'Create ONE complete 1080×1350 portrait 4:5 Arabic editorial poster for the selected direction. Integrate the actual attached source photo, typography and minimal approved copy together in this image-generation step. No background-only or pasted-person workflow, no triptych.',
     STUDIO_FACT_RULES,
-    STUDIO_BRAND_RULES,
+    !args.storyStyle || args.hasVideo ? [STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION].join('\n') : STORY_LAYOUT,
     STUDIO_NEWS_LAYOUT_RULES,
-    STUDIO_LOGO_RESERVATION,
     `News category: ${textValue(record.news_type, 80) || 'Classify from the verified achievement below; do not assume a competition.'}`,
     FACE_LOCK,
     'If no actual source photo is attached, use an honest typographic or abstract non-human treatment, NEVER a fake human face. Do not infer a photograph from analysis metadata alone.',
@@ -113,11 +123,11 @@ export function buildCompactImagePrompt(args: {
     `VISIBLE_COPY — complete allowlist, in reading order:\n${displayContent || 'No approved visible copy is available; leave text areas empty. Do not invent copy.'}`,
     'Set the quoted Arabic as finished news copy: direct, human, clear, and declarative. Never print field labels, analysis summaries, source-image descriptions, or explanatory metadata.',
     'Read naturally from top to bottom: full name → one concise complete achievement line → at most one useful verified metric → original digital footer. Do not shorten, rewrite or paraphrase the approved copy in the image stage. Show only available facts; never fill gaps by inventing facts. No mandatory plaque, names box or four-icon row.',
-    args.templateDirective ?? '',
+    !args.storyStyle || args.hasVideo ? args.templateDirective ?? '' : '',
     args.hasVideo ? videoLayoutFor(args.videoOrientation) : '',
     note ? `Apply this additional visual direction: ${note}` : '',
     extra ? `Internal additional context, not automatically verified or printable: ${extra}` : '',
-    'FINAL PRIORITY: source facts, approved copy, original person and v3 identity/footer override an old saved concept or optional template. The model integrates the photo and renders the text now; only original logo/social branding is composited afterward.',
+    'FINAL PRIORITY: source facts, approved copy, original person and current identity/footer override an old saved concept or optional template. The model integrates the photo and renders the text now; only original logo/social branding is composited afterward.',
     sourcePhotoRequirement(args.sourceImageCount),
     PRINT_BOUNDARY,
   ].filter(Boolean).join('\n\n')

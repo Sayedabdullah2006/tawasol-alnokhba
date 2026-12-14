@@ -664,6 +664,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
                               <AIStudioPanel
                                 request={request}
                                 postIndex={idx}
+                                postContent={(post.content as string) || undefined}
                                 postTitle={(post.title as string) || undefined}
                                 postImages={Array.isArray(post.images) ? (post.images as string[]) : []}
                                 savedStudio={request.ai_posts?.[idx]}

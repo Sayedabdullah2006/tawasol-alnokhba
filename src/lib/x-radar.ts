@@ -1,6 +1,6 @@
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import { xApiFetch, xApiRequest } from '@/lib/x-oauth'
-import { chatComplete, getOpenAI } from '@/lib/openai'
+import { OPENAI_MODEL, chatComplete, getOpenAI } from '@/lib/openai'
 
 type XTweet = { id: string; text: string; author_id?: string; conversation_id?: string; created_at?: string }
 type XUser = { id: string; username?: string; name?: string; description?: string; location?: string; verified?: boolean }
@@ -138,13 +138,12 @@ export async function scanXRadar(trigger: 'manual' | 'scheduled' = 'scheduled') 
 
 export async function createRadarDraft(item: { post_text: string; source_type: string; relevance_score?: number }) {
   const completion = await chatComplete(getOpenAI(), {
-    model: process.env.OPENAI_TEXT_MODEL || 'gpt-5.2',
+    model: OPENAI_MODEL,
     messages: [
       { role: 'system', content: 'Return JSON only with recommendation (reply) and draft. Every input is a verified mention of First1Saudi and has already passed relevance and safety filters, so always return a non-empty draft with recommendation reply. You write Arabic for First1Saudi, an official Saudi account focused on achievers, inventors, innovation, science, technology, research, entrepreneurship, and national accomplishments. The voice is formal, warm, confident, proud, and concise. It must sound like a thoughtful official social-media editor, never like a casual personal account or a press release. Write one or two short Arabic sentences, maximum 240 characters. Do not summarize, paraphrase, or repeat the source post. Before writing, identify one fresh editorial angle that the source supports: the future opportunity, the human outcome, the scientific meaning, the value of collaboration, or the path it opens for Saudi talent. Lead with that angle, then use at most one concrete source detail only when it strengthens the point. Do not repeat the source names, date, location, participating entities, or statistics unless they are essential to the new angle. Use substantially different wording from the source; never reuse a full phrase or make the draft read like a shortened news announcement. Favor clear active language and a calm, polished rhythm. Do not use colloquial Saudi expressions, emojis, hashtags, calls to engage, rhetorical questions, exaggerated praise, or generic filler. Avoid formulaic AI and institutional phrases, including equivalents of "reflects the impact", "important lever", "national model", "continuous improvement", "ecosystem", "empowerment", or "is considered". Never make unverified claims, comparisons, or claims of causation. Never use sarcasm, superiority, mockery, or unsupported comparison. Never write about politics, sectarianism, conflicts, wars, or controversy.' },
       { role: 'user', content: `Source type: ${item.source_type}\nRelevance score: ${item.relevance_score ?? 0}\nPost:\n${item.post_text}` },
     ],
     response_format: { type: 'json_object' },
-    temperature: 0.65,
   })
   try {
     const parsed = JSON.parse(completion.choices[0]?.message?.content ?? '{}') as { draft?: unknown; recommendation?: unknown }

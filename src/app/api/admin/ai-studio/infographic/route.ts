@@ -5,7 +5,7 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { generateInfographic, INFOGRAPHIC_DIRECTIONS, type InfographicPerson } from '@/lib/ai-studio'
-import { getOpenAI, chatComplete, SYS_TWEETS, buildTweetDirectives } from '@/lib/openai'
+import { OPENAI_MODEL, getOpenAI, chatComplete, SYS_TWEETS, buildTweetDirectives } from '@/lib/openai'
 import { logGeneratedDesign } from '@/lib/newsletter'
 import { completeGenerationJob, failGenerationJob, startGenerationJob, throwIfGenerationCancelled } from '@/lib/generation-jobs'
 
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     const openai = getOpenAI()
     const ctx = `${title}\n${people.map(p => `${p.name}: ${p.blurb}`).join('\n')}`
     const completion = await chatComplete(openai, {
-      model: 'gpt-5.5',
+      model: OPENAI_MODEL,
       messages: [
         { role: 'system', content: SYS_TWEETS },
         { role: 'user', content: `محتوى إنفوجرافيك جماعي:\n${ctx}\n\n${buildTweetDirectives()}` },
