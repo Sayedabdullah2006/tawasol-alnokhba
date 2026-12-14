@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createIncentiveDB,ids,setTime} from './helpers/incentive-db.mjs';
+import {computeIncentives,defaultSalesTemplate,servicePosition} from '../src/lib/workforce/incentives.ts';
+
+import {salesGuide,practicalTarget} from '../src/lib/workforce/sales-guide.ts';
+import {evaluateSales,scopeSalesData} from '../src/lib/workforce/sales.ts';
+
+test('policy activation, review, weekly distribution, scheduled rollover and protection',async()=>{
+ const db=await createIncentiveDB();
+ const rows=async(sql,params=[])=>(await db.query(sql,params)).rows;
+ const one=async(sql,params=[])=>(await rows(sql,params))[0];
+ const config=defaultSalesTemplate();config.allowance.minimum_tasks=5;
+ const plan=async(m)=>one('select * from wf_sales_plans where month=$1 and employee_id=$2',[m,ids.en]);
+ const run=async()=>one('select workforce_private.refresh_sales_plans() as n');
+ try{
+  await setTime(db,'2026-12-14T09:00:00+03:00');
+  await db.exec(`reset role;
+    create schema if not exists cron;
+    create or replace function cron.schedule(text,text,text) returns int language sql as 'select 1';
+    alter table wf_employees add column if not exists employment_ends_on date;
+    create table if not exists wf_attendance_settings(employee_id uuid primary key,workdays int[]);
+    drop rule silence_preview_notifications on wf_notifications;
+    alter table wf_notifications add unique(recipient_id,event_key);`);
+  await db.exec(await readFile(new URL('../supabase/migrations/20261214095409_policy_sales_plans.sql',import.meta.url),'utf8'));
+  await rows("update wf_employees set start_date='2026-12-15',status='active',contract_end='2027-12-14' where id=$1",[ids.en]);
+  const activate=async(date,version)=>rows(`insert into wf_incentive_policies(kind,employee_id,lineage,name,version,effective_from,status,config,reason,created_by,activated_by,activated_at)
+    values ('employee',$1,gen_random_uuid(),'Sales',$2,$3,'active',$4,'test',$5,$5,now())`,[ids.en,version,date,config,ids.admin]);
+  await activate('2026-12-01',1);
+  const dec=await plan('2026-12-01');
+  assert.deepEqual(dec.goals.map(x=>x.target),[4.39,2.2]);
+  assert.equal(dec.weekly.length,6);
+  const sample={employee:{id:ids.en,start_date:'2026-12-15',status:'active'},activities:[],opportunities:[],financials:[],costs:[],accruals:[]};
+  const calc=(month)=>computeIncentives(sample,{id:'1',name:'sales',version:1,config},month,{required:5,eligible:0,assigned:0,pending:0,score:null,review:null});
+  const guide=salesGuide(dec,calc('2026-12'),true);
+  assert.equal(guide.cap,548.39);assert.equal(guide.stale,false);
+  assert.deepEqual(guide.lines.filter(l=>l.target!==null).map(l=>practicalTarget(l.source,l.target)),[5,3,100,22]);
+  assert.equal(guide.lines[2].actual,null);
+  assert.equal(guide.lines[3].max,null);
+  guide.lines[0].actual=5;
+  assert.equal(evaluateSales({...dec,guide},[]).total,60);
+  assert.deepEqual(scopeSalesData({admin:false,employeeId:ids.monwa,plans:[{...dec,guide}],activities:[]}).plans,[]);
+  assert.deepEqual(scopeSalesData({admin:false,employeeId:ids.monwa,plans:[{...dec,guide}],activities:[]}).competition,[]);
+  assert.deepEqual(dec.weekly.map(w=>w.due_on.slice(-2)),['16','17','23','24','30','31']);
+  assert.equal(dec.weekly.filter(w=>w.key.startsWith('reach')).reduce((n,w)=>n+Number(w.details.match(/مع (\d+)/)[1]),0),22);
+  assert.match(dec.weekly.at(-1).details,/مجموعه 3/);
+  assert.match(dec.weekly.at(-2).details,/إلى 5/);
+  assert.equal((await run()).n,0);
+  assert.equal((await one("select count(*)::int n from wf_sales_task_links")).n,0);
+  assert.equal((await one("select status from wf_sales_months")).status,'draft');
+  assert.equal((await one("select count(*)::int n from wf_notifications where kind='sales_plan_review'")).n,1);
+  assert.equal(await plan('2027-01-01'),undefined);
+  await setTime(db,'2026-12-25T00:05:00+03:00');
+  assert.equal((await run()).n,1);
+  const jan=await plan('2027-01-01');
+  assert.deepEqual(jan.goals.map(x=>x.target),[12,6,10000]);
+  assert.equal(salesGuide(jan,calc('2027-01'),true).stale,false);
+  assert.equal(jan.goals.reduce((n,g)=>n+g.weight,0),100);
+  assert.ok(jan.weekly.every(w=>new Date(w.due_on).getUTCDay()!==5));
+  assert.equal((await run()).n,0);
+  await rows("update wf_sales_months set status='published' where month='2027-01-01'");
+  config.allowance.stages[1].components[0].target='18.00';
+  await activate('2027-01-01',2);
+  assert.deepEqual((await plan('2027-01-01')).goals,jan.goals);
+  const review="select wf_sales_policy_review($1,'2027-01-01') result";
+  await assert.rejects(one(review,[ids.noor]),{code:'42501'});
+  const proposed=(await one(review,[ids.admin])).result[0];
+  assert.equal(proposed.proposed.goals[0].target,18);
+  const accept="select wf_sales_policy_review($1,'2027-01-01',$2,(select version from wf_sales_months where month='2027-01-01'),$3)";
+  await one(accept,[ids.admin,ids.en,proposed.policy_id]);
+  assert.deepEqual((await plan('2027-01-01')).weekly,jan.weekly);
+  assert.equal((await plan('2027-01-01')).goals[0].target,18);
+  assert.deepEqual((await one(review,[ids.admin])).result,[]);
+  await setTime(db,'2027-01-25T00:05:00+03:00');await run();
+  assert.deepEqual((await plan('2027-02-01')).goals.map(x=>x.target),[15,8,20000]);
+  await rows("update wf_sales_months set status='closed' where month='2027-02-01'");
+  await activate('2027-02-01',3);
+  assert.deepEqual((await plan('2027-02-01')).goals.map(x=>x.target),[15,8,20000]);
+  const draft=await one("select version from wf_sales_months where month='2026-12-01'");
+  assert.ok(draft);
+  await setTime(db,'2026-12-14T09:00:00+03:00');
+  await db.exec("set role service_role");
+  await one("select wf_sales_command($1,'2026-12-01',$2,'publish','{}',gen_random_uuid())",[ids.admin,draft.version]);
+  assert.equal((await one('select count(*)::int n from wf_sales_task_links')).n,6);
+  await one("select wf_sales_command($1,'2026-12-01',$2,'publish','{}',gen_random_uuid())",[ids.admin,draft.version+1]);
+  assert.equal((await one('select count(*)::int n from wf_sales_task_links')).n,6);
+  await db.exec("reset role");
+  for(const rule of ['counts','excluded','prorated']){
+    config.decisions.partial_start_month=rule;
+    const sql="select workforce_private.sales_blueprint($1,'2028-02-29','2028-02-01','2028-02-29','2028-02-29',array[2]) d";
+    const d=(await one(sql,[config])).d;
+    assert.equal(Boolean(d),Boolean(servicePosition(config,'2028-02-29','2028-02').stage));
+    if(d)assert.equal(d.weekly.length,1);
+  }
+ } finally {await db.close();}
+});

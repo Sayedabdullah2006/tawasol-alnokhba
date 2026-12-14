@@ -1,7 +1,7 @@
 import {apiError,assertMutation,createServiceRoleClient,requireAdmin,workforceActor} from '@/lib/workforce/server';
 import {privateResponse} from '@/lib/workforce/task-server';
 import {dateField,textField,uuid,WorkforceError} from '@/lib/workforce/validation';
-import {evaluateSales,numberField,riyadhToday,safeSalesUrl,salesMetrics,salesMonth,salesStages,validateSalesPlan} from '@/lib/workforce/sales';
+import {evaluateSales,numberField,riyadhToday,safeSalesUrl,salesMetrics,salesMonth,salesStages,validateSalesPlan,validateSalesWeeks} from '@/lib/workforce/sales';
 import {salesSnapshot} from '@/lib/workforce/sales-server';
 export async function GET(request:Request){try{const actor=await workforceActor();return privateResponse(await salesSnapshot(actor,salesMonth(new URL(request.url).searchParams.get('month')??riyadhToday().slice(0,7))));}catch(error){return apiError(error);}}
 export async function POST(request:Request){try{
@@ -15,6 +15,14 @@ export async function POST(request:Request){try{
  const reason=()=>textField(p.reason??'','سبب الإجراء',3,2000);
  const employee=()=>uuid(actor.role==='admin'?p.employee_id:actor.employee?.id);
  if(['create_month','settings','save_plan','publish','close','reopen','review','approve_activity'].includes(command))requireAdmin(actor);
+ if(command==='accept_policy_plan'||command==='edit_policy_weeks'){
+  requireAdmin(actor);
+  const service=await createServiceRoleClient();
+  const params=command==='accept_policy_plan'?{p_policy:uuid(p.policy_id)}:{p_weekly:validateSalesWeeks(p)};
+  const {data,error}=await service.rpc('wf_sales_policy_review',{p_actor:actor.user.id,p_month:month+'-01',p_version:body.version,p_employee:uuid(p.employee_id),...params});
+  if(error)throw error;
+  return privateResponse(data);
+ }
  if(['create_month','settings'].includes(command))payload={closing_employee_id:uuid(p.closing_employee_id),team_target:numberField(p.team_target,'هدف الفريق',10000),performance_sales_weight:numberField(p.performance_sales_weight??60,'وزن المبيعات في التقييم الكلي',100),...(p.minimum_tasks===undefined?{}:{minimum_tasks:minimumTasks()}),note:textField(p.note??'','ملاحظات الشهر',0,4000),...(command==='settings'?{reason:reason(),manager_employee_id:uuid(p.manager_employee_id)}:{})};
  else if(command==='save_plan')payload={employee_id:uuid(p.employee_id),...validateSalesPlan(p),reason:reason()};
  else if(['publish','close'].includes(command))payload={reason:textField(p.reason??'اعتماد الخطة','السبب',3,2000)};

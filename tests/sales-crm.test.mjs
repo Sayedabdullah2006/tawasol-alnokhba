@@ -1,7 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createSalesDB,command,snapshot,ids} from './helpers/sales-db.mjs';
 import {defaultSalesPlan,evaluateSales,validateSalesPlan,scopeSalesData} from '../src/lib/workforce/sales.ts';
+// These sales fixtures post activities in November. PGlite uses the host clock for now().
 const month='2026-11';
+test.beforeEach(t=>t.mock.timers.enable({apis:['Date'],now:new Date('2026-11-14T09:00:00+03:00')}));
 async function prepared(){const db=await createSalesDB();await command(db,'create_month',{closing_employee_id:ids.ne});for(const id of [ids.ne,ids.me])await command(db,'save_plan',{employee_id:id,...defaultSalesPlan(month,id===ids.ne),reason:'خطة نوفمبر المعتمدة'});return db;}
 test('plan weights are checked and competition is capped; excluded goals are not zeros',()=>{
  const p={id:'plan',month,employee_id:ids.ne,...defaultSalesPlan(month,true)};assert.doesNotThrow(()=>validateSalesPlan(p));p.goals[0].weight=99;assert.throws(()=>validateSalesPlan(p));p.goals[0].weight=10;
@@ -45,7 +47,9 @@ test('CRM attribution, approved evidence, closer permissions, money integrity, f
  assert.equal((await snapshot(db,ids.monwa)).reviews.length,1);await command(db,'close',{});await assert.rejects(command(db,'activity',activity('meeting'),ids.noor),/مغلق/);await command(db,'reopen',{reason:'تصحيح موثق'});assert.equal((await snapshot(db)).reviews.filter(r=>r.status==='published').length,0);
  }finally{await db.close();}
 });
-test('weekly tasks use the existing real task command and preserve assignee and approval workflow',async()=>{
+test('weekly tasks use the existing real task command and preserve assignee and approval workflow',async(t)=>{
+ // Publish before the first deadline so all four assignments have prospective weights.
+ t.mock.timers.setTime(new Date('2026-11-01T09:00:00+03:00').getTime());
  const {createPerformanceDB,ids:existing}=await import('./helpers/performance-db.mjs');
  const {readFile}=await import('node:fs/promises');const db=await createPerformanceDB();
  try{await db.exec('reset role');await db.exec(await readFile(new URL('../supabase/migrations/20261103212605_monthly_sales_crm.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/migrations/20261103222721_overall_sales_task_performance.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../supabase/migrations/20261104075134_monthly_minimum_performance_tasks.sql',import.meta.url),'utf8'));await db.exec('set role service_role');

@@ -18,3 +18,11 @@
 .dealOverview{margin-bottom:16px}.workspace dialog .collapsible[open]>.form{margin-top:18px}
 
 .filePanel{min-width:0;grid-template-columns:minmax(0,1fr)}.fileUpload input[type=file]{width:100%;min-width:0}.fileRow>button{flex-shrink:0}@media(max-width:640px){.fileUpload{display:grid;grid-template-columns:minmax(0,1fr)}.fileUpload>.field:first-child{min-width:0}.fileUpload select{width:100%}.fileRow{align-items:flex-start}}
+.policyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:16px 0 24px}
+.policyGoal{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:16px;border:1px solid #d8e5e8;border-radius:14px;background:#fbfdfd}
+.policyGoal strong,.policyAmount{color:var(--accent);font-variant-numeric:tabular-nums}
+.policyAmount{font-size:1.2rem}
+.policyGoal progress{width:100%;height:10px;accent-color:var(--accent)}
+.policyGoal small,.policyGoal p,.policyDetails{color:#425968;line-height:1.9;overflow-wrap:anywhere}
+.policyGoal p{margin:0;padding-top:8px;border-top:1px solid #e3ecef}
+.policyDetails{max-width:80ch;white-space:pre-line}

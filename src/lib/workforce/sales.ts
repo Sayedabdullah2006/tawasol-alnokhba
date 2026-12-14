@@ -10,7 +10,9 @@ export const salesMetrics: Record<string,string> = {
 export const salesStages: Record<string,string> = {target:'استهداف',contacted:'تواصل وتأهيل',qualified:'مؤهلة ومحالة',meeting:'اكتشاف الاحتياج',proposal:'عرض سعر مقدم',negotiation:'تفاوض واتفاق',contracting:'بانتظار التوقيع',won:'مغلقة — ناجحة',lost:'خسارة',paused:'مؤجلة'};
 export type SalesGoal={key:string;title:string;metric:string;target:number;weight:number;group:'competition'|'role';unit:string;excluded:boolean;exclusion_reason:string};
 export type SalesWeek={key:string;title:string;details:string;due_on:string;starts_on?:string};
-export type SalesPlan={id:string;month:string;employee_id:string;competition_weight:number;goals:SalesGoal[];weekly:SalesWeek[]};
+export type PolicyLine={key:string;source:string;label:string;target:number|null;actual:number|null;pending:number;max:number|null;amount:number|null};
+export type SalesGuide={lines:PolicyLine[];cap:number;amount:number;minimum:number;eligible:number;once:boolean;stale:boolean};
+export type SalesPlan={guide?:SalesGuide;id:string;month:string;employee_id:string;competition_weight:number;goals:SalesGoal[];weekly:SalesWeek[]};
 export type SalesMonth={month:string;status:'draft'|'published'|'closed';version:number;performance_sales_weight?:number;minimum_tasks?:number;closing_employee_id:string;team_target:number;note:string};
 export type SalesAccount={id:string;name:string;contact_name:string;email:string;phone:string;website:string;fit_reason:string;owner_id:string;created_at:string};
 export type SalesOpportunity={id:string;account_id:string;title:string;service:string;source_employee_id:string;closing_employee_id:string;followup_employee_id:string;stage:string;value:number;need:string;decision_maker:string;purchase_timing:string;next_action:string;next_on:string|null;loss_reason:string;request_id:string|null;created_at:string};
@@ -18,7 +20,7 @@ export type SalesActivity={id:string;month:string;employee_id:string;account_id:
 export type SalesReview={employee_id:string;month:string;self_note:string;manager_note:string;status:'draft'|'published';snapshot:SalesEvaluation|null;development:string};
 export type SalesTaskLink={plan_id:string;week_key:string;task_id:string;title:string;due_at:string;kind:string};
 export type SalesAudit={id:number;action:string;reason:string;created_at:string;before_data:unknown;after_data:unknown};
-export type SalesData={performance?:{employee_id:string;eligible:number;required:number;overall:OverallPerformance}[];canManageSales?:boolean;managerEmployeeId?:string;teamWon?:number;competition?:{employee_id:string;score:number|null;goals:GoalResult[]}[];selfNote?:string;admin:boolean;employeeId:string|null;month:SalesMonth|null;months:{month:string;status:string}[];employees:{id:string;full_name:string}[];plans:SalesPlan[];accounts:SalesAccount[];opportunities:SalesOpportunity[];activities:SalesActivity[];reviews:SalesReview[];tasks:SalesTaskLink[];audit:SalesAudit[]};
+export type SalesData={proposals?:{employee_id:string;policy_id:string;proposed:Pick<SalesPlan,'goals'|'weekly'>}[];performance?:{employee_id:string;eligible:number;required:number;overall:OverallPerformance}[];canManageSales?:boolean;managerEmployeeId?:string;teamWon?:number;competition?:{employee_id:string;score:number|null;goals:GoalResult[]}[];selfNote?:string;admin:boolean;employeeId:string|null;month:SalesMonth|null;months:{month:string;status:string}[];employees:{id:string;full_name:string}[];plans:SalesPlan[];accounts:SalesAccount[];opportunities:SalesOpportunity[];activities:SalesActivity[];reviews:SalesReview[];tasks:SalesTaskLink[];audit:SalesAudit[]};
 export type GoalResult=SalesGoal&{actual:number;pending:number;score:number|null};
 export type SalesEvaluation={goals:GoalResult[];competition:number|null;role:number|null;total:number|null;rating:string;unrated:number};
 export function salesMonth(value:unknown){const month=textField(value,'الشهر',7,7);if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))throw new WorkforceError('الشهر غير صحيح');return month;}
@@ -38,9 +40,12 @@ export function validateSalesPlan(value:unknown):Pick<SalesPlan,'goals'|'weekly'
   return {key,title:textField(g.title,'عنوان الهدف',2,180),metric:g.metric,target,weight:numberField(g.weight,'الوزن',100),group:g.group,unit:textField(g.unit??'عدد','الوحدة',1,30),excluded:!!g.excluded,exclusion_reason} as SalesGoal;
  });
  for(const group of ['competition','role']){const sum=goals.filter(g=>g.group===group).reduce((s,g)=>s+g.weight,0);if(Math.abs(sum-100)>0.001)throw new WorkforceError(`مجموع أوزان ${group==='competition'?'التنافس':'المسؤوليات الإضافية'} يجب أن يساوي 100%`);}
+ return {competition_weight,goals,weekly:validateSalesWeeks(p)};
+}
+export function validateSalesWeeks(p:Record<string,unknown>){
  if(!Array.isArray(p.weekly)||p.weekly.length>12)throw new WorkforceError('المهام الأسبوعية غير صحيحة');
  const weekKeys=new Set<string>();const weekly=p.weekly.map((w:SalesWeek)=>{const key=textField(w.key,'رمز الأسبوع',1,40);if(weekKeys.has(key))throw new WorkforceError('رمز المهمة مكرر');weekKeys.add(key);return{key,title:textField(w.title,'المهمة',2,180),details:textField(w.details,'تفاصيل المهمة',3,6000),due_on:dateField(w.due_on)!,...(w.starts_on?{starts_on:dateField(w.starts_on)!}:{})};});
- return {competition_weight,goals,weekly};
+ return weekly;
 }
 /** An installment is revenue in its own month, but never a second closed sale. */
 export function firstPaidSales(activities:SalesActivity[],status='approved'){
@@ -68,7 +73,13 @@ function countMetric(g:SalesGoal,employee:string,month:string,activities:SalesAc
  })).size;
 }
 export function evaluateSales(plan:SalesPlan,activities:SalesActivity[]):SalesEvaluation{
- const goals=plan.goals.map(g=>{const actual=countMetric(g,plan.employee_id,plan.month.slice(0,7),activities,'approved'),pending=countMetric(g,plan.employee_id,plan.month.slice(0,7),activities,'pending');return{...g,actual,pending,score:g.excluded?null:Math.min(actual/g.target,1)*100};});
+ const goals=plan.goals.map(g=>{
+  if(g.metric.startsWith('policy_')){
+   const line=plan.guide?.lines.find(x=>'policy_'+x.key===g.key && 'policy_'+x.source===g.metric && x.max!==null);
+   const actual=line?.actual??0;
+   return {...g,actual,pending:line?.pending??0,score:!line||line.actual===null||g.excluded?null:Math.min(actual/g.target,1)*100};
+  }
+  const actual=countMetric(g,plan.employee_id,plan.month.slice(0,7),activities,'approved'),pending=countMetric(g,plan.employee_id,plan.month.slice(0,7),activities,'pending');return{...g,actual,pending,score:g.excluded?null:Math.min(actual/g.target,1)*100};});
  const group=(name:string)=>{const list=goals.filter(g=>g.group===name&&g.score!==null&&g.weight>0);const weights=list.reduce((s,g)=>s+g.weight,0);return weights?list.reduce((s,g)=>s+g.score!*g.weight,0)/weights:null;};
  const competition=group('competition'),role=group('role');let total:number|null=null;
  const weights=(competition===null?0:plan.competition_weight)+(role===null?0:100-plan.competition_weight);
@@ -88,7 +99,7 @@ export function checkedEmployee(value:unknown){return uuid(value);}
 
 /** Strip private evidence before returning the shared competition board to a browser. */
 export function scopeSalesData(raw:SalesData&{_competitionFacts?:SalesActivity[]}):SalesData{
- const competition=raw.plans.map(p=>{const e=evaluateSales(p,raw._competitionFacts??raw.activities);return{employee_id:p.employee_id,score:e.competition,goals:e.goals.filter(g=>g.group==='competition')};});
+ const competition=raw.plans.filter(p=>!p.goals.some(g=>g.metric.startsWith('policy_'))).map(p=>{const e=evaluateSales(p,raw._competitionFacts??raw.activities);return{employee_id:p.employee_id,score:e.competition,goals:e.goals.filter(g=>g.group==='competition')};});
  const {_competitionFacts:privateFacts,...safe}=raw;void privateFacts;
  const facts=raw._competitionFacts??raw.activities;const month=raw.month?.month.slice(0,7);
  const teamWon=firstPaidSales(facts).filter(a=>a.month.slice(0,7)===month).length;
