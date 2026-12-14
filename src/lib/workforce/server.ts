@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createHash } from "node:crypto";
-import { attendanceExemptPath, offDutyTaskPath,canManageTasksOutsideAttendance,type ActionAccess } from "./action-access";
+import { attendanceExemptPath, offDutyTaskUpdate, offDutyTaskPath,canManageTasksOutsideAttendance,type ActionAccess } from "./action-access";
 import { cache } from "react";
 import { employeeRecords } from "./employee-records";
 import {
@@ -67,7 +67,7 @@ export function requireEmployeeAccess(
   if (actor.role !== "admin" && actor.employee?.id !== employeeId)
     throw new WorkforceError("الملف غير متاح", 404);
 }
-export async function assertMutation(request: Request) {
+export async function assertMutation(request: Request, command?: unknown) {
   const inTestMode =
     request.headers.has("x-workforce-test-run") ||
     /(?:^|;\s*)wf_test_run=/.test(request.headers.get("cookie") || "");
@@ -83,7 +83,7 @@ export async function assertMutation(request: Request) {
     );
   const origin = request.headers.get("origin");
   if (!origin) {
-    await assertAttendanceMutation(request);
+    await assertAttendanceMutation(request, command);
     return;
   }
   // Railway terminates TLS before Next. Validate against our configured public
@@ -97,11 +97,11 @@ export async function assertMutation(request: Request) {
     origin === new URL(request.url).origin;
   if (origin !== expected && !development)
     throw new WorkforceError("مصدر الطلب غير مسموح", 403);
-  await assertAttendanceMutation(request);
+  await assertAttendanceMutation(request, command);
 }
-async function assertAttendanceMutation(request: Request) {
+async function assertAttendanceMutation(request: Request, command?: unknown) {
   const path=new URL(request.url).pathname;
-  if(attendanceExemptPath(path))return;
+  if(attendanceExemptPath(path) || offDutyTaskUpdate(path, command))return;
   const actor=await workforceActor();
   if(offDutyTaskPath(path)&&canManageTasksOutsideAttendance(actor.employee))return;
   await requireWorkingAttendance(actor);

@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createMeetingsDB,meetingCommand,meetingData} from './helpers/meetings-db.mjs';
 import {ids} from './helpers/work-session-db.mjs';
 const migration=n=>readFile(new URL(`../supabase/migrations/${n}.sql`,import.meta.url),'utf8');
-async function setup(){const db=await createMeetingsDB();await db.exec('reset role;'+await migration('20261027092037_zoom_meeting_provider')+await migration('20261027113040_meeting_series_workdays_digest')+`;update workforce_private.zoom_meeting_connection set checked_at=now(),client_secret_cipher='fixture';set role service_role;`);return db;}
+async function setup(){const db=await createMeetingsDB({offDuty:false});await db.exec('reset role;'+await migration('20261027092037_zoom_meeting_provider')+await migration('20261027113040_meeting_series_workdays_digest')+await migration('20261214144929_meetings_without_checkin')+`;update workforce_private.zoom_meeting_connection set checked_at=now(),client_secret_cipher='fixture';set role service_role;`);return db;}
 const data=extra=>meetingData({starts_at:'2026-10-25T10:00:00+03:00',ends_at:'2026-10-25T10:30:00+03:00',...extra});
 const series=async(db,frequency='daily',count=8,payload=data())=>(await db.query('select wf_meeting_series($1,$2,$3,$4,$5) v',[ids.admin,crypto.randomUUID(),payload,frequency,count])).rows[0].v;
 async function publish(db,m){const p=await meetingCommand(db,m.id,m.version,'prepare');const z='8'+m.id.replace(/[^0-9]/g,'').padEnd(10,'0').slice(0,10);await db.query('select wf_meeting_zoom_checkpoint($1,$2,$3,$4,$5)',[ids.admin,m.id,m.version,p.lease,z]);await meetingCommand(db,m.id,m.version,'finish',{lease:p.lease,meet_url:`https://zoom.us/j/${z}?pwd=fixture`});}

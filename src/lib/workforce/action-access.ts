@@ -4,8 +4,17 @@ export const OFF_DUTY_REQUESTS = new Set([
   "resignation", "missing-hours", "general", "letter", "payroll-review",
 ]);
 export function attendanceExemptPath(path: string) {
-  return /^\/api\/workforce\/(?:work-session|attendance|meetings\/presence|account\/password|notifications|test-mode|requests(?:\/remote-work\/(?:quote|document|settings)|\/[0-9a-f-]+\/(?:attachments\/[0-9a-f-]+|remote-agreement))?)$/.test(path);
+  return /^\/api\/workforce\/(?:work-session|attendance|meetings(?:\/presence)?|account\/password|notifications|test-mode|requests(?:\/remote-work\/(?:quote|document|settings)|\/[0-9a-f-]+\/(?:attachments\/[0-9a-f-]+|remote-agreement))?)$/.test(path);
 }
+/** Existing task updates only. Permissions on the individual task still apply. */
+export function offDutyTaskUpdate(path: string, command?: unknown) {
+  if (path === "/api/workforce/tasks")
+    return typeof command === "string" && ["edit", "move", "block", "submit", "review"].includes(command);
+  if (/^\/api\/workforce\/tasks\/[0-9a-f-]+\/performance$/.test(path))
+    return command === "contribute";
+  return /^\/api\/workforce\/(?:checklist|comments|tasks\/[0-9a-f-]+\/attachments|attachments\/[0-9a-f-]+)$/.test(path);
+}
+
 export type ActionAccess = {allowed:boolean;reason:string;sessionId?:string;deviceHash?:string|null;state:string};
 /** This exception is limited to task management, never attendance, timers or HR. */
 export function offDutyTaskPath(path:string){

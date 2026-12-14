@@ -5,7 +5,7 @@ import {meetingPresenceLabel} from '../src/lib/workforce/meetings.ts';
 const series=async(db,id,data=meetingData(),frequency='weekly',count=4,actor=ids.admin)=>(await db.query('select wf_meeting_series($1,$2,$3,$4,$5) v',[actor,id,data,frequency,count])).rows[0].v;
 test('recurring drafts are atomic and idempotent; roles, payload and count are checked without outbound messages',async()=>{
  const db=await createMeetingsDB();try{
-  await command(db,{command:'in'});const id=crypto.randomUUID(),rows=await series(db,id,meetingData(),'weekly',4,ids.noor);
+  const id=crypto.randomUUID(),rows=await series(db,id,meetingData(),'weekly',4,ids.noor);
   assert.equal(rows.length,4);assert.ok(rows.every(m=>m.series_id===id&&m.status==='draft'&&m.task_id===ids.shared));
   assert.equal(Date.parse(rows[1].starts_at)-Date.parse(rows[0].starts_at),7*86400000);
   assert.deepEqual((await series(db,id,meetingData(),'weekly',4,ids.noor)).map(m=>m.id),rows.map(m=>m.id));

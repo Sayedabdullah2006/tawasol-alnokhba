@@ -11,6 +11,7 @@ export function MeetingCard({meeting:m,data,onChange,preview=false,compact=false
  const work=useWorkSession(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[fallback,setFallback]=useState(''),[now,setNow]=useState(()=>Date.now());
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer);},[]);
  const participating=m.participant_ids.includes(data.userId),inWindow=now>=Date.parse(m.starts_at)&&now<Date.parse(m.ends_at),ongoing=m.status==='scheduled'&&inWindow;
+ const otherDevice=!!work?.data?.session&&work.data.canControl===false;
  const protectedMeeting=work?.data?.session?.meeting_id===m.id&&Date.parse(work.data.session.meeting_until||'')>now;
  const presence=useCallback(async(command:'join'|'leave',direct=false)=>{
   if(busy||preview)return;setBusy(true);setError('');setFallback('');const popup=command==='join'&&!direct?window.open('about:blank','_blank'):null;if(popup)popup.opener=null;
@@ -19,10 +20,10 @@ export function MeetingCard({meeting:m,data,onChange,preview=false,compact=false
   }catch(e){popup?.close();setError((e as Error).message);}finally{setBusy(false);}
  },[busy,preview,m.id,onChange]);
  const emailAttempt=useRef(false);
- useEffect(()=>{if(!autoJoin||preview||emailAttempt.current||(!data.isAdmin&&work&&!work.data))return;emailAttempt.current=true;
+ useEffect(()=>{if(!autoJoin||preview||emailAttempt.current)return;emailAttempt.current=true;
   // Consume the email intent once; a future meeting must not start attendance later.
   if(participating&&m.status==='scheduled'&&m.meet_url&&inWindow)queueMicrotask(()=>{void presence('join',true);});
- },[autoJoin,preview,m.status,m.meet_url,inWindow,presence,participating,data.isAdmin,work]);
+ },[autoJoin,preview,m.status,m.meet_url,inWindow,presence,participating]);
 
  return <article className={`portal-panel flex min-w-0 flex-col gap-4 rounded-3xl border p-5 ${ongoing?'border-emerald-300/50':'border-white/15'}`}>
   <header className="flex items-start justify-between gap-3"><h3 className="text-lg font-black">{m.title}<span className="mr-2 text-xs font-normal opacity-70">{m.provider==='zoom'?'Zoom':'Google Meet'}</span></h3><span className={`shrink-0 rounded-full px-3 py-1 text-xs ${m.status==='cancelled'?'bg-rose-100 text-rose-900':ongoing?'bg-emerald-100 text-emerald-900':'bg-blue-50 text-blue-900'}`}>{m.status==='draft'?'مسودة':m.status==='cancelled'?'ملغى':ongoing?'جارٍ الآن':'مجدول'}</span></header>
@@ -37,7 +38,7 @@ export function MeetingCard({meeting:m,data,onChange,preview=false,compact=false
   {protectedMeeting&&<p className="rounded-xl bg-emerald-300/10 p-3 text-xs font-bold text-emerald-200">في اجتماع · الدوام محمي حتى {new Date(work!.data!.session!.meeting_until!).toLocaleTimeString('ar-SA',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'})}</p>}
   <Notice message={error||m.sync_error||''} error/>
   <div className="mt-auto flex flex-wrap gap-2">
-   {m.status==='scheduled'&&participating&&<Button size="sm" className={compact?'w-full py-3 font-black disabled:opacity-80':undefined} disabled={preview||busy||!m.meet_url||!inWindow||work?.data?.canControl===false} title={!inWindow?'متاح خلال موعد الاجتماع':work?.data?.canControl===false?'من نفس جهاز ومتصفح تسجيل الحضور':undefined} onClick={()=>void presence('join')}>الانضمام من المتصفح ↗</Button>}
+   {m.status==='scheduled'&&participating&&<Button size="sm" className={compact?'w-full py-3 font-black disabled:opacity-80':undefined} disabled={preview||busy||!m.meet_url||!inWindow||otherDevice} title={!inWindow?'متاح خلال موعد الاجتماع':otherDevice?'من نفس جهاز ومتصفح تسجيل الحضور':undefined} onClick={()=>void presence('join')}>الانضمام من المتصفح ↗</Button>}
    {protectedMeeting&&<Button size="sm" variant="outline" disabled={busy||preview} onClick={()=>void presence('leave')}>عدت للعمل</Button>}
    {onEdit&&m.status!=='cancelled'&&<Button size="sm" variant="outline" disabled={busy||preview} onClick={()=>onEdit(m)}>تعديل</Button>}
    {onSync&&m.status!=='cancelled'&&<>
@@ -46,7 +47,8 @@ export function MeetingCard({meeting:m,data,onChange,preview=false,compact=false
    </>}
    {onSeries&&m.series_id&&m.status!=='cancelled'&&<><Button size="sm" variant="outline" disabled={preview||busy} onClick={()=>onSeries(m,false)}>جدولة المواعيد غير المنشورة</Button><Button size="sm" variant="outline" disabled={preview||busy} onClick={()=>onSeries(m,true)}>إلغاء المواعيد القادمة</Button></>}
   </div>
-  {!compact&&m.status==='scheduled'&&participating&&!data.isAdmin&&!work?.data?.attendancePolicy?.anyDevice&&!protectedMeeting&&<p className="text-xs text-amber-200">الانضمام من نفس جهاز ومتصفح تسجيل الحضور يفعّل حماية الدوام أثناء الاجتماع.</p>}
+  {!compact&&m.status==='scheduled'&&participating&&!data.isAdmin&&work?.data?.session&&!work.data.attendancePolicy?.anyDevice&&!protectedMeeting&&<p className="text-xs text-amber-200">الانضمام من نفس جهاز ومتصفح تسجيل الحضور يفعّل حماية الدوام أثناء الاجتماع.</p>}
+  {!compact&&m.status==='scheduled'&&participating&&!data.isAdmin&&work?.data&&!work.data.session&&<p className="text-xs text-slate-300">يمكنك الانضمام دون تسجيل الحضور. لن يُحتسب الاجتماع ضمن ساعات الدوام.</p>}
   {m.sync_state==='syncing'&&<p role="status" className="text-xs text-amber-200">مزامنة الاجتماع جارية…</p>}
   {fallback&&<a href={fallback} target="_blank" rel="noreferrer" className="text-sm font-bold underline">فتح الاجتماع ↗</a>}
  </article>;

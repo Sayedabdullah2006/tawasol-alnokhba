@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createMeetingsDB,meetingCommand,meetingPresence,meetingData,scheduled} from './helpers/meetings-db.mjs';
-import {ids,command,clock,snapshot,at,device} from './helpers/work-session-db.mjs';
+import {ids,command,clock,snapshot,at} from './helpers/work-session-db.mjs';
 import {attendanceEnd,workedSeconds} from '../src/lib/workforce/attendance-summary.ts';
 test('manager and Noor manage meetings; Monwa and clients cannot; RLS hides non-participant meetings',async()=>{
  const db=await createMeetingsDB();try{
@@ -15,6 +15,30 @@ test('manager and Noor manage meetings; Monwa and clients cannot; RLS hides non-
    assert.equal((await db.query('select count(*)::int n from wf_meetings')).rows[0].n,count);
    await assert.rejects(()=>db.query('select wf_meeting_command($1,$2,1,$3,$4)',[actor,id,'save',meetingData()]));await db.exec('reset role;set role service_role');
   }
+ }finally{await db.close();}
+});
+test('off-duty organizers can schedule and invitees can join without a device or a paid shift',async()=>{
+ const db=await createMeetingsDB();try{
+  const id=crypto.randomUUID();
+  await meetingCommand(db,id,0,'save',meetingData(),ids.noor);
+  await assert.rejects(()=>meetingCommand(db,crypto.randomUUID(),0,'save',meetingData(),ids.monwa));
+  const meeting=await scheduled(db);
+  const other=await scheduled(db,meetingData({participant_ids:[ids.noor]}));
+  await assert.rejects(()=>meetingPresence(db,other,'join',ids.monwa,''));
+  await clock(db,'08:59');
+  await assert.rejects(()=>meetingPresence(db,meeting,'join',ids.monwa,''));
+  await clock(db,'09:01');
+  const joined=await meetingPresence(db,meeting,'join',ids.monwa,'');
+  assert.equal(joined.protected_until,null);
+  assert.match(joined.url,/meet.google.com/);
+  await meetingPresence(db,meeting,'join',ids.monwa,'');
+  await meetingPresence(db,meeting,'leave',ids.monwa,'');
+  const rows=(await db.query('select session_id,left_at from wf_meeting_attendance where user_id=$1',[ids.monwa])).rows;
+  assert.equal(rows.length,1);assert.equal(rows[0].session_id,null);assert.ok(rows[0].left_at);
+  for(const table of ['wf_attendance_sessions','wf_work_segments','wf_task_time_entries'])
+   assert.equal((await db.query('select count(*)::int n from '+table)).rows[0].n,0);
+  await clock(db,'12:00');
+  await assert.rejects(()=>meetingPresence(db,meeting,'join',ids.monwa,''));
  }finally{await db.close();}
 });
 test('joining from attendance device protects heartbeat and confirmation until meeting end; no double time and manual checkout still works',async()=>{
@@ -71,7 +95,7 @@ test('reminders deduplicate and cancel queued mail after reschedule; final cutof
   assert.equal((await db.query('select count(*)::int n from wf_notification_deliveries')).rows[0].n,3);
   const cancel=await meetingCommand(db,id,1,'prepare_cancel');await meetingCommand(db,id,1,'finish',{lease:cancel.lease});
   assert.equal((await db.query('select wf_claim_notification_deliveries(8) n')).rows[0].n,0);
-  await clock(db,'17:30');const s=await command(db,{command:'in'});const late=await scheduled(db,meetingData({starts_at:at('17:00'),ends_at:at('19:00')}));
+  await clock(db,'17:30');await command(db,{command:'in'});const late=await scheduled(db,meetingData({starts_at:at('17:00'),ends_at:at('19:00')}));
   const joined=await meetingPresence(db,late);assert.equal(Date.parse(joined.protected_until),Date.parse(at('18:00')));
   await clock(db,'18:01');const ended=await snapshot(db);assert.equal(ended.session,null);assert.equal(Date.parse(ended.lastSession.checked_out),Date.parse(at('18:00')));
  }finally{await db.close();}

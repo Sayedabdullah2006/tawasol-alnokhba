@@ -369,6 +369,7 @@ export default function TaskDetail({
         ].map(([key, label]) => (
           <Button
             key={key}
+            aria-pressed={tab === key}
             variant={tab === key ? "primary" : "outline"}
             size="sm"
             onClick={() => show(key)}

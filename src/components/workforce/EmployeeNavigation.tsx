@@ -33,7 +33,7 @@ export default function EmployeeNavigation({ activePath }: { activePath?: string
         }
       }}
     >
-      <ul className="grid w-full grid-cols-3 gap-2 lg:grid-cols-8">
+      <ul className="grid w-full grid-cols-3 gap-2 lg:grid-cols-9">
         {modules.map((module) => {
           const screens = module.screens.filter((s) => s.available);
           if (!screens.length) return null;
@@ -110,7 +110,7 @@ export default function EmployeeNavigation({ activePath }: { activePath?: string
               {open === module.key && (
                 <div
                   id={`employee-menu-${module.key}`}
-                  className="absolute inset-x-3 top-full pt-2 lg:inset-x-auto lg:right-0 lg:min-w-64"
+                  className={`absolute inset-x-3 top-full pt-2 lg:inset-x-auto lg:min-w-64 ${module.key === "requests" ? "lg:left-0" : "lg:right-0"}`}
                 >
                   <div className="portal-submenu max-h-[65dvh] overflow-y-auto rounded-2xl border border-[var(--hairline)] bg-white p-2 shadow-xl">
                     {screens.map((screen) => (

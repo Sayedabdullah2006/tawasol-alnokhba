@@ -131,6 +131,87 @@ body:has(.portal-screen)::before { display: none; }
 .portal-screen .employee-dock .portal-launcher:focus-visible { outline: 2px solid #e2bf77; outline-offset: 3px; }
 @media(max-width:639px) { .portal-screen .employee-dock .portal-launcher { min-height: 79px; gap: 7px; font-size: 11px; border-radius: 12px; } .employee-dock .portal-icon { width: 21px; height: 21px; } }
 
+/* Employee screens keep the night palette, including shared controls designed
+   for light surfaces elsewhere. Keep text and surface pairs local to this area. */
+[data-portal-area="employee"] {
+  --surface: #142e4c;
+  --surface-2: #234362;
+  --surface-3: #305474;
+  --hairline: #6582a3;
+  --muted: #c1d1e4;
+  --light: #305f99;
+  --info: #a8d3ff;
+  --success: #91dfbf;
+  --warning: #f3d493;
+  --danger: #ffb5bd;
+}
+[data-portal-area="employee"]:not(.portal-high-contrast) .portal-wallpaper::after {
+  background: linear-gradient(#06112270, #0611224d);
+}
+[data-portal-area="employee"] [data-button-variant="secondary"] {
+  background: #daba78;
+  color: #10213a;
+}
+[data-portal-area="employee"] [data-button-variant="outline"]:enabled:hover {
+  border-color: #afc8e7;
+}
+[data-portal-area="employee"] [data-button-variant]:disabled {
+  opacity: 1;
+  color: #acbdd1;
+  background: #1c2d42;
+  border-color: #435a74;
+}
+[data-portal-area="employee"] [data-button-variant][aria-pressed="true"] {
+  background: #e2bf77;
+  color: #10213a;
+  box-shadow: inset 0 0 0 1px #f4dca8;
+}
+[data-portal-area="employee"] [data-button-variant][aria-pressed="true"]:hover { background: #f0d59c; }
+[data-portal-area="employee"] :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) {
+  border-color: var(--hairline);
+  min-width: 0;
+}
+[data-portal-area="employee"] :is(input,textarea,select,button,a,summary):focus-visible {
+  outline: 2px solid #ffdf94;
+  outline-offset: 3px;
+}
+[data-portal-area="employee"] :is(input,textarea)::placeholder { color: #b2c4da; }
+[data-portal-area="employee"] :is(.bg-white\/40,.bg-slate-50\/60,.bg-slate-100\/90) { background-color: #142e4c; }
+[data-portal-area="employee"] :is(.bg-amber-100:not(button),.bg-amber-50\/60) { background-color: #423824; }
+[data-portal-area="employee"] .bg-emerald-50\/40 { background-color: #103a36; }
+[data-portal-area="employee"] .text-fuchsia-950 { color: #ebc8ff; }
+[data-portal-area="employee"] .text-orange-950 { color: #ffcf9e; }
+[data-portal-area="employee"] :is([class~="text-[var(--green)]"],[class~="hover:text-[var(--green)]"]:hover) { color: var(--gold); }
+[data-portal-area="employee"] :is(.hover\:bg-blue-100,.hover\:bg-sky-100,.hover\:bg-indigo-100,.hover\:bg-violet-100,.hover\:bg-fuchsia-100,.hover\:bg-orange-100,.hover\:bg-amber-100,.hover\:bg-emerald-100,.hover\:bg-teal-100,.hover\:bg-red-50):hover:not([class~="text-[#102b57]"]) {
+  background-color: #234361;
+}
+[data-portal-area="employee"] .portal-toolbar button:not([aria-pressed="true"]):hover { background: #234361; color: #fff; }
+[data-portal-area="employee"] .portal-contrast-toggle { bottom: max(12px, env(safe-area-inset-bottom)); }
+@media (max-width: 639px) {
+  [data-portal-area="employee"] .portal-contrast-toggle { left: 10px; padding: 8px 12px; font-size: 18px; }
+  [data-portal-area="employee"] .portal-contrast-toggle span { display: none; }
+  [data-portal-area="employee"] :is(input,select,textarea) { font-size: 16px; }
+}
+
+[data-portal-area="employee"] .employee-dock .portal-launcher { height: 100%; }
+@media (max-width: 767px) {
+  [data-portal-area="employee"] .portal-topbar { position: sticky; }
+  [data-portal-area="employee"] #workspace-main { padding-top: 1rem; }
+  [data-portal-area="employee"] .portal-topbar nav { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+  [data-portal-area="employee"] .portal-topbar nav > :is(a,button) { padding-inline: 6px; font-size: 12px; }
+}
+[data-portal-area="employee"] .hover\:text-green:hover { color: var(--gold); }
+[data-portal-area="employee"] [data-task-lane] { flex: 1 0 min(100%, 14.5rem); }
+[data-portal-area="employee"] [data-task-card] { overflow-wrap: anywhere; }
+[data-portal-area="employee"] .meeting-days { min-width: 0; }
+@media (max-width: 767px) {
+  [data-portal-area="employee"] .meeting-days > div > span { padding-inline: 0; font-size: clamp(9px, 2.7vw, 12px); }
+  [data-portal-area="employee"] [data-calendar-day] { min-height: 3.25rem; padding: 2px 0; }
+  [data-portal-area="employee"] [data-calendar-day] > button { width: min(100%, 2.5rem); height: 2.5rem; margin: 0 auto; }
+  [data-portal-area="employee"] .meeting-marker { display: block; width: 5px; height: 5px; margin: 0 auto; border-radius: 50%; background: var(--gold); }
+  [data-portal-area="employee"] .meeting-day-events { display: none; }
+}
+
 /* Stable summary surfaces: backdrop-filter layers can smear adjacent live cards. */
 .portal-screen section[data-work-summary-card] {
   position: relative;

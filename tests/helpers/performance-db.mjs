@@ -6,7 +6,7 @@ function extract(sql,name){const start=sql.search(new RegExp(`create(?: or repla
 export const columns={fresh:'10000000-0000-4000-8000-000000000001',review:'10000000-0000-4000-8000-000000000003',changes:'10000000-0000-4000-8000-000000000004',done:'10000000-0000-4000-8000-000000000005'};
 export const board='40000000-0000-4000-8000-000000000001';
 export const run='60000000-0000-4000-8000-000000000001';
-export async function createPerformanceDB(){
+export async function createPerformanceDB({offDuty=false}={}){
  const db=await createNotificationDB();
  await db.exec(`alter role service_role bypassrls;
  alter table wf_employees add column start_date date default '2026-10-01';
@@ -38,6 +38,18 @@ export async function createPerformanceDB(){
  await db.exec(extract(await migration('20261018190254_workforce_scoped_test_mode'),'public.wf_test_task_command'));
  await db.exec(await migration('20261023004323_fair_employee_performance'));
  await db.exec(await migration('20261023011356_unified_performance_history_weekly'));
+ if(offDuty){
+  const visibility=await migration('20261020175537_workforce_task_visibility_hierarchy');
+  for(const name of ['wf_attachment_command','wf_comments_command','wf_checklist_command'])
+   await db.exec(extract(visibility,'public.'+name));
+  // No attendance service is available in the task fixture. Any attempt to
+  // require a shift must fail, including calls nested in the review command.
+  await db.exec(`create function workforce_private.assert_work_action(uuid) returns void language plpgsql as $$begin raise exception 'attendance required';end$$;`);
+  const gate=await migration('20261023205919_attendance_action_gate');
+  await db.exec(gate.slice(gate.indexOf('-- Backstop the operational RPCs'),gate.indexOf('-- Approved overtime')));
+  await db.exec(await migration('20261101153749_noor_off_duty_task_management'));
+  await db.exec(await migration('20261214144933_task_updates_without_checkin'));
+ }
  await db.exec(`create trigger task_guard before insert or update on wf_tasks for each row execute function workforce_private.guard_task_record();
  grant usage on schema public,workforce_private,auth to service_role,authenticated;
  grant all on all tables in schema public,workforce_private to service_role;

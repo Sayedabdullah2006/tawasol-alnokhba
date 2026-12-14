@@ -133,7 +133,7 @@ const nextAction: Record<string, string> = {
   attendance_missing_admin: "مراجعة حضور الموظفة أو طلبات إجازتها.",
   approval_reminder: "مراجعة العناصر المعلقة واتخاذ القرار.",
   welcome: "أهلًا بكِ في تواصل النخبة. ابدئي من لوحتكِ.",
-  meeting_reminder: "الانضمام من نفس جهاز ومتصفح تسجيل الحضور يفعّل حماية جلسة الدوام أثناء الاجتماع.",
+  meeting_reminder: "يمكنك الانضمام دون تسجيل الحضور. أثناء الدوام، انضم من نفس جهاز ومتصفح تسجيل الحضور لحماية جلسة الدوام.",
   meeting_event: "يفتح رابط الانضمام الاجتماع في المتصفح خلال موعده.",
 };
 export function renderWorkforceEmail(mail: WorkforceMail) {

@@ -231,14 +231,16 @@ export default function TaskWorkspace({
           </div>
         )}
         {employeeId && (
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3" role="group" aria-label="نطاق المهام">
             <Button
+              aria-pressed={!!params.get("scope")}
               variant={params.get("scope") ? "primary" : "outline"}
               onClick={() => change("scope", "assigned")}
             >
               مهامي
             </Button>
             <Button
+              aria-pressed={!params.get("scope") && !params.get("assignee_id")}
               variant={
                 !params.get("scope") && !params.get("assignee_id")
                   ? "primary"
@@ -253,7 +255,7 @@ export default function TaskWorkspace({
       </header>
       <Notice message={error || teamError} error />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="طريقة عرض المهام">
           {[
             ["board", "قوائم"],
             ["list", "قائمة مختصرة"],
@@ -261,6 +263,7 @@ export default function TaskWorkspace({
             <Button
               key={key}
               size="sm"
+              aria-pressed={view === key}
               variant={view === key ? "primary" : "outline"}
               onClick={() => change("view", key)}
             >

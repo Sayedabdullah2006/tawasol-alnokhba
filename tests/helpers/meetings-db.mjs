@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {createOvertimeDB} from './overtime-db.mjs';
 import {ids} from './work-session-db.mjs';
 const migration=name=>readFile(new URL(`../../supabase/migrations/${name}.sql`,import.meta.url),'utf8');
-export async function createMeetingsDB(){
+export async function createMeetingsDB({offDuty=true}={}){
  const db=await createOvertimeDB();
  await db.exec(`reset role;
 
@@ -37,6 +37,7 @@ export async function createMeetingsDB(){
  await db.exec('create table workforce_private.notification_email_routes(user_id uuid primary key,email text);grant select on workforce_private.notification_email_routes to service_role;');
  await db.exec(await migration('20261024212117_meeting_invitation_email_routes'));
  await db.exec(await migration('20261024221618_meeting_invitee_permissions'));
+ if(offDuty)await db.exec(await migration('20261214144929_meetings_without_checkin'));
  // Production service_role cannot SELECT auth.users directly.
  await db.exec('revoke select on auth.users from service_role;');
  await db.exec('grant select,insert,update,delete on all tables in schema public to service_role;set role service_role;');

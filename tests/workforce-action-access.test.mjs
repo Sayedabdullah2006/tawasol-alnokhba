@@ -1,9 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
-import {createWorkDB,ids,command,clock,at,device} from './helpers/work-session-db.mjs';
-import {attendanceExemptPath,offDutyTaskPath,canManageTasksOutsideAttendance,OFF_DUTY_REQUESTS} from '../src/lib/workforce/action-access.ts';
+import {createWorkDB,ids,command,clock,at} from './helpers/work-session-db.mjs';
+import {attendanceExemptPath,offDutyTaskUpdate,offDutyTaskPath,canManageTasksOutsideAttendance,OFF_DUTY_REQUESTS} from '../src/lib/workforce/action-access.ts';
 import {workedSeconds} from '../src/lib/workforce/attendance-summary.ts';
+
+import {createPerformanceDB,ids as staff,addTask,taskCommand,review,performance} from './helpers/performance-db.mjs';
+
+test('meeting and task updates are independent of attendance without extending other permissions',()=>{
+ for(const suffix of ['meetings','meetings/presence'])assert.equal(attendanceExemptPath('/api/workforce/'+suffix),true);
+ for(const command of ['edit','move','block','submit','review'])assert.equal(offDutyTaskUpdate('/api/workforce/tasks',command),true);
+ for(const command of [null,'create','delete','archive','unknown'])assert.equal(offDutyTaskUpdate('/api/workforce/tasks',command),false);
+ for(const suffix of ['comments','checklist',`tasks/${ids.task}/attachments`,`attachments/${ids.task}`])assert.equal(offDutyTaskUpdate('/api/workforce/'+suffix),true);
+ for(const suffix of ['members','time','boards','tasks/suggest','employees','office-coordination',`tasks/${ids.task}/time`])assert.equal(offDutyTaskUpdate('/api/workforce/'+suffix,'edit'),false);
+ const path=`/api/workforce/tasks/${ids.task}/performance`;
+ assert.equal(offDutyTaskUpdate(path,'contribute'),true);
+ assert.equal(offDutyTaskUpdate(path,'configure'),false);
+});
+
+test('off-duty assignee can update and deliver, with ordinary ownership and review checks',async()=>{
+ const db=await createPerformanceDB({offDuty:true});
+ try{
+  const id=await addTask(db,{owner:staff.me}),other=await addTask(db);
+  await assert.rejects(()=>taskCommand(db,staff.monwa,other,'block',{reason:'انتظار المراجعة'}));
+  await assert.rejects(()=>taskCommand(db,staff.monwa,id,'archive',{archived:true}),/attendance required/);
+  await assert.rejects(()=>performance(db,staff.noor,id,'configure',{}),/attendance required/);
+  await taskCommand(db,staff.monwa,id,'block',{reason:'انتظار المراجعة'});
+  assert.equal((await db.query('select blocked_reason from wf_tasks where id=$1',[id])).rows[0].blocked_reason,'انتظار المراجعة');
+  await taskCommand(db,staff.monwa,id,'block',{reason:''});
+  await taskCommand(db,staff.monwa,id,'submit',{summary:'اكتملت الخطة'});
+  await assert.rejects(()=>review(db,staff.monwa,id,{decision:'approved',reason:'اعتماد نفسي'}));
+  await review(db,staff.noor,id,{decision:'approved',reason:'تمت المراجعة'});
+ }finally{await db.close()}
+});
 
 const migration=new URL('../supabase/migrations/20261023205919_attendance_action_gate.sql',import.meta.url);
 async function setup({offDuty=false}={}){
@@ -27,7 +56,7 @@ async function setup({offDuty=false}={}){
 const access=async(db,actor=ids.noor)=>(await db.query('select wf_work_action_access($1) value',[actor])).rows[0].value;
 const comment=(db,actor=ids.noor)=>db.query('select wf_comments_command($1,$2)',[actor,'مخرج عمل']);
 
-test('explicit task-management exception works off duty only for Noor, without opening attendance or bypassing HR/time guards',async()=>{
+test('before the task update exemption, explicit task-management exception works off duty only for Noor, without opening attendance or bypassing HR/time guards',async()=>{
  const db=await setup({offDuty:true});try{
   await clock(db,'22:00');await comment(db);await assert.rejects(()=>comment(db,ids.monwa),/سجلي الحضور/);
   await assert.rejects(db.query('select workforce_private.assert_work_action($1)',[ids.noor]),/سجلي الحضور/);
@@ -49,7 +78,7 @@ test('HTTP and client exception allow task management paths only and require act
  for(const person of [null,{...noor,status:'suspended'},{...noor,can_manage_tasks:false},{...noor,can_manage_tasks_off_duty:false}])assert.equal(canManageTasksOutsideAttendance(person),false);
 });
 
-test('Noor and Monwa are read-only off duty, including delegated actions; admin remains unrestricted',async()=>{
+test('base attendance gate before exemptions: Noor and Monwa are read-only off duty, including delegated actions; admin remains unrestricted',async()=>{
  const db=await setup();try{
   for(const actor of [ids.noor,ids.monwa]){
    assert.equal((await access(db,actor)).state,'off');await assert.rejects(()=>comment(db,actor),/سجلي الحضور/);

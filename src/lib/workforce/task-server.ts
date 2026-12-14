@@ -42,9 +42,9 @@ export async function workCommand(
     | "time",
 ) {
   try {
-    await assertMutation(request);
-    const actor = await workforceActor();
     const body: unknown = await request.json();
+    await assertMutation(request, (body as { command?: unknown } | null)?.command);
+    const actor = await workforceActor();
     if (!body || typeof body !== "object" || Array.isArray(body))
       throw new WorkforceError("صيغة الطلب غير صحيحة");
     const input = body as Record<string, unknown>;
