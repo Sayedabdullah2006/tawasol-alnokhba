@@ -9,7 +9,7 @@
  */
 import OpenAI from 'openai'
 import { parseTweetOptions } from './studio-tweet-options'
-import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION, STUDIO_DESIGN_DIRECTIONS, STUDIO_EXCLUDED_EMBLEM_RULE } from './studio-design-guidelines'
+import { STUDIO_BRAND_RULES, STUDIO_LOGO_RESERVATION, STUDIO_EXCLUDED_EMBLEM_RULE } from './studio-design-guidelines'
 import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -20,6 +20,7 @@ import { compositeLogoBottomRight, compositeCampaignLogos, resizeToPoster } from
 import { createServiceRoleClient } from './supabase-server'
 import { selectEditorialTemplate } from './editorial-template-selector'
 import { greetingCopyFromNewsText } from './studio-print-copy'
+import { planStoryDirections } from './story-layouts'
 import { finishStoryPoster } from './story-artwork'
 import { STORY_STYLE, buildCompactImagePrompt, videoLayoutFor, type VideoOrientation } from './studio-image-prompt'
 export { buildCompactImagePrompt, videoLayoutFor, type VideoOrientation } from './studio-image-prompt'
@@ -36,67 +37,8 @@ export interface Concept {
   title?: string
   mood?: string
   brief?: string
-  /** A complete image-model prompt prepared once with the three concepts. */
+  /** Only older saved concepts may contain this field. */
   imagePrompt?: string
-}
-
-const REQUIRED_STUDIO_CONCEPTS: Array<Required<Omit<Concept, 'imagePrompt'>>> = STUDIO_DESIGN_DIRECTIONS
-
-function requireThreeConcepts(value: unknown): Concept[] {
-  const supplied: Concept[] = Array.isArray(value)
-    ? value
-      .filter((entry): entry is Concept => Boolean(entry) && typeof entry === 'object')
-      .map(entry => ({
-        title: typeof entry.title === 'string' ? entry.title.trim() : '',
-        mood: typeof entry.mood === 'string' ? entry.mood.trim() : '',
-        brief: typeof entry.brief === 'string' ? entry.brief.trim() : '',
-        imagePrompt: typeof entry.imagePrompt === 'string' ? entry.imagePrompt.trim() : '',
-      }))
-      .filter(entry => entry.title || entry.brief)
-      .slice(0, 3)
-    : []
-
-  const normalizedTitle = (title?: string) => title?.toLocaleLowerCase('ar-SA') ?? ''
-  const titles = new Set(supplied.map(entry => normalizedTitle(entry.title)).filter(Boolean))
-  for (const fallback of REQUIRED_STUDIO_CONCEPTS) {
-    if (supplied.length === 3) break
-    const fallbackTitle = normalizedTitle(fallback.title)
-    if (!titles.has(fallbackTitle)) {
-      supplied.push(fallback)
-      titles.add(fallbackTitle)
-    }
-  }
-  return supplied.slice(0, 3)
-}
-
-export async function prepareConceptImagePrompts(
-  openai: OpenAI,
-  args: { analysis: unknown; concepts: Concept[]; sourceImageCount: number; hasVideo?: boolean; videoOrientation?: VideoOrientation },
-): Promise<Concept[]> {
-  // لا نخزن برومبتات تحرير الصور الطويلة مع الاتجاهات. كانت البرومبتات القديمة
-  // تطلب تغييرات حساسة على الأشخاص، فتُرفض فوراً من نموذج الصور عند إعادة الاستخدام.
-  // يُبنى برومبت قصير وآمن وقت التوليد من الحقائق والاتجاه المختار.
-  void openai
-  void args.analysis
-  void args.sourceImageCount
-  void args.hasVideo
-  void args.videoOrientation
-  return requireThreeConcepts(args.concepts).map(concept => ({
-    title: concept.title,
-    mood: concept.mood,
-    brief: concept.brief,
-  }))
-}
-
-/**
- * أنماط تصميم متمايزة — تُوزَّع على منشورات الدفعة اليومية (نمط مختلف لكل منشور)
- * لضمان تنوّع بصري واضح بدل نمط واحد متكرّر، مع الحفاظ على ثوابت هوية First1Saudi.
- */
-export const POSTER_STYLES: string[] = STUDIO_DESIGN_DIRECTIONS.map(direction => `${direction.title}: ${direction.brief}`)
-
-/** يخلط أنماط التصميم ويعيدها (لتوزيع نمط مختلف على كل منشور في الدفعة). */
-export function shuffledPosterStyles(): string[] {
-  return [...POSTER_STYLES].sort(() => Math.random() - 0.5)
 }
 
 /** يبني نص الخبر الموحّد الذي يُمرَّر لكل الخطوات (مع المعلومات الإضافية إن وُجدت). */
@@ -156,26 +98,21 @@ export async function generateConcepts(
   openai: OpenAI,
   args: { analysis: unknown; newsText: string; sourceImages: string[]; excludeTitles?: string[]; hasVideo?: boolean; videoOrientation?: VideoOrientation },
 ): Promise<Concept[]> {
-  // توجيهات التنويع: مجموعة عشوائية من عائلات الاتجاه + محاور التنويع + استبعاد السابق
   const directives = buildConceptDirectives({ exclude: args.excludeTitles })
   const conceptContent: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [
     { type: 'text', text: `${JSON.stringify(args.analysis)}\n\n${args.newsText}\n\n${directives}\n\nActual source photo count: ${args.sourceImages.length}. ${args.sourceImages.length ? 'Build around only the supplied unmodified photographs.' : 'No source photo exists: directions must use typography, small fact icons and abstract decoration only; do not invent a portrait, replacement hero or scene.'}` },
   ]
   for (const img of args.sourceImages) conceptContent.push({ type: 'image_url', image_url: { url: img } })
-  const completion = await chatComplete(openai, {
-    model: OPENAI_MODEL,
-    response_format: { type: 'json_object' },
-    messages: [{ role: 'system', content: SYS_CONCEPTS }, { role: 'user', content: conceptContent }],
-  })
-  const raw = completion.choices[0]?.message?.content
-  if (!raw) throw Error('لم تصل اتجاهات التصميم من النموذج، أعد المحاولة.')
-  const parsed = JSON.parse(raw)
-  const concepts = Array.isArray(parsed) ? parsed : parsed?.concepts
-  if (!Array.isArray(concepts) || concepts.length < 3 || new Set(concepts.slice(0, 3).map(c => c?.brief?.trim()).filter(Boolean)).size !== 3) {
-    throw Error('لم تكتمل ثلاثة اتجاهات مختلفة من الخبر، أعد اقتراح الاتجاهات.')
-  }
-  return prepareConceptImagePrompts(openai, {
-    analysis: args.analysis, concepts, sourceImageCount: args.sourceImages.length, hasVideo: args.hasVideo, videoOrientation: args.videoOrientation,
+  if (args.hasVideo) conceptContent.push({ type: 'text', text: videoLayoutFor(args.videoOrientation) })
+  return planStoryDirections(async feedback => {
+    const completion = await chatComplete(openai, {
+      model: OPENAI_MODEL,
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'system', content: SYS_CONCEPTS }, { role: 'user', content: [
+        ...conceptContent, ...(feedback ? [{ type: 'text' as const, text: feedback }] : []),
+      ] }],
+    })
+    return completion.choices[0]?.message?.content || ''
   })
 }
 
@@ -214,7 +151,7 @@ export async function generateDesign(
 
   // قفل الصورة: يُحاط به موجّه الصورة من الطرفين حتى يبني النموذج القالب حول اللقطة الحقيقية.
   // عند وجود فيديو: نُلحق توجيه تخطيط الفيديو في النهاية (أولوية قصوى).
-  const imagePrompt = hasVideo
+  const imagePrompt = designPrompt.includes(STORY_STYLE) ? designPrompt : hasVideo
     ? `${FACE_LOCK}\n\n${designPrompt}\n\n${videoLayoutFor(videoOrientation)}\n\n${FACE_LOCK}`
     : `${FACE_LOCK}\n\n${designPrompt}\n\n${FACE_LOCK}`
   const { b64 } = await generateImageWithOpenAI(imagePrompt, sourceImages, {
@@ -287,8 +224,6 @@ export async function editDesign(args: { designImageUrl: string; note: string; e
 
 export interface InfographicPerson { imageUrl: string; name: string; blurb: string }
 
-export const INFOGRAPHIC_DIRECTIONS = STUDIO_DESIGN_DIRECTIONS.map(direction => `${direction.title}: ${direction.brief}`)
-
 /** يحمّل المرجع الأصلي كاملًا؛ الربط بالاسم يعتمد على ترتيب المرفقات دون قص الصورة أو وضع رقم عليها. */
 async function badgePerson(url: string, n: number): Promise<{ mimeType: string; data: string }> {
   const resp = await fetch(url)
@@ -303,11 +238,11 @@ async function badgePerson(url: string, n: number): Promise<{ mimeType: string; 
  * ربط موثوق: كل صورة تحمل رقماً، والشخص رقم N يُكتب اسمه ونبذته بجانب الصورة ذات الرقم N.
  */
 export async function generateInfographic(
-  args: { title: string; people: InfographicPerson[]; extraInfo?: string; direction?: string },
+  args: { title: string; people: InfographicPerson[]; extraInfo?: string; direction: string },
 ): Promise<{ imageUrl: string; prompt: string }> {
   const { title, people, extraInfo } = args
   if (!people.length) throw new Error('أضِف صورة شخص واحدة على الأقل')
-  const direction = args.direction || INFOGRAPHIC_DIRECTIONS[0]
+  const direction = args.direction
 
   const service = await createServiceRoleClient()
   const { data: brand } = await service.from('brand_settings').select('first1saudi_logo_url').eq('id', 1).single()

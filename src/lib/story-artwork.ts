@@ -1,6 +1,5 @@
 import path from 'node:path'
 import sharp from 'sharp'
-import { resizeToPoster } from './logo-overlay'
 
 const asset = (name: string) => path.join(process.cwd(), 'public', 'brands', 'story', name)
 
@@ -27,8 +26,14 @@ async function composeFooter() {
 
 let footer: Promise<Buffer> | undefined
 export async function finishStoryPoster(image: Buffer) {
-  const poster = await resizeToPoster(image)
+  // Fit every pixel, including the last line, above the independently rendered brand strip.
+  const { data, info } = await sharp(image).rotate().resize(1080, 1205, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true })
+  const left = Math.floor((1080 - info.width) / 2)
+  const top = Math.floor((1205 - info.height) / 2)
+  const poster = await sharp(data).extend({
+    left, right: 1080 - info.width - left, top, bottom: 1205 - info.height - top, extendWith: 'copy',
+  }).png().toBuffer()
   footer ??= composeFooter().catch(error => { footer = undefined; throw error })
-  const buffer = await sharp(poster).composite([{ input: await footer, left: 0, top: 1205 }]).png().toBuffer()
+  const buffer = await sharp(poster).extend({ bottom: 145 }).composite([{ input: await footer, left: 0, top: 1205 }]).png().toBuffer()
   return { buffer, mimeType: 'image/png' }
 }

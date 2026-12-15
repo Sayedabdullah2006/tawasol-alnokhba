@@ -37,6 +37,7 @@ export async function POST(req: Request) {
     sourceImages?: string[]
     extraInfo?: string
     chosenConcept?: string
+    previousConcepts?: string[]
     preparedPrompt?: string
     postIndex?: number
     note?: string
@@ -268,11 +269,11 @@ export async function POST(req: Request) {
       const prevConceptsSrc = isCampaignPost
         ? reqRow.ai_posts?.[postIndex as number]?.design_concepts
         : reqRow.ai_design_concepts
-      const prevTitles: string[] = Array.isArray(prevConceptsSrc?.items)
-        ? prevConceptsSrc.items.map((x: { title?: string }) => x?.title ?? '').filter(Boolean)
+      const savedDirections: string[] = Array.isArray(prevConceptsSrc?.items)
+        ? prevConceptsSrc.items.map((x: { title?: string; brief?: string }) => [x?.title, x?.brief].filter(Boolean).join(' — ')).filter(Boolean)
         : []
       const items = await generateConcepts(openai, {
-        analysis: current, newsText: withContext(newsText), sourceImages, excludeTitles: prevTitles,
+        analysis: current, newsText: withContext(newsText), sourceImages, excludeTitles: Array.isArray(body.previousConcepts) && body.previousConcepts.length ? body.previousConcepts : savedDirections,
       })
       const raw = JSON.stringify({ concepts: items })
       await saveStep({ concepts: { items, raw }, chosenConcept: null })
@@ -323,8 +324,6 @@ export async function POST(req: Request) {
       // نمرّر الصورة الشخصية الحقيقية فقط كمرجع. لا نمرّر اللوقو إطلاقاً لأن
       // النموذج يُعيد رسمه ويُشوّه نصه العربي — سنُركّبه برمجياً بعد التوليد.
       const referenceImages = sourceImages
-      // لا نفرض نسبة 4:5 على النموذج — فرضها يجعله يُعيد تكوين المشهد ويتجاهل الصورة الحقيقية.
-      // المقاس النهائي يُضبط بـ sharp إلى 1080×1350 لاحقاً.
       const { b64 } = await generateImageWithOpenAI(designPrompt, referenceImages, {
         quality: 'high',
         safetyFallbackPrompt: buildStudioSafetyFallbackPrompt({ analysis: priorAnalysis, chosenConcept: String(chosenConcept ?? ''), sourceText: newsText, sourceImageCount: sourceImages.length, extra: extraInfo, note }),

@@ -449,6 +449,7 @@ export default function AIStudioPanel({
           step,
           sourceImages: selectedImages,
           extraInfo,
+          previousConcepts: step === "concepts" ? conceptItems.map(c => [c.title, c.brief].filter(Boolean).join(" — ")) : undefined,
           chosenConcept: step === "image" ? chosenConcept : undefined,
           preparedPrompt: step === "image" ? chosenPreparedPrompt : undefined,
           postIndex: isPost ? postIndex : undefined,

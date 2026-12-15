@@ -53,7 +53,7 @@ export function withProfessionalEditorialBaseline(promptText: string): string {
   const prompt = promptText.trim()
   if (prompt.includes(PROFESSIONAL_EDITORIAL_BASELINE_MARKER)) return prompt
   const baseline = prompt.includes(STORY_STYLE)
-    ? PROFESSIONAL_EDITORIAL_DESIGN_BASELINE.replace(STUDIO_BRAND_RULES, STORY_PALETTE)
+    ? PROFESSIONAL_EDITORIAL_DESIGN_BASELINE.replace(STUDIO_BRAND_RULES, STORY_PALETTE).replace(' Keep the reserved footer empty for original digital logo and social branding.', '')
     : PROFESSIONAL_EDITORIAL_DESIGN_BASELINE
   return `${baseline}\n\n=== ROUTE-SPECIFIC CREATIVE BRIEF ===\n${prompt}`
 }
@@ -312,7 +312,7 @@ async function createOpenAIImage(
   const commonFields: Record<string, string> = {
     model: OPENAI_IMAGE_MODEL,
     prompt: `${opts.applyEditorialBaseline === false ? promptText : withProfessionalEditorialBaseline(promptText)}${PRINT_BOUNDARY}`,
-    size: imageSizeFor(opts),
+    size: promptText.includes(STORY_STYLE) ? '1024x1152' : imageSizeFor(opts),
     quality: opts.quality ?? OPENAI_IMAGE_QUALITY ?? 'medium',
   }
 

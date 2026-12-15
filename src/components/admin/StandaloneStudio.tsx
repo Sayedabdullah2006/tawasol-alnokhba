@@ -224,7 +224,7 @@ export default function StandaloneStudio() {
         hasVideo,
         videoOrientation,
         // عند إعادة اقتراح الاتجاهات: استبعد الحالية لتأتي بدائل مختلفة
-        previousConcepts: step === 'concepts' ? conceptItems.map(c => c.title ?? '').filter(Boolean) : undefined,
+        previousConcepts: step === 'concepts' ? conceptItems.map(c => [c.title, c.brief].filter(Boolean).join(' — ')).filter(Boolean) : undefined,
       })
       if (!data) return
       if (step === 'analyze') { setSnapshot(inputs); setAnalysis(data.analysis); setConceptItems([]); setChosenConcept(''); setChosenPreparedPrompt(undefined); setTweets(''); setSelectedTweet(''); showToast('تم التحليل', 'success') }
@@ -268,7 +268,7 @@ export default function StandaloneStudio() {
       { setTweets(tRes.tweets ?? ''); setSelectedTweet(tRes.tweets ?? '') }
 
       setAutoStage('③ اقتراح الاتجاهات…')
-      const cRes = await post({ step: 'concepts', ...base, analysis: a })
+      const cRes = await post({ step: 'concepts', ...base, analysis: a, previousConcepts: conceptItems.map(c => [c.title, c.brief].filter(Boolean).join(' — ')) })
       const concepts: ConceptItem[] = Array.isArray(cRes?.concepts) ? cRes.concepts : []
       setConceptItems(concepts)
       if (!concepts.length) { showToast('تعذّر اقتراح الاتجاهات', 'error'); return }

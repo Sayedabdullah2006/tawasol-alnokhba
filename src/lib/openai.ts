@@ -1,7 +1,7 @@
+import { conceptInstructions } from './story-layouts'
 import OpenAI from 'openai'
 import https from 'https'
 import { OPENAI_MODEL } from './studio-model'
-import { STUDIO_DESIGN_DIRECTIONS } from './studio-design-guidelines'
 import { STUDIO_TWEET_COPY_RULES } from './studio-reference-prompts'
 export { OPENAI_MODEL }
 export { SYS_ANALYZE, SYS_TWEETS, SYS_CONCEPTS, SYS_IMAGE } from './studio-reference-prompts'
@@ -142,12 +142,10 @@ export function buildTweetDirectives(): string {
   return STUDIO_TWEET_COPY_RULES
 }
 
-/** Export retained for older callers; these are fallback hints, not fixed families. */
-export const CONCEPT_STYLE_FAMILIES = STUDIO_DESIGN_DIRECTIONS.map(direction => direction.title)
 export function buildConceptDirectives(opts?: { exclude?: string[]; poolSize?: number }): string {
-  const exclude = (opts?.exclude ?? []).map(s => String(s).trim()).filter(Boolean)
+  const exclude = (opts?.exclude ?? []).slice(0, 3).map(s => String(s).trim().slice(0, 1200)).filter(Boolean)
   return [
-    `اقترح ثلاثة اتجاهات ديناميكية بحسب الخبر وصورته، تختلف في التكوين وحجم الصورة والإيقاع البصري وتنظيم الإنفوجرافيك. الصورة الأصلية بالأعلى ثم الاسم بالليموني على أخضر داكن ثم خبر مترابط يوضح ما حُصد وفي أي مناسبة أو جهة، ثم رقم واحد موثق ومفيد إن وجد؛ الصورة الأصلية أكبر عنصر وتشغل 60% على الأقل والتفاصيل للتغريدة. لا تغيّر هذا التسلسل للتنويع. يدمج نموذج الصور المرجع في التصميم نفسه مع تثبيت ملامح الشخص وملابسه وهيئته، ولا تركّب الصورة برمجيًا بعد الخلفية. الاتجاهات السابقة تلميحات للتنويع لا عائلات ثابتة.`,
-    exclude.length ? 'غيّر التنفيذ والعناوين السابقة حسب الخبر والصورة، مع ثبات التسلسل والهوية. الاتجاهات السابقة: ' + exclude.join(' · ') : '',
+    conceptInstructions,
+    exclude.length ? 'غيّر التنفيذ والعناوين السابقة حسب الخبر والصورة، مع الحفاظ على الهوية. الاتجاهات السابقة: ' + exclude.join(' · ') : '',
   ].filter(Boolean).join('\n')
 }
