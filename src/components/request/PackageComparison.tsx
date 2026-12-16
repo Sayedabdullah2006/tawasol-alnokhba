@@ -1,13 +1,14 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import type { IndividualPackage } from '@/lib/individual-packages'
+import { includesVideoDesign, type IndividualPackage } from '@/lib/individual-packages'
 import styles from './PackageComparison.module.css'
 
 type Props = {
   packages: IndividualPackage[]
   selected: string | null
   prices: Record<string, number | null>
+  videoSelected: boolean
   campaign?: boolean
   availableChannels: string[]
   onSelect: (id: string) => void
@@ -44,7 +45,7 @@ const comparisonValues = new Map([
  ['مقترحات لتطوير ظهور الحساب', 'مقترحات لتحسين الظهور'],
 ]);
 
-export default function PackageComparison({ packages, selected, prices, campaign = false, availableChannels, onSelect }: Props) {
+export default function PackageComparison({ packages, selected, prices, videoSelected, campaign = false, availableChannels, onSelect }: Props) {
   const id = useId()
   const tabs = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(selected)
@@ -69,6 +70,7 @@ export default function PackageComparison({ packages, selected, prices, campaign
         {price == null ? (campaign ? 'يُحسب بعد تحديد أنواع المنشورات' : 'يُحسب بعد اختيار نوع الخبر') : `${price.toLocaleString('ar-SA')} ر.س`}
       </strong>
       <span>{channels}</span>
+      {includesVideoDesign(pkg.id) && <strong>تصميم الفيديو مشمول</strong>}
     </div>
   }
 
@@ -92,6 +94,9 @@ export default function PackageComparison({ packages, selected, prices, campaign
 
   function value(pkg: IndividualPackage, benefitId: string) {
     const benefit = pkg.benefits.find(item => item.id === benefitId)
+    if (videoSelected && benefitId === 'produced_video' && !includesVideoDesign(pkg.id) && !benefit?.included) {
+      return <span className={styles.value}><span className={styles.check} aria-hidden="true">✓</span>أُضيف تصميم فيديو</span>
+    }
     return benefit?.included
       ? <span className={styles.value}><span className={styles.check} aria-hidden="true">✓</span><span>{comparisonValues.get(benefit.value) ?? benefit.value}</span></span>
       : <span className={styles.excluded} role="img" aria-label="غير مشمول">×</span>

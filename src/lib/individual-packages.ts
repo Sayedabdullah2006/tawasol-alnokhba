@@ -1,6 +1,11 @@
 import type { PackageBenefit } from './individual-package-benefits'
 /** Versioned catalog for new single-person/single-news orders. Legacy ids stay immutable. */
 export const NEWS_CHANNELS = ['x', 'li', 'ig', 'tk'] as const
+// One additional design per publication request, separate from the catalog's "video" benefit.
+export const VIDEO_DESIGN = { id: 'video_design', name: 'تصميم فيديو', price: 500 } as const
+export function includesVideoDesign(packageId: string) {
+  return packageId === 'v2_elite'
+}
 export type NewsChannel = typeof NEWS_CHANNELS[number]
 export type IndividualPackageId = 'v2_basic' | 'v2_reach' | 'v2_presence' | 'v2_elite' | 'v2_career'
 export interface IndividualPackage {

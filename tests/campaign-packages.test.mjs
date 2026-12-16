@@ -52,7 +52,7 @@ test('campaigns wait for a recognized rate for all posts and retain the existing
   assert.equal(campaignPackagePrice(catalog, pkg, [{ category: 'Others', subOption: null }]).beforeCampaignDiscount, 99900)
 })
 
-test('campaign submission saves the same catalog price and selected channels', async () => {
+test('publication requests save catalog prices, channels and at most one video design fee outside Elite', async () => {
   const { default: fs } = await import('node:fs')
   const { NextResponse } = await import('next/server.js')
   const catalog = { ...initialCatalog(), version: 'test-catalog' }
@@ -118,4 +118,28 @@ test('campaign submission saves the same catalog price and selected channels', a
   assert.deepEqual(inserted.channels, ['x', 'li'])
   assert.equal(inserted.package_snapshot.version, catalog.version)
   assert.equal(inserted.package_snapshot.package.id, 'v2_reach')
+
+  // A design is an order-level option even for campaigns with multiple posts.
+  for (const type of ['single', 'campaign']) {
+    for (const pkg of campaignPackages(catalog)) {
+      const order = {
+        request_type: type, category: 'books', selected_package: pkg.id,
+        channels: pkg.channels ?? ['x', 'li'].slice(0, pkg.channelCount),
+      }
+      assert.equal((await submit(order)).status, 200)
+      const original = inserted.final_total
+      const extra = pkg.id === 'v2_elite' ? 0 : 500
+      const response = await submit({ ...order, selected_extras: ['video_design', 'video_design'], video_price: 1 })
+      assert.equal(response.status, 200)
+      assert.equal((await response.json()).quotedTotal, original + extra)
+      assert.equal(inserted.final_total, original + extra)
+      assert.equal(inserted.total_amount, original + extra)
+      assert.equal(inserted.base_price, original)
+      assert.equal(inserted.extras_total, extra)
+      assert.equal(inserted.user_selected_extras.includes('video_design'), extra > 0)
+      assert.equal(inserted.package_snapshot.pricing.total, Math.round((original + extra) * 100))
+      assert.deepEqual(inserted.package_snapshot.pricing.extras, extra
+        ? [{ id: 'video_design', name: 'تصميم فيديو', price: 50000 }] : [])
+    }
+  }
 })

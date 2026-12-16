@@ -2,13 +2,13 @@ import {getPublishedCatalog} from '@/lib/catalog/server'
 import {activePackages, newsPrice, CatalogError} from '@/lib/catalog/model'
 import { campaignPackagePrice, campaignPackages } from '@/lib/catalog/campaign'
 import { validateNews } from '@/lib/individual-news'
-import { getIndividualPackage, priceIndividualPackage, resolvePackageChannels, type IndividualPackage } from '@/lib/individual-packages'
+import { getIndividualPackage, includesVideoDesign, priceIndividualPackage, resolvePackageChannels, VIDEO_DESIGN, type IndividualPackage } from '@/lib/individual-packages'
 import { NextResponse } from 'next/server'
 import {validSsoOrigin} from '@/lib/sso'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
 import { generateRequestNumber } from '@/lib/utils'
 import { notifyRequestReceivedToClient } from '@/lib/email'
-import { CATEGORIES, EXTRAS, packageHasSponsoredCampaign } from '@/lib/constants'
+import { CATEGORIES, packageHasSponsoredCampaign } from '@/lib/constants'
 import { calculateAutoQuote, calculateCampaignQuote, CAMPAIGN_DISCOUNT_PCT, parseSubOption } from '@/lib/auto-quote'
 import { normalizeImageUrls, normalizeSupportingDocuments } from '@/lib/request-attachments'
 import { normalizeRecoveryEmail, parseRecoveryToken, verifyLocalRecoverySecret } from '@/lib/request-recovery'
@@ -89,7 +89,10 @@ export async function POST(request: Request) {
       }
     }
 
-    const selectedExtras: string[] = Array.isArray(body.selected_extras) ? body.selected_extras : []
+    const submittedExtras = Array.isArray(body.selected_extras) ? [...new Set<string>(body.selected_extras)] : []
+    const selectedExtras = pkg && includesVideoDesign(pkg.id) ? submittedExtras.filter(id => id !== VIDEO_DESIGN.id) : submittedExtras
+    const videoSelected = selectedExtras.includes(VIDEO_DESIGN.id)
+    if (videoSelected && !pkg) return NextResponse.json({ error: 'تصميم الفيديو يتطلب اختيار باقة' }, { status: 400 })
     const channels: string[]       = Array.isArray(body.channels) ? body.channels : []
     const now   = new Date().toISOString()
 
@@ -195,21 +198,24 @@ export async function POST(request: Request) {
         CAMPAIGN_DISCOUNT_PCT,
         channels.length,
       )
+      // The design is billed once after the multi-post discount, before any coupon.
+      const videoHalalas = videoSelected ? VIDEO_DESIGN.price * 100 : 0
       const campaignBaseTotal = pricing ? pricing.subtotal / 100 : manualEstimate!.total
+      const subtotal = (pricing?.subtotal ?? 0) + videoHalalas
       const campaignSubtotalDisplay = pricing ? pricing.beforeCampaignDiscount / 100 : manualEstimate!.postsSubtotal
-      const campaignExtrasTotal = manualEstimate?.extrasTotal ?? 0
-      const campaignUserExtras = pkg?.includedExtras ?? selectedExtras
+      const campaignExtrasTotal = manualEstimate?.extrasTotal ?? videoHalalas / 100
+      const campaignUserExtras = pkg ? [...pkg.includedExtras, ...(videoSelected ? [VIDEO_DESIGN.id] : [])] : selectedExtras
       const couponPct = Number(discountRow?.discount_pct ?? 0)
       const couponDiscount = pricing
-        ? Math.min(Math.round((pricing.subtotal - pricing.advertising) * couponPct / 100),
+        ? Math.min(Math.round((subtotal - pricing.advertising) * couponPct / 100),
             discountRow?.max_discount_amount == null ? Infinity : Math.round(discountRow.max_discount_amount * 100))
         : 0
-      const campaignFinalPrice = pricing ? (pricing.subtotal - couponDiscount) / 100 : campaignBaseTotal
+      const campaignFinalPrice = pricing ? (subtotal - couponDiscount) / 100 : campaignBaseTotal
       const packageSnapshot = catalog && pkg && pricing ? {
         version: catalog.version,
         package: pkg,
-        pricing: { ...pricing, currency: 'SAR', unit: 'halala', extras: [], vat: 0,
-          discount_pct: couponPct, discount: couponDiscount, total: pricing.subtotal - couponDiscount },
+        pricing: { ...pricing, subtotal, currency: 'SAR', unit: 'halala', extras: videoSelected ? [{ ...VIDEO_DESIGN, price: videoHalalas }] : [], vat: 0,
+          discount_pct: couponPct, discount: couponDiscount, total: subtotal - couponDiscount },
       } : null
 
       // استخدم بيانات أول منشور لحقول title/content/category الإلزامية في الجدول
@@ -262,7 +268,7 @@ export async function POST(request: Request) {
           base_price:            campaignBaseTotal,
           extras_total:          campaignExtrasTotal,
           vat_amount:            0,
-          total_amount:          campaignBaseTotal,
+          total_amount:          pricing ? subtotal / 100 : campaignBaseTotal,
           admin_offered_extras:  [],
           user_selected_extras:  campaignUserExtras,
           extras_selected_total: 0,
@@ -362,7 +368,8 @@ export async function POST(request: Request) {
 
     // الإضافات المضمَّنة في الباقة (مدمجة في السعر الثابت — لا تُضاف فوقه)
     const effectivePkg = pkg
-    if (pkg && selectedExtras.some(id => !catalog?.extras.some(e => e.id === id && e.enabled && (id!=='infographic'||body.category==='cv')))) return NextResponse.json({ error: 'إضافة غير صالحة' }, { status: 400 })
+    const availableExtras = [...(catalog?.extras ?? []).filter(e => e.enabled && (e.id !== 'infographic' || body.category === 'cv')), VIDEO_DESIGN]
+    if (pkg && selectedExtras.some(id => !availableExtras.some(e => e.id === id))) return NextResponse.json({ error: 'إضافة غير صالحة' }, { status: 400 })
     const packageIncludedExtras: string[] = effectivePkg ? effectivePkg.includedExtras : []
 
     const priceCalc = calculateAutoQuote({
@@ -376,7 +383,7 @@ export async function POST(request: Request) {
     // سعر الباقة = سعر الباقة الأساسية (الديناميكي حسب نوع الخبر) × معامل الباقة
     //  - الأساسية: المعامل 1.0  → السعر التلقائي للخبر
     //  - الاحتراف: ×1.46 ، التميز: ×1.60
-    const v2Price = effectivePkg ? priceIndividualPackage(newsPrice(catalog!,body.category,subOptionForCalc), effectivePkg, catalog!.extras.filter(e=>e.enabled && selectedExtras.includes(e.id)), discountRow ? Number(discountRow.discount_pct) : 0, body.category) : null
+    const v2Price = effectivePkg ? priceIndividualPackage(newsPrice(catalog!,body.category,subOptionForCalc), effectivePkg, availableExtras.filter(e => selectedExtras.includes(e.id)), discountRow ? Number(discountRow.discount_pct) : 0, body.category) : null
     const packagePrice = v2Price ? v2Price.subtotal / 100 : priceCalc.total
 
     // تطبيق كود الخصم على سعر الباقة النهائي

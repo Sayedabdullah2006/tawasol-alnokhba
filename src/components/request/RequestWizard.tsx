@@ -3,7 +3,7 @@ import {useIndividualCatalog} from '@/hooks/useIndividualCatalog'
 import {activePackages, newsPrice, PACKAGE_IDS} from '@/lib/catalog/model'
 import {campaignPackagePrice, campaignPackages} from '@/lib/catalog/campaign'
 
-import { getIndividualPackage, packagePrice, resolvePackageChannels } from '@/lib/individual-packages'
+import { getIndividualPackage, includesVideoDesign, packagePrice, resolvePackageChannels, VIDEO_DESIGN } from '@/lib/individual-packages'
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -358,7 +358,9 @@ export default function RequestWizard() {
           }
           if (d.orgInfo)              setOrgInfo(d.orgInfo)
           if (d.campaignSetup)        setCampaignSetup(d.campaignSetup)
-          if (d.selectedPackage === 'v2_basic' && Array.isArray(d.selectedExtras)) setSelectedExtras(d.selectedExtras)
+          if (Array.isArray(d.selectedExtras)) {
+            setSelectedExtras(d.selectedExtras.filter((id: unknown) => typeof id === 'string' && (id === VIDEO_DESIGN.id || d.selectedPackage === 'v2_basic')))
+          }
           if (typeof d.discountCode === 'string') setDiscountCode(d.discountCode)
           if (PACKAGE_IDS.includes(d.selectedPackage)) {
             setSelectedPackage(d.selectedPackage)
@@ -591,14 +593,18 @@ export default function RequestWizard() {
   }))
   const selectedPackageData = chosenV2
   const selectedCampaignPrice = chosenV2 ? campaignPrices.get(chosenV2.id) : null
+  const videoSelected = showPackages && selectedExtras.includes(VIDEO_DESIGN.id)
+  const videoIncluded = !!chosenV2 && includesVideoDesign(chosenV2.id)
+  const videoFee = videoSelected && !videoIncluded ? VIDEO_DESIGN.price : 0
   const prices = Object.fromEntries(offeredPackages.map(pkg => {
     const campaignPrice = campaignPrices.get(pkg.id)
     const price = isCampaign ? (campaignPrice ? campaignPrice.subtotal / 100 : null)
       : basicDynamicPrice == null ? null : packagePrice(basicDynamicPrice, pkg, category)
-    return [pkg.id, price]
+    return [pkg.id, price == null ? null : price + (videoSelected && !includesVideoDesign(pkg.id) ? VIDEO_DESIGN.price : 0)]
   }))
   const catalogExtras = chosenV2 && !isCampaign ? catalog?.extras.filter(extra => extra.enabled && (extra.id !== 'infographic' || category === 'cv')) : undefined
   const effectiveExtras = [...new Set(selectedExtras)].filter(id => catalogExtras?.some(extra => extra.id === id))
+  const requestExtras = videoFee ? [...effectiveExtras, VIDEO_DESIGN.id] : effectiveExtras
   const extrasTotal = effectiveExtras
     .filter(id => !chosenV2?.includedExtras.includes(id))
     .reduce((total, id) => total + (catalogExtras?.find(extra => extra.id === id)?.price ?? 0), 0)
@@ -682,7 +688,7 @@ export default function RequestWizard() {
           org_license:        effectiveClientType !== 'individual' ? (orgInfo.license.trim() || null) : null,
           channels:         showPackages ? chosenChannels : channels,
           catalog_version:  catalog?.version,
-          selected_extras:  showPackages ? [] : selectedExtras,
+          selected_extras:  showPackages ? requestExtras : selectedExtras.filter(id => id !== VIDEO_DESIGN.id),
           discount_code:    discountCode.trim() || null,
           recovery_token:   recoveryToken,
           // باقة واحدة للحملة كلها (للأفراد)
@@ -733,7 +739,7 @@ export default function RequestWizard() {
           client_city:     contact.city   || null,
           x_handle:        contact.xHandle || null,
           channels,
-          selected_extras: effectiveExtras,
+          selected_extras: requestExtras,
           discount_code: discountCode.trim() || null,
           recovery_token: recoveryToken,
           selected_package: showPackages ? selectedPackage : null,
@@ -916,6 +922,9 @@ export default function RequestWizard() {
                 <Button type="button" variant="outline" size="sm" onClick={() => goToStep(2)}>تعديل</Button>
               </div>
               <strong className="block">{selectedPackageData.name}</strong>
+              {(videoIncluded || videoSelected) && (
+                <p className="mt-2 font-bold">{videoIncluded ? 'تصميم الفيديو مشمول في الباقة' : <>{VIDEO_DESIGN.name} <bdi dir="ltr">+{videoFee}</bdi> ر.س</>}</p>
+              )}
               <p className="mt-2 text-sm text-muted">{chosenChannels.map(ch => CHANNEL_LABELS[ch] ?? ch).join('، ')}</p>
             </section>
           )}
@@ -934,9 +943,9 @@ export default function RequestWizard() {
               <summary>إضافات اختيارية</summary>
               <RStepExtras
                 selected={effectiveExtras}
-                onChange={setSelectedExtras}
+                onChange={extras => setSelectedExtras(videoSelected ? [...extras, VIDEO_DESIGN.id] : extras)}
                 basePrice={estimatedTotal}
-                baseLabel="سعر الباقة الأساسية"
+                baseLabel={videoSelected ? 'الباقة الأساسية مع تصميم فيديو' : 'سعر الباقة الأساسية'}
                 included={chosenV2?.includedExtras}
                 options={catalogExtras}
               />
@@ -1008,7 +1017,7 @@ export default function RequestWizard() {
     setSelectedPackage(null); setBasicChannel(null); setReachChannels([])
     if (v === 'campaign') {
       setCategory(null); setSubOption(null); setCompetitionSelection(null)
-      setSelectedExtras([])
+      setSelectedExtras(prev => prev.filter(id => id === VIDEO_DESIGN.id))
     }
   }
   const selectClientType = (v: ClientType) => {
@@ -1296,6 +1305,19 @@ export default function RequestWizard() {
                 </p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                {showPackages && (
+                  <label className={styles.videoDesign} data-selected={videoIncluded || videoSelected}>
+                    <input type="checkbox" checked={videoIncluded || videoSelected} disabled={videoIncluded} onChange={event => {
+                      const checked = event.currentTarget.checked
+                      setSelectedExtras(prev => checked ? [...prev, VIDEO_DESIGN.id] : prev.filter(id => id !== VIDEO_DESIGN.id))
+                    }} />
+                    <span>
+                      <strong>{VIDEO_DESIGN.name}</strong>
+                      <small>{videoIncluded ? 'ضمن باقة النخبة' : 'فيديو واحد للطلب · مشمول في النخبة'}</small>
+                    </span>
+                    <span className={styles.videoFee}>{videoIncluded ? 'مشمول' : <><bdi dir="ltr">+{VIDEO_DESIGN.price}</bdi> ر.س</>}</span>
+                  </label>
+                )}
                 {selectedCat && <p className="text-sm text-muted">{selectedCat.name_ar}{selectedInf ? ' · ' + selectedInf.name_ar : ''}</p>}
                 {showPackages && (
                   <div className="ms-auto flex flex-col items-end gap-1">
@@ -1315,9 +1337,13 @@ export default function RequestWizard() {
                 packages={offeredPackages}
                 selected={selectedPackage}
                 prices={prices}
+                videoSelected={videoSelected}
                 campaign={isCampaign}
                 availableChannels={availableChannels}
-                onSelect={id => { setSelectedPackage(id); if (id !== 'v2_basic') setSelectedExtras([]) }}
+                onSelect={id => {
+                  setSelectedPackage(id)
+                  if (id !== 'v2_basic') setSelectedExtras(prev => prev.filter(extra => extra === VIDEO_DESIGN.id))
+                }}
               />}
               {showPackages && selectedPackageData && (
                 <fieldset className={styles.channelGroup}>

@@ -89,7 +89,7 @@ type AdminStudioState = {
 
 type AdminRequest = {
   partner_id?: string | null
-  package_snapshot?: { package: { name: string; features: string[] }; pricing: { advertising: number } } | null
+  package_snapshot?: { package: { name: string; features: string[] }; pricing: { advertising: number; extras?: { id: string; name?: string; price: number }[] } } | null
 
   id: string
   request_number: number
@@ -1278,6 +1278,7 @@ export default function AdminRequestDetailPage({ params }: { params: Promise<{ i
 function DetailsTab({ request }: { request: AdminRequest }) {
   const cat = CATEGORIES.find(c => c.id === request.category)
   const selectedExtras: string[] = Array.isArray(request.user_selected_extras) ? request.user_selected_extras : []
+  const paidExtras = request.package_snapshot?.pricing?.extras
   const subOptionLabel = renderSubOptionLabel(request.category, request.sub_option)
   const influencerName = request.influencer?.name_ar ?? null
 
@@ -1531,13 +1532,16 @@ function DetailsTab({ request }: { request: AdminRequest }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {selectedExtras.map((eid: string) => {
                 const extra = EXTRAS_MAP[eid]
+                const paid = paidExtras?.find(item => item.id === eid)
                 return (
                   <div key={eid} className="flex items-center justify-between bg-green/5 rounded-xl px-4 py-3 border border-green/20">
                     <span className="flex items-center gap-2 text-sm font-medium text-[var(--dark)]">
                       <span>{extra?.icon ?? '•'}</span>
-                      <span>{extra?.nameAr ?? eid}</span>
+                      <span>{paid?.name ?? extra?.nameAr ?? eid}</span>
                     </span>
-                    <span className="text-sm font-bold text-green">+{formatNumber(extra?.price ?? 0)} ر.س</span>
+                    <span className="text-sm font-bold text-green">
+                      {paidExtras && !paid ? 'مشمول' : `+${formatNumber(paid ? paid.price / 100 : extra?.price ?? 0)} ر.س`}
+                    </span>
                   </div>
                 )
               })}
@@ -1545,7 +1549,7 @@ function DetailsTab({ request }: { request: AdminRequest }) {
             <div className="mt-4 space-y-2 text-sm border-t border-[var(--hairline)] pt-3">
               <div className="flex justify-between text-[var(--muted)]">
                 <span>إجمالي الخدمات الإضافية ({selectedExtras.length})</span>
-                <span>+{formatNumber(request.extras_selected_total ?? 0)} ر.س</span>
+                <span>+{formatNumber(paidExtras ? paidExtras.reduce((sum, item) => sum + item.price, 0) / 100 : request.extras_selected_total ?? 0)} ر.س</span>
               </div>
               <div className="flex justify-between font-black text-[var(--dark)] text-base">
                 <span>الإجمالي النهائي</span>
