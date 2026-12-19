@@ -15,6 +15,7 @@ import {
   buildNewsText, rehostImage, type Concept,
 } from '@/lib/ai-studio'
 import { sendEmail } from '@/lib/email'
+import { includesVideoDesign, VIDEO_DESIGN } from '@/lib/individual-packages'
 
 const ADMIN_EMAIL = 'first1saudi@gmail.com'
 const SITE_URL = process.env.APP_BASE_URL || 'https://nukhba.media'
@@ -77,6 +78,14 @@ function buildEmail(reqNumber: string, clientName: string, requestId: string, de
     </div></body></html>`
 }
 
+/** هل اختار العميل «تصميم فيديو» لهذا الطلب (إضافة مدفوعة أو مشمولة في الباقة)؟ */
+function hasVideoDesign(req: { extras?: unknown; user_selected_extras?: unknown; package_snapshot?: unknown }): boolean {
+  const lists = [req.extras, req.user_selected_extras]
+  if (lists.some(list => Array.isArray(list) && list.includes(VIDEO_DESIGN.id))) return true
+  const pkgId = (req.package_snapshot as { package?: { id?: unknown } } | null)?.package?.id
+  return typeof pkgId === 'string' && includesVideoDesign(pkgId)
+}
+
 /**
  * ينفّذ التوليد التلقائي الكامل لطلب مفرد. آمن للاستدعاء fire-and-forget.
  */
@@ -85,7 +94,7 @@ export async function autoRunRequestStudio(requestId: string): Promise<void> {
   const { data: req } = await sc
     .from('publish_requests')
     // content_images هي الصور الشخصية المسموح بها للتصميم؛ الوثائق الداعمة لا تُقرأ هنا.
-    .select('id, request_number, title, content, content_images, campaign_posts, ai_auto_generated_at, client_name, billing_source, membership_credit_status, status')
+    .select('id, request_number, title, content, content_images, campaign_posts, ai_auto_generated_at, client_name, billing_source, membership_credit_status, status, extras, user_selected_extras, package_snapshot')
     .eq('id', requestId)
     .single()
   if (!req) return
@@ -94,6 +103,8 @@ export async function autoRunRequestStudio(requestId: string): Promise<void> {
   // للطلبات المفردة فقط في هذه المرحلة (الحملات لاحقاً)
   if (Array.isArray(req.campaign_posts) && req.campaign_posts.length) return
   if (req.ai_auto_generated_at) return // سبق التوليد التلقائي
+  // طلبات «تصميم فيديو» (خانة الاختيار أو المشمولة في باقة النخبة) تُصمَّم يدوياً: لا توليد تلقائي.
+  if (hasVideoDesign(req)) return
 
   const images: string[] = (Array.isArray(req.content_images) ? req.content_images : []).filter((u): u is string => !!u)
   if (!images.length) return // لا صور — يُترك للأدمن يدوياً
