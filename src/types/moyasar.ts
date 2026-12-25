@@ -60,8 +60,9 @@ export interface MoyasarConfig {
   callback_url: string;
   methods: ('creditcard' | 'applepay')[];
   apple_pay?: {
+    country: string;
     label: string;
-    validate_merchant_url?: string;
+    validate_merchant_url: string;
   };
   metadata?: PaymentMetadata;
   on_completed?: (payment: MoyasarPayment) => void;

@@ -272,7 +272,7 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
                   <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-green text-white text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap">الأسرع</span>
                   <div className="text-2xl mb-1">💳</div>
                   <div className="font-bold text-xs text-dark">دفع إلكتروني</div>
-                  <div className="text-[10px] text-muted">مدى / فيزا</div>
+                  <div className="text-[10px] text-muted">مدى / فيزا / Apple Pay</div>
                 </button>
                 <button
                   type="button"

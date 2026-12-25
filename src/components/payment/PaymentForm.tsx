@@ -111,7 +111,10 @@ export default function PaymentForm({
 
       {/* Moyasar Payment Form Container */}
       <div className="p-5">
-        <div id="moyasar-form" ref={formRef}></div>
+        {/* نصوص نموذج ميسر وزر Apple Pay داكنة، فتحتاج خلفية بيضاء ثابتة لتُقرأ مع سمة الموقع الداكنة */}
+        <div className={compact ? '' : 'rounded-xl p-4'} style={compact ? undefined : { backgroundColor: '#fff' }}>
+          <div id="moyasar-form" ref={formRef}></div>
+        </div>
 
         {/* Payment info */}
         {!compact && <div className="mt-4 p-3 bg-cream rounded-lg">
