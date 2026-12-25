@@ -2,10 +2,13 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 
 const EMAIL_TOKEN_PREFIX = 'r'
 
+function signingSecrets(): string[] {
+  return [process.env.REQUEST_RECOVERY_SECRET, process.env.CRON_API_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY]
+    .filter((secret): secret is string => !!secret)
+}
+
 function signingSecret(): string {
-  const secret = process.env.REQUEST_RECOVERY_SECRET
-    || process.env.CRON_API_KEY
-    || process.env.SUPABASE_SERVICE_ROLE_KEY
+  const [secret] = signingSecrets()
   if (!secret) throw new Error('Request recovery signing secret is not configured')
   return secret
 }
@@ -39,15 +42,18 @@ export function parseRecoveryToken(token: string): ParsedRecoveryToken | null {
   if (parts.length !== 3 || parts[0] !== EMAIL_TOKEN_PREFIX) return null
   const [, id, signature] = parts
   if (!id || !signature) return null
-  const expected = createHmac('sha256', signingSecret()).update(`resume:${id}`).digest()
   let actual: Buffer
   try {
     actual = Buffer.from(signature, 'base64url')
   } catch {
     return null
   }
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null
-  return { id, emailSigned: true }
+  // Links already sent stay valid when a preferred secret is configured later.
+  const valid = signingSecrets().some(secret => {
+    const expected = createHmac('sha256', secret).update(`resume:${id}`).digest()
+    return actual.length === expected.length && timingSafeEqual(actual, expected)
+  })
+  return valid ? { id, emailSigned: true } : null
 }
 
 export function verifyLocalRecoverySecret(secret: string, storedHash: string): boolean {
