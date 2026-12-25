@@ -41,7 +41,7 @@ export default function RStepExtras({ selected, onChange, basePrice, baseLabel, 
         أضف خدمات إضافية
       </h2>
       <p className="text-sm text-muted text-center mb-5">
-        اختياري — يمكن تخطي هذه الخطوة بالضغط على &quot;التالي&quot;
+        كلها اختيارية، وتُضاف إلى الإجمالي
       </p>
 
       <div className="grid grid-cols-2 gap-3 mb-4">

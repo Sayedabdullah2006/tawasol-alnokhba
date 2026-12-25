@@ -1,0 +1,48 @@
+.list { border-block-end: 1px solid var(--request-line); }
+.package { border-block-start: 1px solid var(--request-line); color: var(--request-ink); }
+.package[data-selected="true"] { border-color: transparent; border-radius: 20px; background: var(--request-ink); color: #fff; }
+.package[data-selected="true"] + .package { border-color: transparent; }
+
+.choice { display: grid; grid-template-columns: 1.625rem minmax(0, 1fr) auto; gap: .75rem 1rem; align-items: center; padding: 1.125rem 1.25rem; cursor: pointer; }
+.choice:has(input:disabled) { cursor: default; opacity: .65; }
+.choice input {
+  appearance: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: 0;
+  border: 2px solid #6f83a6;
+  border-radius: 50%;
+  background: transparent;
+  cursor: inherit;
+}
+.choice input:checked { border: .5rem solid var(--request-gold); background: var(--request-ink); }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .75rem; }
+.name strong { font-family: var(--request-display); font-size: 1.3125rem; font-weight: 700; line-height: 1.5; }
+.name em { padding: .0625rem .75rem; border-radius: 99px; background: var(--request-gold); color: #0E2855; font-size: .8125rem; font-style: normal; font-weight: 700; }
+.blurb { display: block; font-size: 1rem; opacity: .86; }
+.price { text-align: end; }
+.price strong { display: block; font-family: var(--request-display); font-size: 1.5rem; font-weight: 700; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.price small { font-size: .875rem; opacity: .86; }
+
+/* كل مزايا الباقة ظاهرة دائماً، على عمودين وبخط أصغر. */
+.features { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3125rem 1.25rem; margin: 0; padding: 0; list-style: none; font-size: .875rem; line-height: 1.55; }
+.features li { display: flex; align-items: flex-start; gap: .4375rem; min-width: 0; }
+.features li > span { min-width: 0; overflow-wrap: anywhere; }
+.features b { font-weight: 700; }
+.features svg { flex: none; width: 1rem; height: 1rem; margin-block-start: .1875rem; color: #8a6a1f; }
+.package[data-selected="true"] .features svg { color: #E3C47C; }
+
+@media (max-width: 1023px) {
+  .choice { gap: .625rem .75rem; padding: 1rem .75rem; }
+  .features { grid-column: 1 / -1; gap: .25rem .75rem; font-size: .8125rem; line-height: 1.5; }
+  .features svg { width: .875rem; height: .875rem; }
+}
+@media (max-width: 480px) {
+  .name strong { font-size: 1.125rem; }
+  .price strong { font-size: 1.25rem; }
+  .blurb { font-size: .875rem; }
+  .price small { font-size: .8125rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .package { transition: background-color .25s, color .25s, border-radius .25s; }
+}

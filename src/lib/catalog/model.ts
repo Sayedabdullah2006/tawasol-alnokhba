@@ -32,6 +32,11 @@ export function activePackages(catalog:CatalogDocument){return catalog.packages.
 export function packageStartingPrice(catalog:CatalogDocument,pkg:IndividualPackage){
  return Math.min(...catalog.newsRates.filter(r=>!pkg.requiredCategory||r.category===pkg.requiredCategory).map(r=>packagePrice(r.price,pkg,r.category)))
 }
+/** Lowest price a single news item of this category can have; null when it has no public rate. */
+export function startingPrice(catalog:CatalogDocument,category:string){
+ const rates=catalog.newsRates.filter(r=>r.category===category),packages=activePackages(catalog).filter(p=>!p.requiredCategory||p.requiredCategory===category)
+ return rates.length&&packages.length?Math.min(...rates.flatMap(r=>packages.map(p=>packagePrice(r.price,p,category)))):null
+}
 /** Reconstruct the document: derived features and compatibility flags cannot be forged. */
 export function validateCatalog(input:unknown):CatalogDocument{
  const root=record(input);if(!Array.isArray(root.packages)||root.packages.length!==5)fail('packages')
