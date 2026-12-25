@@ -64,6 +64,7 @@ export async function POST(request: NextRequest) {
     }
 
     // يدعم الصيغة القديمة والجديدة لأسماء أحداث ميسر.
+    // دفعة ناجحة لم نتمكن من تسجيلها تُعاد بـ 503: ميسر يعيد الإرسال 5 مرات خلال نحو 4 ساعات ثم يتوقف.
     if ((payload.type === 'payment.paid' || payload.type === 'payment_paid') && payload.data) {
       const { id: paymentId, metadata } = payload.data;
       if (metadata?.resource_type === 'partner_order') {
@@ -82,8 +83,10 @@ export async function POST(request: NextRequest) {
           const { verifyAndApplyMembershipTopup } = await import('@/lib/membership-topup-payment');
           const result = await verifyAndApplyMembershipTopup(paymentId, metadata.topup_id);
           console.log('[WEBHOOK] Membership topup result:', result.reason);
+          if (!result.success) return NextResponse.json({ error: 'retry_required' }, { status: 503 });
         } catch (processError) {
           console.error('[WEBHOOK] Error processing membership topup:', processError);
+          return NextResponse.json({ error: 'retry_required' }, { status: 503 });
         }
         return NextResponse.json({ received: true });
       }
@@ -92,8 +95,10 @@ export async function POST(request: NextRequest) {
           const { verifyAndActivateMembership } = await import('@/lib/membership-payment');
           const result = await verifyAndActivateMembership(paymentId, metadata.membership_id);
           console.log('[WEBHOOK] Membership result:', result.reason);
+          if (!result.success) return NextResponse.json({ error: 'retry_required' }, { status: 503 });
         } catch (processError) {
           console.error('[WEBHOOK] Error processing membership payment:', processError);
+          return NextResponse.json({ error: 'retry_required' }, { status: 503 });
         }
         return NextResponse.json({ received: true });
       }
@@ -116,9 +121,11 @@ export async function POST(request: NextRequest) {
             response_message: result.reason
           }).eq('payment_id', paymentId);
         } catch {} // Ignore logging errors
+        if (!result.success) return NextResponse.json({ error: 'retry_required' }, { status: 503 });
 
       } catch (processError) {
         console.error('[WEBHOOK] ❌ Error processing payment:', processError);
+        return NextResponse.json({ error: 'retry_required' }, { status: 503 });
       }
     } else if ((payload.type === 'payment.refunded' || payload.type === 'payment_refunded') && payload.data?.id) {
       try {
@@ -135,13 +142,11 @@ export async function POST(request: NextRequest) {
       console.log('[WEBHOOK] ⚠️ Skipping non-payment event:', payload.type);
     }
 
-    // Always return 200 — prevents Moyasar infinite retries
     return NextResponse.json({ received: true });
 
   } catch (error) {
     console.error('[WEBHOOK] 💥 Webhook error:', error);
-    // Always return 200 to prevent infinite retries
-    return NextResponse.json({ received: true });
+    return NextResponse.json({ error: 'retry_required' }, { status: 503 });
   }
 }
 
