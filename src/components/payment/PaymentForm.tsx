@@ -10,6 +10,7 @@ import { useMoyasar } from '@/hooks/useMoyasar';
 import { getPaymentMethods } from '@/lib/moyasar';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import type { PaymentMetadata } from '@/types/moyasar';
+import './moyasar-form.css';
 
 interface PaymentFormProps {
   /** Payment amount in SAR */
@@ -91,28 +92,14 @@ export default function PaymentForm({
     <div className={`bg-card rounded-xl border border-border overflow-hidden ${className}`}>
       {/* Payment Methods Info */}
       {!compact && <div className="p-4 bg-cream/50 border-b border-border">
-        <div className="flex items-center justify-center gap-4 text-xs text-muted">
-          <div className="flex items-center gap-1">
-            <span>💳</span>
-            <span>مدى وفيزا</span>
-          </div>
-          {getPaymentMethods().includes('applepay') && (
-            <div className="flex items-center gap-1">
-              <span>🍎</span>
-              <span>Apple Pay</span>
-            </div>
-          )}
-          <div className="flex items-center gap-1">
-            <span>🔐</span>
-            <span>SSL مشفر</span>
-          </div>
-        </div>
+        <p className="text-center text-xs text-muted">
+          {getPaymentMethods().includes('applepay') && 'Apple Pay · '}مدى · فيزا · ماستركارد · اتصال مشفّر
+        </p>
       </div>}
 
       {/* Moyasar Payment Form Container */}
       <div className="p-5">
-        {/* نصوص نموذج ميسر وزر Apple Pay داكنة، فتحتاج خلفية بيضاء ثابتة لتُقرأ مع سمة الموقع الداكنة */}
-        <div className={compact ? '' : 'rounded-xl p-4'} style={compact ? undefined : { backgroundColor: '#fff' }}>
+        <div className={compact ? 'moyasar-host' : 'moyasar-host nukhba-moyasar'}>
           <div id="moyasar-form" ref={formRef}></div>
         </div>
 
