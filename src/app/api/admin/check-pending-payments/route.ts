@@ -4,10 +4,12 @@
  */
 
 import { NextResponse } from 'next/server'
+import { getAdminUser } from '@/lib/admin-auth'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import type { MoyasarPayment } from '@/types/moyasar'
 
 export async function GET() {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   console.log('[PENDING_PAYMENTS] 🔍 Starting pending payments check...')
 
   try {
@@ -152,6 +154,7 @@ export async function GET() {
 }
 
 export async function POST() {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   // تشغيل الفحص يدوياً من الإدارة
   return GET()
 }

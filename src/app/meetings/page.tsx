@@ -7,7 +7,7 @@ export default function MeetingsAboutPage() {
   return <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-12 text-cream md:py-20" dir="rtl">
     <section className="rounded-3xl border border-gold/30 bg-[#0b2036]/95 p-7 shadow-xl md:p-12">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="تواصل النخبة" className="mb-7 h-20 w-20 rounded-2xl bg-white object-contain p-2"/>
+      <img src="/logo-web.webp" alt="تواصل النخبة" className="mb-7 h-20 w-20 rounded-2xl bg-white object-contain p-2"/>
       <p className="text-sm font-bold text-gold">Zoom · Google Meet</p>
       <h1 className="mt-3 text-3xl font-black md:text-5xl">تواصل النخبة - الاجتماعات</h1>
       <p className="mt-5 max-w-3xl text-base leading-8 text-cream/85">مساحة اجتماعات فريق تواصل النخبة. يجد المشاركون مواعيدهم في لوحة الأداء والتقويم، وينضمون من الموقع على جهاز الدوام.</p>

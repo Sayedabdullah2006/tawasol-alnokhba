@@ -4,9 +4,11 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getAdminUser } from '@/lib/admin-auth';
 import { createServiceRoleClient } from '@/lib/supabase-server';
 
 export async function DELETE(request: NextRequest) {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   try {
     const { searchParams } = new URL(request.url);
     const requestId = searchParams.get('id');
@@ -91,6 +93,7 @@ export async function DELETE(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   try {
     const { requestId } = await request.json();
 

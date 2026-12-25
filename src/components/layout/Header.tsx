@@ -49,7 +49,7 @@ export default function Header() {
       <div className="mx-auto flex h-[68px] items-center justify-between px-4 sm:px-5">
         <Link href="/" className="flex items-center" aria-label="تواصل النخبة">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="تواصل النخبة"
+          <img src="/logo-web.webp" alt="تواصل النخبة"
             className="h-12 w-auto object-contain sm:h-14"
             onError={(e) => {
               const el = e.currentTarget as HTMLImageElement

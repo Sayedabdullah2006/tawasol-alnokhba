@@ -8,7 +8,7 @@ export default function Footer() {
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-3 mb-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="تواصل النخبة"
+              <img src="/logo-web.webp" alt="تواصل النخبة"
                 className="h-14 w-auto rounded-lg bg-white/95 p-1 object-contain" />
             </div>
             <h3 className="mb-1 text-lg font-black text-cream md:text-xl">تواصل النخبة</h3>

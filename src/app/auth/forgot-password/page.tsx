@@ -24,6 +24,7 @@ export default function ForgotPasswordPage() {
   const [resendCooldown, setResendCooldown] = useState(0)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState('')
+  const [captchaRun, setCaptchaRun] = useState(0)
   const captchaOn = turnstileEnabled()
 
   const handleSendCode = async (e: React.FormEvent) => {
@@ -48,6 +49,7 @@ export default function ForgotPasswordPage() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { setError(data.error || 'تعذّر الإرسال'); setLoading(false); return }
       setSuccessMessage(data.message || 'تم إرسال رمز التحقق')
+      setCaptchaToken(null) // tokens are single use; the code step asks for a fresh one
       setStep('code')
       startCooldown()
     } catch {
@@ -92,13 +94,22 @@ export default function ForgotPasswordPage() {
   const handleResend = async () => {
     if (resendCooldown > 0 || loading) return
     setError('')
+    if (captchaOn && !captchaToken) { setError('يرجى إكمال التحقق الأمني أولاً'); return }
     setLoading(true)
-    await fetch('/api/auth/reset-start', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    })
-    startCooldown()
+    try {
+      const res = await fetch('/api/auth/reset-start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, captchaToken }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) startCooldown()
+      else setError(data.error || 'تعذّر الإرسال')
+    } catch {
+      setError('حدث خطأ، حاول مرة أخرى')
+    }
+    setCaptchaToken(null)
+    setCaptchaRun(run => run + 1)
     setLoading(false)
   }
 
@@ -176,6 +187,10 @@ export default function ForgotPasswordPage() {
               <Button type="submit" loading={loading} className="w-full">
                 تأكيد وتعيين كلمة المرور
               </Button>
+
+              {captchaOn && resendCooldown === 0 && (
+                <TurnstileWidget key={captchaRun} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken(null)} />
+              )}
 
               <div className="flex justify-between text-sm">
                 <button type="button" onClick={() => setStep('email')}

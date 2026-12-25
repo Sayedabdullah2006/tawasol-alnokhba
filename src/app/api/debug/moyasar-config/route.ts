@@ -4,9 +4,11 @@
  */
 
 import { NextResponse } from 'next/server';
+import { getAdminUser } from '@/lib/admin-auth';
 import { getPublishableKey, getSecretKey } from '@/lib/moyasar';
 
 export async function GET() {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   try {
     const config = {
       environment: process.env.NODE_ENV || 'development',

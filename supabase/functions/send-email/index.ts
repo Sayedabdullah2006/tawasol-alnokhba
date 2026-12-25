@@ -68,6 +68,9 @@ Deno.serve(async (req) => {
     return new Response('Method not allowed', { status: 405 })
   }
 
+  // Every caller is one of our own servers; nothing is accepted without the service key.
+  if(!serviceMailRequest(req,key=>Deno.env.get(key)))return Response.json({error:'UNAUTHORIZED'},{status:401})
+
   console.log('Checking for API key...')
   const apiKey = Deno.env.get('Resend_Key') || Deno.env.get('RESEND_KEY') || Deno.env.get('RESEND_API_KEY')
   if (!apiKey) {
@@ -96,8 +99,6 @@ Deno.serve(async (req) => {
     })
   }
 
-  const internal=serviceMailRequest(req,key=>Deno.env.get(key))
-  if((payload.brand==='first1saudi'||payload.requestId||payload.notificationKey||payload.action)&&!internal)return Response.json({error:'UNAUTHORIZED'},{status:401})
   if(payload.action==='brand_status')return Response.json(await customerMailStatus(payload.brand==='first1saudi'?'first1saudi':'nukhba',key=>Deno.env.get(key)))
   try {payload=await prepareCustomerMail(payload as unknown as Record<string,unknown>,key=>Deno.env.get(key)) as unknown as typeof payload} catch {return Response.json({error:'EMAIL_ORDER_CONTEXT_UNAVAILABLE'},{status:409})}
   const identity=mailIdentity(payload.brand==='first1saudi'?'first1saudi':'nukhba',key=>Deno.env.get(key))

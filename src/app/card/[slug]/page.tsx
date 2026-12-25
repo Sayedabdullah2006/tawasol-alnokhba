@@ -14,7 +14,7 @@ export default async function PublicCardPage({ params }: { params: Promise<{ slu
     <article className="w-full max-w-md overflow-hidden rounded-3xl bg-white text-center shadow-2xl">
       <div className="border-b-4 border-[#b99d59] px-7 py-9">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt={card.company.name} className="mx-auto mb-7 h-28 w-auto" />
+        <img src="/logo-web.webp" alt={card.company.name} className="mx-auto mb-7 h-28 w-auto" />
         <h1 className="text-2xl font-black text-[#102b57]">{card.name}</h1>
         <p className="mt-2 font-bold text-[#8b7444]">{card.title}</p>
         <p className="mt-2 text-sm text-slate-500">{card.company.name}</p>

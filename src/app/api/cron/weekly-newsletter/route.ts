@@ -4,6 +4,7 @@
  * الحماية: CRON_API_KEY عبر header x-api-key أو ?key=
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import { generateNewsletterPoster, getWeeklyWindow } from '@/lib/newsletter'
 import { isStudioReviewBundle } from '@/lib/studio-review-bundle'
@@ -12,14 +13,8 @@ import { uploadMediaFromUrl, publishNow } from '@/lib/postpulse'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-const CRON_API_KEY = process.env.CRON_API_KEY || 'nukhba-daily-reminders-2024'
-
 async function handle(request: NextRequest) {
-  const authKey =
-    request.headers.get('x-api-key') ||
-    request.nextUrl.searchParams.get('key') ||
-    request.headers.get('authorization')?.replace('Bearer ', '')
-  if (authKey !== CRON_API_KEY) {
+  if (!cronAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

@@ -53,7 +53,7 @@ export default function WorkforceHeader({ admin }: { admin: boolean }) {
           }
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-11 w-auto object-contain" />
+          <img src="/logo-web.webp" alt="" className="h-11 w-auto object-contain" />
           <span>
             <span className="block text-sm font-black text-[var(--dark)]">
               تواصل النخبة

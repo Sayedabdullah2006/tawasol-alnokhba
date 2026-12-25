@@ -25,10 +25,10 @@ export async function POST(request: Request) {
     const supabase = await createServiceRoleClient()
 
     // Verify user exists — but return the same response either way to avoid leaking emails
-    const { data: users } = await supabase.auth.admin.listUsers()
-    const exists = users?.users?.some(u => u.email?.toLowerCase() === normalizedEmail)
+    const { data: userId, error: lookupError } = await supabase.rpc('auth_user_id_by_email', { p_email: normalizedEmail })
+    if (lookupError) throw lookupError
 
-    if (exists) {
+    if (userId) {
       // Invalidate any previous unused reset codes
       await supabase
         .from('auth_codes')
@@ -55,12 +55,10 @@ export async function POST(request: Request) {
       }).catch(e => console.error('Reset code email failed:', e))
     }
 
-    // Improved user feedback while maintaining security
+    // Identical for known and unknown addresses, so the form cannot be used to test emails
     return NextResponse.json({
       success: true,
-      message: exists ?
-        'تم إرسال رمز إعادة تعيين كلمة المرور إلى بريدك الإلكتروني' :
-        'إذا كان هذا البريد مسجلاً، ستتلقى رمز إعادة التعيين خلال دقائق'
+      message: 'إذا كان هذا البريد مسجلاً، ستتلقى رمز إعادة التعيين خلال دقائق'
     })
   } catch (err) {
     console.error('Reset-start error:', err)

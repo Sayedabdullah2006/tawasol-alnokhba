@@ -1,16 +1,10 @@
-import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { preparePublicationDay,syncEditorialSources } from './publication-plans'
 import { createServiceRoleClient } from './supabase-server'
+import { cronAuthorized } from './cron-auth'
 
-export function publicationCronAuthorized(req:Request):boolean {
-  const provided=req.headers.get('x-api-key')||req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||''
-  return [process.env.CRON_API_KEY,process.env.SUPABASE_SERVICE_ROLE_KEY].filter((key):key is string=>!!key).some(key=>{
-    const a=Buffer.from(key),b=Buffer.from(provided);return a.length===b.length&&timingSafeEqual(a,b)
-  })
-}
 export async function runPublicationCron(req:Request,task:string){
-  if(!publicationCronAuthorized(req))return NextResponse.json({error:'غير مصرح'},{status:401})
+  if(!cronAuthorized(req))return NextResponse.json({error:'غير مصرح'},{status:401})
   try{
     if(task==='sync')return NextResponse.json({success:true,...await syncEditorialSources()})
     if(task==='rollover'){const db=await createServiceRoleClient();const {data,error}=await db.rpc('editorial_close_expired_plans');if(error)throw error;return NextResponse.json({success:true,archived:data})}

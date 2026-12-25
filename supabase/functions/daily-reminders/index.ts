@@ -1,5 +1,7 @@
 // Supabase Edge Function: daily-reminders
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { reminderSkipReason } from '../_shared/reminder-policy.ts'
+import { serviceMailRequest } from '../_shared/customer-email-transport.ts'
 
 interface ReminderData {
   requestId: string
@@ -10,25 +12,13 @@ interface ReminderData {
   createdAt: string
   lastStatusChange: string
   reminderCount: number
+  lastReminderSent?: string | null
+  paymentStatus?: string | null
+  paidAt?: string | null
   adminQuotedPrice?: number
   finalTotal?: number
   proposedContent?: string
   proposedImages?: string[]
-}
-
-const REMINDER_SETTINGS = {
-  startAfterDays: { 'quoted': 2, 'approved': 1, 'content_review': 3 },
-  maxReminders:   { 'quoted': 5, 'approved': 7, 'content_review': 4 },
-  intervalDays:   { 'quoted': 3, 'approved': 2, 'content_review': 4 }
-}
-
-function shouldSendReminder(data: ReminderData): boolean {
-  const status = data.status as keyof typeof REMINDER_SETTINGS.startAfterDays
-  if (!['quoted', 'approved', 'content_review'].includes(status)) return false
-  if (data.reminderCount >= REMINDER_SETTINGS.maxReminders[status]) return false
-  const daysSinceChange = Math.floor((Date.now() - new Date(data.lastStatusChange).getTime()) / (1000 * 60 * 60 * 24))
-  if (data.reminderCount === 0) return daysSinceChange >= REMINDER_SETTINGS.startAfterDays[status]
-  return daysSinceChange >= (REMINDER_SETTINGS.startAfterDays[status] + (data.reminderCount * REMINDER_SETTINGS.intervalDays[status]))
 }
 
 function generateRequestNumber(num: number): string {
@@ -39,7 +29,15 @@ Deno.serve(async (req) => {
   console.log('=== Daily Reminders Job Started ===')
   console.log('Time:', new Date().toISOString())
 
+  // Only our own servers may start a run: it closes stale requests and emails customers.
+  if (!serviceMailRequest(req, key => Deno.env.get(key))) return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+
   try {
+    if (req.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 })
+    const input = await req.json().catch(() => ({}))
+    const dryRun = input?.dryRun === true
+    const runId = crypto.randomUUID()
+    console.log(JSON.stringify({ event: 'reminder_run', runId, dryRun, source: String(input?.source ?? 'unknown').slice(0, 100), userAgent: req.headers.get('user-agent') }))
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     if (!supabaseUrl || !supabaseKey) throw new Error('Missing Supabase environment variables')
@@ -66,7 +64,7 @@ Deno.serve(async (req) => {
 
     const staleRequests = [...(stalePending ?? []), ...(staleQuoted ?? [])]
 
-    if (staleRequests.length > 0) {
+    if (!dryRun && staleRequests.length > 0) {
       console.log(`[AUTO-CLOSE] Found ${staleRequests.length} stale requests (pending: ${stalePending?.length ?? 0}, quoted: ${staleQuoted?.length ?? 0})`)
 
       for (const req of staleRequests) {
@@ -108,7 +106,7 @@ Deno.serve(async (req) => {
     // 1. التذكيرات
     const { data: requests, error: requestsError } = await supabase
       .from('publish_requests')
-      .select('id, request_number, client_name, client_email, status, created_at, last_status_change, admin_quoted_price, final_total, proposed_content, proposed_images')
+      .select('id, request_number, client_name, client_email, status, created_at, last_status_change, last_reminder_sent, payment_status, paid_at, admin_quoted_price, final_total, proposed_content, proposed_images')
       .in('status', ['quoted', 'approved', 'content_review'])
       .not('client_email', 'is', null)
 
@@ -127,7 +125,9 @@ Deno.serve(async (req) => {
     for (const request of requests) {
       try {
         processedCount++
-        const { data: reminderLogs } = await supabase.from('email_reminder_logs').select('id').eq('request_id', request.id).eq('reminder_type', request.status)
+        const { data: reminderLogs, error: historyError } = await supabase.from('email_reminder_logs').select('reminder_number, sent_at').eq('request_id', request.id).eq('reminder_type', request.status).order('sent_at', { ascending: false })
+        if (historyError) throw new Error('Reminder history unavailable')
+        const lastReminderSent = [reminderLogs?.[0]?.sent_at, request.last_reminder_sent].filter(Boolean).sort().at(-1) ?? null
 
         const reminderData: ReminderData = {
           requestId: request.id,
@@ -137,15 +137,19 @@ Deno.serve(async (req) => {
           status: request.status,
           createdAt: request.created_at,
           lastStatusChange: request.last_status_change || request.created_at,
-          reminderCount: reminderLogs?.length || 0,
+          reminderCount: Math.max(0, ...(reminderLogs ?? []).map(log => log.reminder_number)),
+          lastReminderSent,
+          paymentStatus: request.payment_status,
+          paidAt: request.paid_at,
           adminQuotedPrice: request.admin_quoted_price,
           finalTotal: request.final_total,
           proposedContent: request.proposed_content,
           proposedImages: request.proposed_images
         }
 
-        if (!shouldSendReminder(reminderData)) {
-          results.push({ requestId: request.id, requestNumber: reminderData.requestNumber, status: request.status, action: 'skipped' })
+        const reason = reminderSkipReason(reminderData)
+        if (reason || dryRun) {
+          results.push({ requestId: request.id, requestNumber: reminderData.requestNumber, status: request.status, action: reason ? 'skipped' : 'would_send', reason })
           continue
         }
 
@@ -174,7 +178,8 @@ Deno.serve(async (req) => {
           continue
         }
 
-        await supabase.from('email_reminder_logs').insert({ request_id: request.id, client_email: request.client_email, reminder_type: request.status, reminder_number: reminderNumber, sent_at: new Date().toISOString(), email_subject: subject })
+        const { error: logError } = await supabase.from('email_reminder_logs').insert({ request_id: request.id, client_email: request.client_email, reminder_type: request.status, reminder_number: reminderNumber, sent_at: new Date().toISOString(), email_subject: subject })
+        if (logError) throw new Error('Reminder delivered but history write failed; delivery key protects retries')
         sentCount++
         results.push({ requestId: request.id, requestNumber: reminderData.requestNumber, status: request.status, action: 'sent', reminderNumber })
 
@@ -184,7 +189,7 @@ Deno.serve(async (req) => {
     }
 
     console.log(`=== Done === Processed: ${processedCount}, Sent: ${sentCount}`)
-    return new Response(JSON.stringify({ success: true, timestamp: new Date().toISOString(), processed: processedCount, sent: sentCount, results }), { headers: { 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ success: true, runId, dryRun, timestamp: new Date().toISOString(), processed: processedCount, sent: sentCount, results }), { headers: { 'Content-Type': 'application/json' } })
 
   } catch (error) {
     console.error('Job error:', error)

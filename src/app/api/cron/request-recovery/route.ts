@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import { createEmailResumeToken, makeRecoveryCode } from '@/lib/request-recovery'
 import {
@@ -9,8 +10,6 @@ import {
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
-
-const CRON_API_KEY = process.env.CRON_API_KEY || 'nukhba-daily-reminders-2024'
 
 type Draft = {
   id: string
@@ -29,10 +28,7 @@ type Draft = {
 const hoursAgo = (iso: string) => (Date.now() - new Date(iso).getTime()) / 3_600_000
 
 export async function POST(request: Request) {
-  const key = request.headers.get('x-api-key')
-    || new URL(request.url).searchParams.get('key')
-    || request.headers.get('authorization')?.replace('Bearer ', '')
-  if (key !== CRON_API_KEY) {
+  if (!cronAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

@@ -21,7 +21,7 @@ export async function deliverCustomerMail(body:Record<string,unknown>,env:(key:s
  // A concurrent attempt is suppressed, but must not be recorded as a delivered invoice/reminder.
  if(claim.action==='in_flight')return Response.json({error:'EMAIL_DELIVERY_IN_FLIGHT',suppressed:true},{status:409})
  if(claim.action!=='send')return Response.json({error:'EMAIL_DELIVERY_REVIEW_REQUIRED'},{status:409})
- headers['Idempotency-Key']='customer-mail/'+key
+ headers['Idempotency-Key']='customer-mail/'+key+(claim.provider_revision?'/'+claim.provider_revision:'')
  try {
   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
   const data=await response.clone().json().catch(()=>({}))
