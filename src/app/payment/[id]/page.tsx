@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from 'react'
 import { createClient } from '@/lib/supabase'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { formatNumber, formatNumberShort, generateRequestNumber } from '@/lib/utils'
 import { CATEGORIES } from '@/lib/constants'
@@ -40,12 +40,17 @@ interface PaymentRequest {
 export default function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
+  const searchParams = useSearchParams()
   const supabase = createClient()
   const { showToast } = useToast()
 
   const [request, setRequest] = useState<PaymentRequest | null>(null)
   const [loading, setLoading] = useState(true)
-  const [method, setMethod] = useState<Method>('online')
+  const [method, setMethod] = useState<Method>(() => {
+    // الوسيلة التي اختارها العميل في صفحة الطلب.
+    const chosen = searchParams.get('method')
+    return chosen === 'tamara' || chosen === 'bank' ? chosen : 'online'
+  })
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [tamaraLoading, setTamaraLoading] = useState(false)

@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import styles from './RequestWizard.module.css'
 
 type PublicComment = {
   rating: number
@@ -35,19 +37,13 @@ export default function RequestReviewsTrust() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => hasComments && setOpen(true)}
-        className="mx-auto mb-5 flex w-full max-w-3xl items-center justify-center gap-2 rounded-lg border border-gold/30 bg-white/75 px-3 py-2.5 text-xs shadow-sm backdrop-blur-md transition hover:border-gold/60 hover:bg-white sm:gap-3 sm:text-sm"
-        aria-haspopup={hasComments ? 'dialog' : undefined}
-      >
-        <span className="whitespace-nowrap font-black text-gold" dir="ltr" aria-label={`${reviews.summary.average} من 5 نجوم`}>★ {reviews.summary.average.toLocaleString('ar-SA')}</span>
-        <span className="h-4 w-px bg-border" aria-hidden="true" />
-        <span className="whitespace-nowrap font-bold text-dark">{reviews.summary.count.toLocaleString('ar-SA')} تقييمات موثقة</span>
-        {hasComments && <><span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" /><span className="hidden font-bold text-green sm:inline">عرض آراء العملاء ←</span></>}
-      </button>
+      <div className={styles.reviews}>
+        {hasComments && <strong>«{reviews.comments[0].comment}»</strong>}
+        <span>من تقييمات العملاء، {reviews.summary.average} من 5</span>
+        {hasComments && <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog">اقرأ آراء العملاء</button>}
+      </div>
 
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-dark/55 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="request-reviews-title" onMouseDown={event => event.target === event.currentTarget && setOpen(false)}>
           <section className="flex max-h-[82dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-lg border border-white/40 bg-white shadow-2xl sm:rounded-lg">
             <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-5">
@@ -75,7 +71,8 @@ export default function RequestReviewsTrust() {
               ))}
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

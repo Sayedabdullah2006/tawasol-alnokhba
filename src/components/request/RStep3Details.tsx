@@ -20,58 +20,57 @@ export interface ContentDetails {
 interface Props {
   data: ContentDetails
   onChange: Dispatch<SetStateAction<ContentDetails>>
+  /** الطلب باسم فرد: نسأل عن اسمه بدل عنوان الخبر. */
+  person: boolean
   contact?: ReactNode
 }
 
-export default function RStep3Details({ data, onChange, contact }: Props) {
+export default function RStep3Details({ data, onChange, person, contact }: Props) {
   const update = <K extends keyof ContentDetails>(field: K, value: ContentDetails[K]) => {
     onChange(current => ({ ...current, [field]: value }))
   }
 
   return (
-    <div className="space-y-4">
-      <div className={contact ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : undefined}>
-        <div className="min-w-0 space-y-4">
-          <h3 className="text-lg font-bold text-dark">محتوى الخبر</h3>
-          <Input
-            id="title"
-            label="عنوان الخبر *"
-            placeholder="أدخل عنوان الخبر الرئيسي"
-            value={data.title}
-            onChange={e => update('title', e.target.value)}
-            required
-          />
-          <Textarea
-            id="content"
-            label="تفاصيل الخبر *"
-            placeholder="اكتب تفاصيل الخبر أو المحتوى كاملاً..."
-            value={data.content}
-            onChange={e => update('content', e.target.value)}
-            showCount
-            maxLength={5000}
-            required
-          />
-        </div>
-        {contact && <section className="min-w-0 rounded-xl border border-border p-4">{contact}</section>}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-
-        <div className="rounded-lg border border-green/25 bg-green/5 p-4">
-          <h3 className="mb-1 text-sm font-black text-dark">صور الخبر للتصميم</h3>
-          <p className="mb-3 text-xs leading-5 text-muted">هذه الصور فقط ستُستخدم كصور مرجعية عند توليد التصاميم.</p>
-          <ContentImagesUploader
-            images={data.images}
-            onChange={imgs => update('images', imgs)}
-          />
-        </div>
-
-        <div className="rounded-lg border border-border bg-cream/40 p-4">
-          <h3 className="mb-1 text-sm font-black text-dark">مرفقات داعمة</h3>
-          <p className="mb-3 text-xs leading-5 text-muted">مثل الشهادات أو خطابات الإثبات أو ملفات الخبر. لن تُستخدم هذه الملفات داخل التصميم.</p>
+    <div className="space-y-5">
+      <Input
+        id="title"
+        label={person ? 'اسم صاحب الإنجاز' : 'عنوان الخبر'}
+        placeholder={person ? 'كما تريد أن يظهر في الخبر' : 'مثال: افتتاح الفرع الجديد في الرياض'}
+        value={data.title}
+        onChange={e => update('title', e.target.value)}
+        required
+      />
+      <Textarea
+        id="content"
+        label={person ? 'ماذا أنجزت؟' : 'تفاصيل الخبر'}
+        placeholder={person ? 'مثال: حصلت على براءة اختراع لجهاز يوفّر استهلاك المياه في المزارع' : 'اكتب أهم المعلومات: ماذا حدث، ومتى، وأين'}
+        value={data.content}
+        onChange={e => update('content', e.target.value)}
+        maxLength={5000}
+        required
+      />
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="min-w-0 rounded-xl bg-[#EDF2FA] p-4">
+          <h2 className="text-base font-bold text-dark">أضف صورك</h2>
+          <p className="mb-3 text-sm text-muted">نستخدمها في تصميم الخبر</p>
+          <ContentImagesUploader images={data.images} onChange={imgs => update('images', imgs)} />
+        </section>
+        <section className="min-w-0 rounded-xl bg-[#EDF2FA] p-4">
+          <h2 className="text-base font-bold text-dark">أضف شهادة أو إثباتاً</h2>
+          <p className="mb-3 text-sm text-muted">للتحقق فقط، ولا ننشره</p>
           <SupportingDocumentsUploader documents={data.supportingDocuments ?? []} onChange={documents => update('supportingDocuments', documents)} />
-        </div>
-
+        </section>
       </div>
+      <Input
+        id="link"
+        type="url"
+        dir="ltr"
+        label="رابط يتحدث عن الخبر (اختياري)"
+        placeholder="https://"
+        value={data.link}
+        onChange={e => update('link', e.target.value)}
+      />
+      {contact && <section className="min-w-0 rounded-xl border border-border p-4">{contact}</section>}
     </div>
   )
 }

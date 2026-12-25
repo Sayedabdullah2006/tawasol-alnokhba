@@ -1,18 +1,19 @@
 'use client'
 import {useIndividualCatalog} from '@/hooks/useIndividualCatalog'
-import {activePackages, newsPrice, PACKAGE_IDS} from '@/lib/catalog/model'
+import {activePackages, newsPrice, PACKAGE_IDS, startingPrice} from '@/lib/catalog/model'
+import {CHANNEL_NAMES} from '@/lib/package-features'
 import {campaignPackagePrice, campaignPackages} from '@/lib/catalog/campaign'
 
 import { getIndividualPackage, includesVideoDesign, packagePrice, resolvePackageChannels, VIDEO_DESIGN } from '@/lib/individual-packages'
-import { useState, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import localFont from 'next/font/local'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import GoogleSignIn from '@/components/auth/GoogleSignIn'
 import { REQUEST_AFTER_LOGIN } from '@/lib/portal-login'
 import { createClient } from '@/lib/supabase'
 import { useCategories, useSiteContent, type DBCategory, type SiteContent } from '@/lib/hooks'
 import { useToast } from '@/components/ui/Toast'
-import { cn } from '@/lib/utils'
 import type { Influencer } from '@/components/pricing/StepInfluencer'
 import type { RequestType } from './RStepRequestType'
 import type { ClientType } from './RStep1ClientType'
@@ -20,7 +21,8 @@ import type { CampaignSetup } from './RStepCampaignSetup'
 import RStep3Details, { type ContentDetails } from './RStep3Details'
 import RStepExtras from './RStepExtras'
 import RStep5Contact, { type ContactData } from './RStep5Contact'
-import PackageComparison from './PackageComparison'
+import NewsTypeGrid from './NewsTypeGrid'
+import PackagePicker, { instalment, sar } from './PackagePicker'
 import styles from './RequestWizard.module.css'
 import { TERMS_TEXT } from './RStep6Terms'
 import RStepCampaignPosts, { type CampaignPostData, makeEmptyPost, isPostComplete } from './RStepCampaignPosts'
@@ -40,6 +42,24 @@ import {
   type MembershipBenefitType,
 } from '@/lib/memberships'
 
+// خط العناوين في صفحة الطلب، مستضاف في المستودع مثل خط Cairo ويُحمَّل هنا فقط.
+const displayArabic = localFont({
+  src: '../../app/fonts/alexandria-arabic-wght-normal.woff2',
+  weight: '100 900',
+  display: 'swap',
+  variable: '--font-alexandria-arabic',
+  adjustFontFallback: false,
+  declarations: [{ prop: 'unicode-range', value: 'U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC' }],
+})
+const displayLatin = localFont({
+  src: '../../app/fonts/alexandria-latin-wght-normal.woff2',
+  weight: '100 900',
+  display: 'swap',
+  variable: '--font-alexandria-latin',
+  adjustFontFallback: false,
+  declarations: [{ prop: 'unicode-range', value: 'U+0000-00FF,U+2000-200B,U+2012-206F,U+20AC' }],
+})
+
 // القيم الافتراضية لمحتوى الموقع (تُستخدم حتى يصل المحتوى المعدَّل من القاعدة)
 // الشروط العامة محذوفة — يُكتفى بشروط القبول بحسب الفئة.
 const SITE_CONTENT_FALLBACK: SiteContent = {
@@ -50,21 +70,18 @@ const SITE_CONTENT_FALLBACK: SiteContent = {
 }
 
 // ─── خيارات القوائم المنسدلة ───────────────────────────────────────
-const REQUEST_TYPE_OPTIONS: { id: RequestType; icon: string; label: string; desc: string }[] = [
-  { id: 'single',   icon: '📄', label: 'منشور واحد',   desc: 'خبر واحد يُنشر مرة' },
-  { id: 'campaign', icon: '🚀', label: 'حملة متعددة',  desc: 'عدة منشورات بخصم' },
+const REQUEST_TYPE_OPTIONS: { id: RequestType; label: string }[] = [
+  { id: 'single',   label: 'خبر واحد' },
+  { id: 'campaign', label: 'حملة من عدة أخبار' },
 ]
 
-const CLIENT_TYPE_OPTIONS: { id: ClientType; label: string; desc: string }[] = [
-  { id: 'individual', label: 'فرد', desc: 'قدّم خبرًا أو إنجازًا باسمك.' },
-  { id: 'business',   label: 'شركة / مؤسسة', desc: 'قدّم خبرًا باسم شركة أو مؤسسة.' },
-  { id: 'government', label: 'جهة حكومية', desc: 'قدّم خبرًا باسم جهة حكومية.' },
+const CLIENT_TYPE_OPTIONS: { id: ClientType; label: string }[] = [
+  { id: 'individual', label: 'باسمي' },
+  { id: 'business',   label: 'شركة أو مؤسسة' },
+  { id: 'government', label: 'جهة حكومية' },
 ]
 
-// تسميات قنوات النشر (لاختيار قناة الباقة الأساسية)
-const CHANNEL_LABELS: Record<string, string> = {
-  x: 'X (تويتر)', ig: 'Instagram', li: 'LinkedIn', tk: 'TikTok',
-}
+type PaymentMethod = 'online' | 'tamara' | 'bank'
 
 const DURATION_OPTIONS = [
   { id: 'week_1',  label: 'أسبوع' },
@@ -123,17 +140,42 @@ function resizeCampaignPosts(posts: CampaignPostData[], postCount: number): Camp
 const selectCls = 'w-full rounded-xl border-2 border-border bg-white px-3 py-3 text-sm text-dark focus:outline-none focus:border-green transition-colors'
 const fieldLabel = 'block text-sm font-bold text-dark mb-1.5'
 
-function FormSection({ index, title, open, children }: {
+function StepSection({ index, title, hint, children }: {
   index: number
   title: string
-  open: boolean
+  hint?: string
   children: ReactNode
 }) {
   return (
-    <section id={`request-section-${index}`} aria-labelledby={`request-heading-${index}`} hidden={!open} className={styles.panel}>
-      <h2 id={`request-heading-${index}`} tabIndex={-1}>{title}</h2>
-      {open && children}
+    <section id={`request-section-${index}`} aria-labelledby={`request-heading-${index}`} className={styles.step}>
+      <header className={styles.stepHeader}>
+        <h1 id={`request-heading-${index}`} tabIndex={-1}>{title}</h1>
+        {hint && <p>{hint}</p>}
+      </header>
+      {children}
     </section>
+  )
+}
+
+function ChoiceChips<T extends string>({ legend, name, options, value, onChange }: {
+  legend: string
+  name: string
+  options: { id: T; label: string }[]
+  value: string | null | undefined
+  onChange: (id: T) => void
+}) {
+  return (
+    <fieldset className={styles.chips}>
+      <legend>{legend}</legend>
+      <div>
+        {options.map(option => (
+          <label key={option.id} data-selected={value === option.id}>
+            <input type="radio" name={name} value={option.id} checked={value === option.id} onChange={() => onChange(option.id)} />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
@@ -142,14 +184,12 @@ export default function RequestWizard() {
   const singlePackages=useMemo(()=>catalog?activePackages(catalog):[],[catalog])
   const appliedPackageLink=useRef<string|null>(null)
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const membershipId = searchParams.get('membership')
   const resumeTokenParam = searchParams.get('resume')
   const requestedPackage = searchParams.get('package')
   const continueAfterLogin = searchParams.get('continue') === 'details'
   const membershipMode = !!membershipId
-  const membershipPortalMode = membershipMode && pathname.startsWith('/dashboard/membership/request')
   const { showToast } = useToast()
   const { categories, loading: catsLoading } = useCategories()
   // محتوى الموقع القابل للتعديل من لوحة الأدمن (الشروط + شروط قبول الخبر)
@@ -188,7 +228,7 @@ export default function RequestWizard() {
 
   // ── بيانات الطلب ───────────────────────────────────────────────
   const [selectedInfluencer, setSelectedInfluencer] = useState<string | null>(null)
-  const [requestType, setRequestType]   = useState<RequestType | null>(null)
+  const [requestType, setRequestType]   = useState<RequestType | null>('single')
   // الفرد هو الحالة الأغلب — نجعله الصفة الافتراضية فلا يبدأ المستخدم على خطوة شبه فارغة.
   const [clientType, setClientType]     = useState<ClientType | null>('individual')
   const [category, setCategory]         = useState<string | null>(null)
@@ -213,6 +253,10 @@ export default function RequestWizard() {
   const [orgInfo, setOrgInfo]           = useState({ name: '', representative: '', license: '' })
   // الموافقة على الشروط ضمنية بالضغط على «إرسال الطلب» — مع رابط لعرضها في نافذة منبثقة
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [termsMissing, setTermsMissing] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('online')
+  // خيارات الجهات والحملات مطوية افتراضياً، لأن أغلب الطلبات خبر واحد باسم فرد.
+  const [showOrderOptions, setShowOrderOptions] = useState(false)
   // الباقة المختارة (للأفراد + المنشور الواحد فقط)
   const [selectedPackage, setSelectedPackage] = useState<string | null>(null)
   // قناة النشر للباقة الأساسية (قناة واحدة يحددها المستخدم)
@@ -561,6 +605,7 @@ export default function RequestWizard() {
   // ── الباقات تُعرض للأفراد (المنشور الواحد + الحملة)، ولا تُعرض لفئة «أخرى» ──
   // فئة «أخرى» تُعامَل كالجهات: عرض مالي يدوي من الأدمن (بلا باقات ولا تسعير تلقائي).
   const isOtherCategory = category === 'Others'
+  const namesPerson = effectiveClientType === 'individual'
   const showPackages = !membershipMode && clientType === 'individual' && !isOtherCategory
   const isCampaign = requestType === 'campaign'
   const offeredPackages = isCampaign
@@ -593,7 +638,6 @@ export default function RequestWizard() {
       return [pkg.id, null] as const
     }
   }))
-  const selectedPackageData = chosenV2
   const selectedCampaignPrice = chosenV2 ? campaignPrices.get(chosenV2.id) : null
   const videoSelected = showPackages && selectedExtras.includes(VIDEO_DESIGN.id)
   const videoIncluded = !!chosenV2 && includesVideoDesign(chosenV2.id)
@@ -603,6 +647,11 @@ export default function RequestWizard() {
     const price = isCampaign ? (campaignPrice ? campaignPrice.subtotal / 100 : null)
       : basicDynamicPrice == null ? null : packagePrice(basicDynamicPrice, pkg, category)
     return [pkg.id, price == null ? null : price + (videoSelected && !includesVideoDesign(pkg.id) ? VIDEO_DESIGN.price : 0)]
+  }))
+  // سعر كل باقة وحدها في القائمة؛ الفيديو يُضاف في الإجمالي فقط.
+  const packageOnlyPrices = Object.fromEntries(offeredPackages.map(pkg => {
+    const price = prices[pkg.id]
+    return [pkg.id, price == null ? null : price - (videoSelected && !includesVideoDesign(pkg.id) ? VIDEO_DESIGN.price : 0)]
   }))
   const catalogExtras = chosenV2 && !isCampaign ? catalog?.extras.filter(extra => extra.enabled && (extra.id !== 'infographic' || category === 'cv')) : undefined
   const effectiveExtras = [...new Set(selectedExtras)].filter(id => catalogExtras?.some(extra => extra.id === id))
@@ -728,7 +777,8 @@ export default function RequestWizard() {
           org_license:        effectiveClientType !== 'individual' ? (orgInfo.license.trim() || null) : null,
           category,
           sub_option:      subOptionData,
-          title:           details.title,
+          // الفرد يكتب اسمه فقط، فنضيف نوع الخبر ليكون عنوان الطلب واضحاً للفريق.
+          title:           namesPerson && selectedCat && !isOtherCategory ? `${selectedCat.name_ar}: ${details.title.trim()}` : details.title,
           content:         details.content,
           link:            details.link || null,
           hashtags:        details.hashtags || null,
@@ -786,7 +836,7 @@ export default function RequestWizard() {
       // The server only accepts authenticated orders and derives ownership there.
       if(data.readyForPayment&&data.id){
         showToast('تم إنشاء طلبك — أكمل الدفع')
-        router.push(`/payment/${data.id}`)
+        router.push(`/payment/${data.id}?method=${paymentMethod}`)
         return
       }
 
@@ -811,15 +861,22 @@ export default function RequestWizard() {
     if (submitting) return
     if (index === 3 && !isLoggedIn) {
       setShowAccountOptions(true)
-      requestAnimationFrame(() => document.getElementById('request-account-heading')?.focus())
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0 })
+        document.getElementById('request-account-heading')?.focus({ preventScroll: true })
+      })
       return
     }
     if (index >= 3) setGuestSubtotal(null)
     setShowAccountOptions(false)
     setTermsAccepted(false)
+    setTermsMissing(false)
     setDirection(index < currentStep.id ? 'back' : 'forward')
     setOpenSection(index)
-    requestAnimationFrame(() => document.getElementById(`request-heading-${index}`)?.focus())
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0 })
+      document.getElementById(`request-heading-${index}`)?.focus({ preventScroll: true })
+    })
   }
 
   function preserveGuestSelection() {
@@ -877,136 +934,124 @@ export default function RequestWizard() {
   }
 
   function renderReview() {
-    const summaryTitle = requestType === 'campaign'
-      ? `حملة من ${campaignPosts.length} منشورات`
-      : details.title
-    const totalLabel = membershipMode ? 'رصيد واحد' : checkoutTotalAfterRecovery != null
-      ? `${checkoutTotalAfterRecovery.toLocaleString('ar-SA')} ر.س`
-      : 'سيصلك عرض سعر بعد المراجعة'
-    const canSelectExtras = showPackages && requestType === 'single' && (selectedPackage === 'basic' || selectedPackage === 'v2_basic') && estimatedTotal != null
+    const canSelectExtras = showPackages && requestType === 'single' && selectedPackage === 'v2_basic' && estimatedTotal != null
+    const paymentOptions: { id: PaymentMethod; label: string; hint: string; amount: string }[] = checkoutTotalAfterRecovery == null ? [] : [
+      { id: 'online', label: 'مدى أو بطاقة ائتمانية', hint: 'الدفع كاملاً الآن', amount: sar(checkoutTotalAfterRecovery) },
+      { id: 'tamara', label: 'تمارا', hint: '3 دفعات بدون فوائد', amount: `3 × ${sar(Math.ceil(checkoutTotalAfterRecovery / 3))}` },
+      { id: 'bank', label: 'تحويل بنكي', hint: 'ترفع الإيصال ونتحقق منه', amount: sar(checkoutTotalAfterRecovery) },
+    ]
 
     return (
-      <div className={styles.reviewGrid}>
-        <div className="min-w-0 space-y-3">
-          <section className="bg-card border border-border rounded-2xl p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="font-black text-dark">الخبر</h3>
-              <Button type="button" variant="outline" size="sm" onClick={() => goToStep(3)}>تعديل</Button>
+      <>
+        <dl className={styles.review}>
+          {summaryRows.map(row => (
+            <div key={row.label} className={styles.phoneOnly}>
+              <dt>{row.label}</dt><dd>{row.value}</dd>
+              <button type="button" onClick={() => goToStep(row.step)} aria-label={`تعديل ${row.label}`}>تعديل</button>
             </div>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between gap-4"><span className="text-muted">نوع الطلب</span><span className="font-bold text-dark">{requestType === 'campaign' ? 'حملة متعددة' : 'منشور واحد'}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-muted">المحتوى</span><span className="font-bold text-dark text-left">{summaryTitle}</span></div>
-              {details.preferredDate && requestType === 'single' && (
-                <div className="flex justify-between gap-4"><span className="text-muted">موعد النشر</span><span className="font-bold text-dark">{details.preferredDate}</span></div>
-              )}
-              {selectedCat && <div className="flex justify-between gap-4"><span className="text-muted">نوع الخبر</span><span>{selectedCat.name_ar}</span></div>}
+          ))}
+          {requestType === 'campaign' ? (
+            <div>
+              <dt>الأخبار</dt>
+              <dd>{campaignPosts.map(post => post.title).join('، ')}</dd>
+              <button type="button" onClick={() => goToStep(3)} aria-label="تعديل الأخبار">تعديل</button>
             </div>
-            {requestType === 'single' && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{details.content}</p>}
-          </section>
-
-          {membershipMode && selectedMembershipBenefits.length > 0 && (
-            <section className="rounded-2xl border border-green/20 bg-green/5 p-5">
-              <h2 className="font-black text-dark">المزايا المختارة</h2>
-              <div className="mt-3 space-y-2">
-                {selectedMembershipBenefits.map(selection => (
-                  <div key={selection.type} className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-sm">
-                    <span className="font-bold text-dark">{membershipBenefitSelectionLabel(selection)}</span>
-                    <span className="text-xs font-black text-green">خصم وحدة واحدة</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {showPackages && selectedPackageData && (
-            <section className="bg-card border border-border rounded-2xl p-5">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <h3 className="font-black text-dark">الباقة والقنوات</h3>
-                <Button type="button" variant="outline" size="sm" onClick={() => goToStep(2)}>تعديل</Button>
-              </div>
-              <strong className="block">{selectedPackageData.name}</strong>
-              {(videoIncluded || videoSelected) && (
-                <p className="mt-2 font-bold">{videoIncluded ? 'تصميم الفيديو مشمول في الباقة' : <>{VIDEO_DESIGN.name} <bdi dir="ltr">+{videoFee}</bdi> ر.س</>}</p>
-              )}
-              <p className="mt-2 text-sm text-muted">{chosenChannels.map(ch => CHANNEL_LABELS[ch] ?? ch).join('، ')}</p>
-            </section>
-          )}
-
-          <section className="rounded-2xl border border-border p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="font-black">التواصل والمرفقات</h3>
-              <Button type="button" variant="outline" size="sm" onClick={() => goToStep(3)}>تعديل</Button>
-            </div>
-            <p className="break-words text-sm leading-7">{[contact.fullName, contact.email, contact.phone].filter(Boolean).join(' · ')}</p>
-            {requestType === 'single' && <p className="mt-1 text-sm text-muted">صور الخبر ({details.images.length}) · المرفقات الداعمة ({details.supportingDocuments?.length ?? 0})</p>}
-          </section>
-
-          {canSelectExtras && (
-            <details className={styles.guidance}>
-              <summary>إضافات اختيارية</summary>
-              <RStepExtras
-                selected={effectiveExtras}
-                onChange={extras => setSelectedExtras(videoSelected ? [...extras, VIDEO_DESIGN.id] : extras)}
-                basePrice={estimatedTotal}
-                baseLabel={videoSelected ? 'الباقة الأساسية مع تصميم فيديو' : 'سعر الباقة الأساسية'}
-                included={chosenV2?.includedExtras}
-                options={catalogExtras}
-              />
-            </details>
-          )}
-        </div>
-        <div className="min-w-0 space-y-3">
-          {!membershipMode && clientType === 'individual' && estimatedTotal != null && (
-            <section className="bg-card border border-border rounded-2xl p-5">
-              {recoveryOffer && (
-                <div className="mb-4 rounded-xl border border-green/30 bg-green/5 px-4 py-3 text-sm text-dark">
-                  <strong className="text-green">عرض الاستكمال مفعّل</strong>
-                  <span className="block mt-1">
-                    خصم {recoveryOffer.discountPct}% بحد أقصى {recoveryOffer.maxDiscountAmount.toLocaleString('ar-SA')} ر.س، ويُثبت في بيانات الطلب عند إرساله.
-                  </span>
-                </div>
-              )}
-              <label className={fieldLabel} htmlFor="request-discount">رمز الخصم</label>
-              <input id="request-discount"
-                type="text"
-                value={discountCode}
-                onChange={(event) => {
-                  setDiscountCode(event.target.value.toUpperCase())
-                  if (recoveryOffer && event.target.value.toUpperCase() !== recoveryOffer.code) setRecoveryOffer(null)
-                }}
-                placeholder="أدخل الكود إن وجد"
-                className={selectCls}
-                autoCapitalize="characters"
-              />
-              <p className="text-xs text-muted mt-2">يُطبَّق الخصم بعد التحقق من الكود.</p>
-            </section>
-          )}
-
-          <section className="bg-card border border-border rounded-2xl p-5">
-            <div className="flex justify-between items-center gap-4">
+          ) : (
+            <>
               <div>
-                <h2 className="font-black text-dark">{membershipMode ? 'ملخص الرصيد' : 'ملخص الدفع'}</h2>
-                <p className="text-xs text-muted mt-1">{membershipMode ? 'سيُحجز الرصيد عند الإرسال ويُستهلك عند بدء التنفيذ.' : discountCode.trim() ? 'سيُحدّث المبلغ بعد التحقق من الكوبون.' : 'السعر قبل الخصم إن وجد.'}</p>
+                <dt>{namesPerson ? 'الاسم' : 'العنوان'}</dt><dd>{details.title}</dd>
+                <button type="button" onClick={() => goToStep(3)} aria-label={namesPerson ? 'تعديل الاسم' : 'تعديل العنوان'}>تعديل</button>
               </div>
-              <span className="text-green font-black text-lg text-left">{totalLabel}</span>
-            </div>
-          </section>
-          <details className={styles.guidance}>
-            <summary>الشروط والأحكام وسياسة الخصوصية</summary>
-            <p className="whitespace-pre-line pb-4 text-sm leading-7">{siteContent.terms_text}</p>
+              <div>
+                <dt>التفاصيل</dt><dd className={styles.longText}>{details.content}</dd>
+                <button type="button" onClick={() => goToStep(3)} aria-label="تعديل التفاصيل">تعديل</button>
+              </div>
+              <div>
+                <dt>المرفقات</dt>
+                <dd>{details.images.length || details.supportingDocuments?.length ? `صور للتصميم: ${details.images.length}، ملفات للإثبات: ${details.supportingDocuments?.length ?? 0}` : 'لم تضف مرفقات'}</dd>
+                <button type="button" onClick={() => goToStep(3)} aria-label="تعديل المرفقات">تعديل</button>
+              </div>
+            </>
+          )}
+          <div>
+            <dt>نتواصل معك</dt>
+            <dd>{[contact.fullName, contact.email, contact.phone].filter(Boolean).map(item => <bdi key={item}>{item}</bdi>)}</dd>
+          </div>
+          {membershipMode && selectedMembershipBenefits.map(selection => (
+            <div key={selection.type}><dt>من مزاياك</dt><dd>{membershipBenefitSelectionLabel(selection)}، تُخصم وحدة واحدة</dd></div>
+          ))}
+        </dl>
+
+        {canSelectExtras && (
+          <details className={styles.more}>
+            <summary>إضافات اختيارية</summary>
+            <RStepExtras
+              selected={effectiveExtras}
+              onChange={extras => setSelectedExtras(videoSelected ? [...extras, VIDEO_DESIGN.id] : extras)}
+              basePrice={estimatedTotal}
+              baseLabel={videoSelected ? 'الباقة الأساسية مع تصميم فيديو' : 'سعر الباقة الأساسية'}
+              included={chosenV2?.includedExtras}
+              options={catalogExtras}
+            />
           </details>
-          <label className="flex min-h-12 items-center gap-3 text-sm">
-            <input type="checkbox" className="size-5" checked={termsAccepted} onChange={event => setTermsAccepted(event.target.checked)} />
-            أوافق على الشروط وإرسال الطلب
-          </label>
-          <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center text-[11px] font-medium leading-5 text-red-700">
-            <strong>إقرار وإخلاء مسؤولية:</strong> بإرسال الطلب، يقر مقدم الطلب بأن جميع البيانات والمعلومات والمستندات والصور المقدمة صحيحة ودقيقة ومصرح له باستخدامها ونشرها، ويتحمل وحده كامل المسؤولية القانونية عن صحتها ومشروعيتها وعدم مخالفتها لحقوق الغير. ولا تتحمل شركة تواصل النخبة للدعاية والإعلان أو حساب «أول سعودي» أي مسؤولية قانونية أو تعويضية ناشئة عن عدم صحة أو دقة أو اكتمال البيانات المقدمة.
-          </p>
-          <Button type="button" onClick={handleSubmit} loading={submitting} disabled={!canSubmit || !termsAccepted || submitting} className="w-full" size="lg">
-            {membershipMode ? 'إرسال الطلب من رصيد العضوية' : showPackages ? 'المتابعة إلى الدفع' : 'إرسال الطلب للمراجعة'}
-          </Button>
-        </div>
-      </div>
+        )}
+
+        {paymentOptions.length > 0 && (
+          <fieldset className={styles.payment}>
+            <legend>كيف تدفع؟</legend>
+            {paymentOptions.map(option => (
+              <label key={option.id} data-selected={paymentMethod === option.id}>
+                <input type="radio" name="request-payment" value={option.id} checked={paymentMethod === option.id} onChange={() => setPaymentMethod(option.id)} />
+                <span><strong>{option.label}</strong><small>{option.hint}</small></span>
+                <b>{option.amount}</b>
+              </label>
+            ))}
+          </fieldset>
+        )}
+
+        {!membershipMode && clientType === 'individual' && estimatedTotal != null && (
+          <details className={styles.more} open={!!discountCode || undefined}>
+            <summary>عندي كود خصم</summary>
+            {recoveryOffer && (
+              <p>عرض الاستكمال مفعّل: خصم {recoveryOffer.discountPct}% بحد أقصى {sar(recoveryOffer.maxDiscountAmount)}، ويُثبت عند إرسال الطلب.</p>
+            )}
+            <label className={fieldLabel} htmlFor="request-discount">كود الخصم</label>
+            <input id="request-discount"
+              type="text"
+              dir="ltr"
+              value={discountCode}
+              onChange={(event) => {
+                setDiscountCode(event.target.value.toUpperCase())
+                if (recoveryOffer && event.target.value.toUpperCase() !== recoveryOffer.code) setRecoveryOffer(null)
+              }}
+              className={selectCls}
+              autoCapitalize="characters"
+            />
+            <p>نطبّق الخصم بعد التحقق من الكود، قبل أن تدفع.</p>
+          </details>
+        )}
+
+        <h2>{paymentOptions.length > 0 ? 'بعد الدفع' : 'بعد الإرسال'}</h2>
+        <ol className={styles.after}>
+          {!membershipMode && paymentOptions.length === 0 && <li>نراجع الطلب ونرسل لك عرض السعر قبل الدفع.</li>}
+          <li>نكتب النص ونصمم الخبر.</li>
+          <li>تراجعهما وتطلب تعديلاتك.</li>
+          <li>ننشر بعد موافقتك، ونرسل لك الرابط.</li>
+        </ol>
+
+        <details className={styles.more}>
+          <summary>الشروط والأحكام وسياسة الخصوصية</summary>
+          <p className="whitespace-pre-line">{siteContent.terms_text}</p>
+        </details>
+        <label className={styles.terms} data-missing={termsMissing && !termsAccepted}>
+          <input id="request-terms" type="checkbox" checked={termsAccepted} aria-describedby="request-terms-note" onChange={event => { setTermsAccepted(event.target.checked); setTermsMissing(false) }} />
+          <strong>أوافق على الشروط وأقرّ بصحة ما أرسلته</strong>
+        </label>
+        {termsMissing && !termsAccepted && <p className={styles.error} role="alert">ضع علامة الموافقة على الشروط لإكمال الطلب.</p>}
+        <p id="request-terms-note" className={styles.disclaimer}>
+          <strong>إقرار وإخلاء مسؤولية:</strong> بإرسال الطلب، يقر مقدم الطلب بأن جميع البيانات والمعلومات والمستندات والصور المقدمة صحيحة ودقيقة ومصرح له باستخدامها ونشرها، ويتحمل وحده كامل المسؤولية القانونية عن صحتها ومشروعيتها وعدم مخالفتها لحقوق الغير. ولا تتحمل شركة تواصل النخبة للدعاية والإعلان أو حساب «أول سعودي» أي مسؤولية قانونية أو تعويضية ناشئة عن عدم صحة أو دقة أو اكتمال البيانات المقدمة.
+        </p>
+      </>
     )
   }
 
@@ -1036,20 +1081,70 @@ export default function RequestWizard() {
     setClientType(v)
   }
 
-  const includePackageStep = showPackages || (!membershipMode && !effectiveClientType)
-  // ثلاث مراحل منطقية: «خبرك وباقتك» تجمع الصفة ونوع الخبر والباقة في بطاقة واحدة،
-  // ثم التفاصيل (بعد تسجيل الدخول)، ثم المراجعة. المراسي 0/3/4 تبقي بوابة الدخول
-  // ومنطق المسودّات على حالهما (لا تُمسّ دلالة openSection الداخلية).
+  // خبرك ← الباقة ← التفاصيل (بعد تسجيل الدخول) ← الدفع. الأرقام هي دلالة openSection
+  // المحفوظة في المسودّات، فلا تُغيَّر. خطوة الباقة تختفي حين يكون السعر يدوياً أو من العضوية.
   const steps = [
-    { id: 0, label: 'خبرك وباقتك', ready: true, next: 'متابعة إلى التفاصيل' },
-    { id: 3, label: 'التفاصيل', ready: identityComplete && aboutComplete && packagesComplete, next: 'مراجعة الطلب' },
-    { id: 4, label: 'المراجعة', ready: canSubmit, next: '' },
+    { id: 0, label: 'خبرك', ready: true },
+    ...(showPackages ? [{ id: 2, label: 'الباقة', ready: aboutComplete }] : []),
+    { id: 3, label: 'التفاصيل', ready: identityComplete && aboutComplete && packagesComplete },
+    { id: 4, label: showPackages ? 'الدفع' : 'المراجعة', ready: canSubmit },
   ]
   const currentIndex = Math.max(0, steps.findLastIndex(step => step.id <= activeSection && step.ready))
   const currentStep = steps[currentIndex]
   const previousStep = steps[currentIndex - 1]
   const nextStep = steps[currentIndex + 1]
-  const position = `الخطوة ${currentIndex + 1} من ${steps.length}`
+  // الزائر يختار خبره وباقته أولاً، ثم يسجّل الدخول قبل كتابة التفاصيل.
+  const atAccountGate = showAccountOptions && !isLoggedIn && nextStep?.id === 3 && nextStep.ready
+  const orderOptionsOpen = !membershipMode && (showOrderOptions || clientType !== 'individual' || isCampaign)
+
+  const summaryRows = [
+    { label: 'الخبر', step: 0, value: isCampaign ? `حملة من ${campaignSetup.postCount} أخبار` : selectedCat?.name_ar ?? 'لم تختره بعد' },
+    ...(showPackages && currentStep.id >= 2 ? [
+      { label: 'الباقة', step: 2, value: chosenV2 ? `${chosenV2.name}${videoFee ? ' مع فيديو' : ''}` : 'لم تخترها بعد' },
+      { label: 'القنوات', step: 2, value: chosenChannels.map(channel => CHANNEL_NAMES[channel] ?? channel).join('، ') || 'لم تخترها بعد' },
+    ] : []),
+  ]
+
+  const categoryStart = catalog && category && showPackages ? startingPrice(catalog, category) : null
+  const total: { amount: string; note: string } = membershipMode
+    ? { amount: 'رصيد واحد', note: 'يُحجز عند الإرسال ويُخصم عند بدء التنفيذ' }
+    : checkoutTotalAfterRecovery != null && currentStep.id >= 2
+      ? { amount: sar(checkoutTotalAfterRecovery), note: recoveryDiscountAmount > 0 ? `بعد خصم ${sar(recoveryDiscountAmount)}` : discountCode.trim() ? 'قبل خصم الكود' : instalment(checkoutTotalAfterRecovery) }
+      : !showPackages
+        ? { amount: 'عرض سعر', note: 'نرسله لك بعد المراجعة وقبل الدفع' }
+        : isCampaign
+          ? { amount: 'سعر الحملة', note: 'يظهر بعد تحديد نوع كل خبر' }
+          : categoryStart != null
+            ? { amount: `من ${sar(categoryStart)}`, note: 'حسب الباقة' }
+            : { amount: 'السعر', note: 'يظهر بعد اختيار نوع الخبر' }
+
+  const nextLabel = (() => {
+    if (currentStep.id === 0) {
+      if (!identityComplete) return 'اكتب اسم الجهة'
+      if (!isCampaign && !category) return 'اختر نوع الخبر'
+      if (!aboutComplete) return 'أجب عن السؤال'
+      return showPackages ? 'اختر الباقة' : 'أكمل التفاصيل'
+    }
+    if (currentStep.id === 2) return !chosenV2 ? 'اختر باقة' : !validV2Channels ? 'اختر القنوات' : 'أكمل التفاصيل'
+    if (currentStep.id === 3) return nextStep?.ready ? 'راجع الطلب' : 'أكمل الحقول المطلوبة'
+    return membershipMode ? 'أرسل الطلب' : !showPackages ? 'أرسل الطلب للمراجعة' : paymentMethod === 'tamara' ? 'أكمل عبر تمارا' : paymentMethod === 'bank' ? 'أكمل بالتحويل' : 'أكمل إلى الدفع'
+  })()
+
+  function advance() {
+    if (nextStep) { goToStep(nextStep.id); return }
+    if (!termsAccepted) {
+      setTermsMissing(true)
+      document.getElementById('request-terms')?.focus()
+      return
+    }
+    void handleSubmit()
+  }
+
+  const nextButton = (
+    <button type="button" className={styles.next} disabled={submitting || (nextStep ? !nextStep.ready : !canSubmit)} aria-busy={submitting} onClick={advance}>
+      {submitting ? 'جارٍ الإرسال…' : nextLabel}
+    </button>
+  )
 
   const membershipAvailable = membershipWallet
     ? membershipWallet.total_credits - membershipWallet.reserved_credits - membershipWallet.used_credits
@@ -1057,332 +1152,205 @@ export default function RequestWizard() {
 
   // ── العرض ───────────────────────────────────────────────────────
   return (
-    <div className={`request-screen ${styles.screen}`}>
-      <div className={styles.container}>
-        <div className={styles.intro}>
-          {membershipMode && membershipAvailable != null && (
-            <div className="mb-4 inline-flex items-center gap-3 rounded-lg border border-gold/30 bg-white/80 px-4 py-2 text-right shadow-sm lg:absolute lg:left-0 lg:top-0 lg:mb-0">
-              <div><p className="text-[10px] font-bold text-muted">رصيد النشر المتبقي</p><p className="text-xs text-muted">بعد هذا الطلب: {Math.max(0, membershipAvailable - 1)}</p></div>
-              <strong className="text-2xl text-green">{membershipAvailable}</strong>
-            </div>
-          )}
-          <h1 className="text-2xl md:text-3xl font-black text-dark mb-1">تقديم طلب نشر</h1>
-          <p>{membershipMode ? 'قدّم الخبر من رصيد عضويتك دون المرور بالدفع' : 'اختر نوع الخبر، وحدد الباقة والقنوات، ثم أضف تفاصيلك وراجع الطلب قبل إرساله.'}</p>
-        </div>
-
-        <nav className={styles.progress} aria-label="خطوات الطلب" style={{ '--progress': (currentIndex + 1) / steps.length } as CSSProperties}>
-          <p><strong>{currentStep.label}</strong><span>{position}</span></p>
-          <span aria-hidden="true" className={styles.track} />
+    <div className={`request-screen ${styles.screen} ${displayArabic.variable} ${displayLatin.variable}`}>
+      <div className={styles.sheet}>
+        <nav className={styles.steps} aria-label="خطوات الطلب">
           <NavGlider active='[aria-current="step"]' />
           <ol>
             {steps.map((step, index) => (
               <li key={step.id}>
                 <button
                   type="button"
-                  aria-controls={`request-section-${step.id}`}
                   aria-current={index === currentIndex ? 'step' : undefined}
-                  data-state={index === currentIndex ? 'current' : index < currentIndex ? 'complete' : step.ready ? 'available' : 'upcoming'}
-                  disabled={!step.ready || index === currentIndex || submitting}
+                  disabled={!step.ready || (index === currentIndex && !atAccountGate) || submitting}
                   onClick={() => goToStep(step.id)}
                 >
-                  <span key={index < currentIndex ? 'done' : 'number'} aria-hidden="true" className={styles.stepNumber}>{index < currentIndex ? '✓' : index + 1}</span>
-                  <span className={styles.stepLabel}>{step.label}</span>
+                  {step.label}
                 </button>
               </li>
             ))}
           </ol>
         </nav>
 
-        <div className={cn(membershipMode && !membershipPortalMode && 'lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6 xl:gap-8')}>
-        <div className={cn('min-w-0 mx-auto w-full', !membershipMode ? 'max-w-none' : membershipPortalMode ? 'max-w-3xl' : 'max-w-2xl lg:max-w-none lg:mx-0')}>
-        <div className={cn('space-y-3', styles.stages)} data-direction={direction}>
-
-          <FormSection index={0} title="صفة مقدم الطلب" open={currentStep.id === 0}>
-            <div className="space-y-4">
-              {!membershipMode && <fieldset className={styles.roleGroup}>
-                <legend>بأي صفة تقدّم الطلب؟</legend>
-                <div className={styles.roleOptions}>
-                  {CLIENT_TYPE_OPTIONS.map(option => (
-                    <label key={option.id} data-selected={clientType === option.id}>
-                      <input type="radio" name="request-client-type" value={option.id} checked={clientType === option.id} onChange={() => selectClientType(option.id)} />
-                      <span><strong>{option.label}</strong><span>{option.desc}</span></span>
-                    </label>
-                  ))}
-                </div>
-                <p className="mt-3 text-sm text-muted">قد يؤثر اختيار صفة غير صحيحة على قبول الطلب وأهلية الاسترداد.</p>
-              </fieldset>}
-
-              {/* بيانات الجهة — لغير الأفراد (شركة / حكومة / جمعية / وكالة) */}
-              {effectiveClientType && effectiveClientType !== 'individual' && (
-                <div className="motion-reveal space-y-3 bg-muted/5 rounded-xl p-3 border border-border">
-                  <div>
-                    <label className={fieldLabel}>اسم الجهة *</label>
-                    <input
-                      type="text"
-                      value={orgInfo.name}
-                      onChange={e => setOrgInfo({ ...orgInfo, name: e.target.value })}
-                      placeholder="الاسم الرسمي للجهة"
-                      className={selectCls}
-                    />
-                  </div>
-                  <div>
-                    <label className={fieldLabel}>اسم ممثل الجهة (اختياري)</label>
-                    <input
-                      type="text"
-                      value={orgInfo.representative}
-                      onChange={e => setOrgInfo({ ...orgInfo, representative: e.target.value })}
-                      placeholder="اسم الشخص المسؤول"
-                      className={selectCls}
-                    />
-                  </div>
-                  <div>
-                    <label className={fieldLabel}>السجل أو الترخيص (اختياري)</label>
-                    <input
-                      type="text"
-                      value={orgInfo.license}
-                      onChange={e => setOrgInfo({ ...orgInfo, license: e.target.value })}
-                      placeholder="رقم السجل التجاري أو الترخيص"
-                      className={selectCls}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {membershipMode && <p className="text-sm text-muted">الصفة مرتبطة بالعضوية الحالية.</p>}
-
-            </div>
-          </FormSection>
-          <FormSection index={1} title="نوع الخبر" open={currentStep.id === 0}>
-            <div className="space-y-4">
-              <div>
-                <label className={fieldLabel}>نوع الطلب *</label>
-                <div className={membershipMode ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3'}>
-                  {REQUEST_TYPE_OPTIONS.map(o => {
-                    if (membershipMode && o.id === 'campaign') return null
-                    const active = requestType === o.id
-                    return (
-                      <button
-                        type="button"
-                        key={o.id}
-                        onClick={() => selectRequestType(o.id)}
-                        aria-pressed={active}
-                        className={cn(
-                          'rounded-2xl border-2 p-4 text-center transition-all active:scale-[0.98]',
-                          active ? 'border-green bg-green/5 ring-2 ring-green/20' : 'border-border bg-white hover:border-green/40',
-                        )}
-                      >
-                        <div className="font-black text-dark text-sm">{o.label}</div>
-                        <div className="text-[11px] text-muted mt-0.5">{o.desc}</div>
-                      </button>
-                    )
-                  })}
-                </div>
-                {requestType === 'campaign' && (
-                  <p className="text-xs text-green-700 mt-2">🎉 الحملة المتعددة تمنحك خصماً على الإجمالي</p>
-                )}
+        <div className={styles.split}>
+          <div className={styles.main} data-direction={direction} key={atAccountGate ? 'account' : currentStep.id}>
+          {atAccountGate ? (
+            <section className={styles.step} aria-labelledby="request-account-heading">
+              <header className={styles.stepHeader}>
+                <h1 id="request-account-heading" tabIndex={-1}>أكمل طلبك بحسابك</h1>
+                <p>سجّل الدخول أو أنشئ حساباً لتضيف تفاصيل خبرك. حفظنا اختيارك، وستعود إليه مباشرة.</p>
+              </header>
+              <div className={styles.account}>
+                <GoogleSignIn next={REQUEST_AFTER_LOGIN} beforeSignIn={preserveGuestSelection} />
+                <Link href={`/auth/register?next=${encodeURIComponent(REQUEST_AFTER_LOGIN)}`} onClick={event => { if (!preserveGuestSelection()) event.preventDefault() }}>إنشاء حساب</Link>
+                <Link href={`/auth/login?next=${encodeURIComponent(REQUEST_AFTER_LOGIN)}`} onClick={event => { if (!preserveGuestSelection()) event.preventDefault() }}>تسجيل الدخول</Link>
+                <button type="button" onClick={() => goToStep(currentStep.id)}>رجوع إلى {currentStep.label === 'خبرك' ? 'الخبر' : currentStep.label}</button>
               </div>
-
-              {/* منشور واحد: الفئة + الخيار الفرعي */}
-              {requestType === 'single' && (
-                <>
-                  <div className="motion-reveal">
-                    <label htmlFor="request-news-category" className={fieldLabel}>نوع الخبر *</label>
-                    <select
-                      id="request-news-category"
-                      value={category ?? ''}
-                      onChange={e => {
-                        setCategory(e.target.value || null)
-                        if (selectedPackage === 'v2_career' && e.target.value !== 'cv') setSelectedPackage(null)
-                        setSubOption(null)
-                        setCompetitionSelection(null)
-                      }}
-                      disabled={!effectiveClientType}
-                      className={cn(selectCls, !effectiveClientType && 'opacity-50 cursor-not-allowed')}
-                    >
-                      <option value="">{effectiveClientType ? '— اختر الفئة —' : membershipMode ? 'جارٍ تحميل العضوية...' : 'اختر صفتك أولاً'}</option>
-                      {availableCategories.map(c => (
-                        <option key={c.id} value={c.id}>{c.icon} {c.name_ar}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* المسابقات: نوع المسابقة + المركز */}
-                  {isCompetitionCategory && (
-                    <div className="motion-reveal grid grid-cols-1 sm:grid-cols-2 gap-3 bg-muted/5 rounded-xl p-3">
-                      <div>
-                        <label className={fieldLabel}>نوع المسابقة *</label>
-                        <select
-                          value={competitionSelection?.subcategory ?? ''}
-                          onChange={e => setCompetitionSelection({ subcategory: e.target.value, position: '' })}
-                          className={selectCls}
-                        >
-                          <option value="">— اختر النوع —</option>
-                          {COMPETITION_SUBCATEGORIES.map(s => (
-                            <option key={s.id} value={s.id}>{s.nameAr}</option>
-                          ))}
-                        </select>
-                      </div>
-                      {competitionSelection?.subcategory && (
-                        <div className="motion-reveal">
-                          <label className={fieldLabel}>المركز / الإنجاز *</label>
+            </section>
+          ) : currentStep.id === 0 ? (
+            <StepSection index={0} title="ما الخبر الذي تريد نشره؟"
+              hint={membershipMode ? 'اختر الأقرب لخبرك. يُنشر من رصيد عضويتك دون دفع.'
+                : showPackages || isOtherCategory ? 'اختر الأقرب لإنجازك. السعر الظاهر يشمل كتابة النص والتصميم والنشر.'
+                : 'اختر الأقرب لخبرك. نراجع الطلب ونرسل لك عرض السعر قبل الدفع.'}>
+              {orderOptionsOpen && (
+                <div id="request-order-options" tabIndex={-1} className={`${styles.orderOptions} motion-reveal`}>
+                  <ChoiceChips legend="باسم من تقدّم الطلب؟" name="request-client-type" options={CLIENT_TYPE_OPTIONS} value={clientType} onChange={selectClientType} />
+                  <p>الصفة غير الصحيحة قد تؤثر على قبول الطلب وأهلية الاسترداد.</p>
+                  {clientType !== 'individual' && (
+                    <div className={styles.fields}>
+                      <label>اسم الجهة
+                        <input type="text" className={selectCls} value={orgInfo.name} required placeholder="الاسم الرسمي" onChange={e => setOrgInfo({ ...orgInfo, name: e.target.value })} />
+                      </label>
+                      <label>اسم ممثل الجهة (اختياري)
+                        <input type="text" className={selectCls} value={orgInfo.representative} onChange={e => setOrgInfo({ ...orgInfo, representative: e.target.value })} />
+                      </label>
+                      <label>السجل أو الترخيص (اختياري)
+                        <input type="text" className={selectCls} value={orgInfo.license} onChange={e => setOrgInfo({ ...orgInfo, license: e.target.value })} />
+                      </label>
+                    </div>
+                  )}
+                  <ChoiceChips legend="كم خبراً تريد نشره؟" name="request-type" options={REQUEST_TYPE_OPTIONS} value={requestType} onChange={selectRequestType} />
+                  {isCampaign && (
+                    <>
+                      <p>{showPackages ? `خصم الحملة ${CAMPAIGN_DISCOUNT_PCT}% على الخدمة. تحدد نوع كل خبر في خطوة التفاصيل.` : 'تحدد نوع كل خبر في خطوة التفاصيل.'}</p>
+                      <div className={styles.fields}>
+                        <label>عدد الأخبار
                           <select
-                            value={competitionSelection?.position ?? ''}
-                            onChange={e => setCompetitionSelection({
-                              subcategory: competitionSelection!.subcategory,
-                              position: e.target.value,
-                            })}
+                            value={campaignSetup.postCount}
+                            onChange={e => {
+                              const postCount = Number(e.target.value)
+                              setCampaignSetup({ ...campaignSetup, postCount })
+                              setCampaignPosts(prev => resizeCampaignPosts(prev, postCount))
+                            }}
                             className={selectCls}
                           >
-                            <option value="">— اختر المركز —</option>
-                            {competitionPositions.map(p => (
-                              <option key={p.id} value={p.id}>{p.nameAr}</option>
-                            ))}
+                            {Array.from({ length: 9 }, (_, i) => i + 2).map(n => <option key={n} value={n}>{n}</option>)}
                           </select>
-                        </div>
-                      )}
-                    </div>
+                        </label>
+                        <label>مدة الحملة (اختياري)
+                          <select value={campaignSetup.duration} onChange={e => setCampaignSetup({ ...campaignSetup, duration: e.target.value })} className={selectCls}>
+                            <option value="">غير محددة</option>
+                            {DURATION_OPTIONS.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+                          </select>
+                        </label>
+                      </div>
+                    </>
                   )}
-
-                  {/* فئات أخرى لها خيار فرعي (مثل الاختراعات) */}
-                  {!isCompetitionCategory && needsSubOption && selectedCat?.sub_options && (
-                    <div className="motion-reveal">
-                      <label className={fieldLabel}>{selectedCat.sub_option_title ?? 'الخيار الفرعي'} *</label>
-                      <select
-                        value={subOption ?? ''}
-                        onChange={e => setSubOption(e.target.value || null)}
-                        className={selectCls}
-                      >
-                        <option value="">— اختر —</option>
-                        {selectedCat.sub_options.map(opt => (
-                          <option key={opt.id} value={opt.id}>{opt.icon} {opt.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* حملة: عدد المنشورات + المدة */}
-              {requestType === 'campaign' && (
-                <div className="motion-reveal grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={fieldLabel}>عدد المنشورات *</label>
-                    <select
-                      value={campaignSetup.postCount}
-                      onChange={e => {
-                        const postCount = Number(e.target.value)
-                        setCampaignSetup({ ...campaignSetup, postCount })
-                        setCampaignPosts(prev => resizeCampaignPosts(prev, postCount))
-                      }}
-                      className={selectCls}
-                    >
-                      {Array.from({ length: 9 }, (_, i) => i + 2).map(n => (
-                        <option key={n} value={n}>{n} منشورات</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={fieldLabel}>مدة الحملة (اختياري)</label>
-                    <select
-                      value={campaignSetup.duration}
-                      onChange={e => setCampaignSetup({ ...campaignSetup, duration: e.target.value })}
-                      className={selectCls}
-                    >
-                      <option value="">— غير محدّدة —</option>
-                      {DURATION_OPTIONS.map(d => (
-                        <option key={d.id} value={d.id}>{d.label}</option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
               )}
 
-              {effectiveClientType && effectiveClientType!=='individual' && <p className="text-sm leading-7 text-muted">طلبات الجهات تُراجع وتُسعّر يدويًا. يصلك عرض السعر قبل الدفع.</p>}
+              {!isCampaign && (
+                <NewsTypeGrid
+                  categories={availableCategories}
+                  selected={category}
+                  note={item => {
+                    if (membershipMode) return null
+                    if (clientType !== 'individual' || item.id === 'Others') return 'نرسل لك السعر'
+                    const price = catalog ? startingPrice(catalog, item.id) : null
+                    return price == null ? null : `من ${sar(price)}`
+                  }}
+                  onSelect={id => {
+                    setCategory(id)
+                    if (!requestType) setRequestType('single')
+                    if (selectedPackage === 'v2_career' && id !== 'cv') setSelectedPackage(null)
+                    setSubOption(null)
+                    setCompetitionSelection(null)
+                  }}
+                />
+              )}
 
-            </div>
-          </FormSection>
-          {/* ③ اختيار الباقة — للأفراد، مع إبقاء مسار الحملات الحالي */}
-          {includePackageStep && (
-            <FormSection index={2} title="الباقة وقنوات النشر" open={currentStep.id === 0}>
-              {priceChanged && (
-                <p className={styles.guidance + ' py-3 text-sm'} role="status">
-                  تغيّر السعر منذ حفظ اختيارك. راجع السعر الحالي للباقة قبل المتابعة.
+              {!isCampaign && isCompetitionCategory && (
+                <div className="motion-reveal">
+                  <ChoiceChips legend="ما نوع المسابقة؟" name="request-competition" value={competitionSelection?.subcategory}
+                    options={COMPETITION_SUBCATEGORIES.map(item => ({ id: item.id, label: item.nameAr }))}
+                    onChange={subcategory => setCompetitionSelection({ subcategory, position: '' })} />
+                  {competitionSelection?.subcategory && (
+                    <ChoiceChips legend="ما المركز الذي حققته؟" name="request-position" value={competitionSelection.position}
+                      options={competitionPositions.map(item => ({ id: item.id, label: item.nameAr }))}
+                      onChange={position => setCompetitionSelection({ subcategory: competitionSelection.subcategory, position })} />
+                  )}
+                </div>
+              )}
+              {!isCampaign && !isCompetitionCategory && needsSubOption && selectedCat?.sub_options && (
+                <div className="motion-reveal">
+                  <ChoiceChips legend={selectedCat.sub_option_title ?? 'اختر ما يناسبك'} name="request-sub-option" value={subOption} options={selectedCat.sub_options} onChange={setSubOption} />
+                </div>
+              )}
+
+              {!membershipMode && !orderOptionsOpen && (
+                <p className={styles.otherPath}>
+                  تقدّم باسم شركة أو جهة حكومية، أو عندك أكثر من خبر؟{' '}
+                  <button type="button" onClick={() => {
+                    setShowOrderOptions(true)
+                    requestAnimationFrame(() => {
+                      window.scrollTo({ top: 0 })
+                      document.getElementById('request-order-options')?.focus({ preventScroll: true })
+                    })
+                  }}>اختر من هنا</button>
                 </p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                {showPackages && (
-                  <label className={styles.videoDesign} data-selected={videoIncluded || videoSelected}>
-                    <input type="checkbox" checked={videoIncluded || videoSelected} disabled={videoIncluded} onChange={event => {
-                      const checked = event.currentTarget.checked
-                      setSelectedExtras(prev => checked ? [...prev, VIDEO_DESIGN.id] : prev.filter(id => id !== VIDEO_DESIGN.id))
-                    }} />
-                    <span>
-                      <strong>{VIDEO_DESIGN.name}</strong>
-                      <small>{videoIncluded ? 'ضمن باقة النخبة' : 'فيديو واحد للطلب · مشمول في النخبة'}</small>
-                    </span>
-                    <span className={styles.videoFee}>{videoIncluded ? 'مشمول' : <><bdi dir="ltr">+{VIDEO_DESIGN.price}</bdi> ر.س</>}</span>
-                  </label>
-                )}
-                {selectedCat && <p className="text-sm text-muted">{selectedCat.name_ar}{selectedInf ? ' · ' + selectedInf.name_ar : ''}</p>}
-                {showPackages && (
-                  <div className="ms-auto flex flex-col items-end gap-1">
-                    <span className="rounded-full bg-[#eadcff] px-3 py-0.5 text-xs font-black text-[#3d1152]">تمارا</span>
-                    <span className="text-xs text-muted">تقدر تقسّط المبلغ</span>
-                  </div>
-                )}
-              </div>
-              {isCampaign && <p className="text-sm text-muted mb-3">
-                تطبّق الباقة على كل منشورات الحملة. يظهر الإجمالي بعد تحديد أنواع المنشورات، ويشمل خصم {CAMPAIGN_DISCOUNT_PCT}٪ على الخدمة.
-              </p>}
-              {(!catalog || catalogError) && <p role="status" className="mb-4 text-sm">
+            </StepSection>
+          ) : currentStep.id === 2 ? (
+            <StepSection index={2} title="إلى أين يصل خبرك؟"
+              hint={isCampaign ? `الباقة لكل أخبار الحملة، مع خصم ${CAMPAIGN_DISCOUNT_PCT}% على الخدمة. يظهر الإجمالي بعد تحديد نوع كل خبر.` : 'كل مزايا كل باقة أمامك. وفي كلها تراجع النص والتصميم قبل النشر.'}>
+              {priceChanged && <p className={styles.notice} role="status">تغيّر السعر منذ حفظ اختيارك. راجع السعر الحالي قبل المتابعة.</p>}
+              {(!catalog || catalogError) && <p className={styles.notice} role="status">
                 {catalogError ? 'تعذر تحديث الباقات. حدّثها قبل المتابعة.' : 'جارٍ تحميل الباقات الحالية…'}{' '}
-                <button type="button" className="underline" onClick={() => refreshCatalog()}>تحديث الباقات</button>
+                <button type="button" onClick={() => refreshCatalog()}>تحديث الباقات</button>
               </p>}
-              {catalog && !catalogError && <PackageComparison
-                packages={offeredPackages}
-                selected={selectedPackage}
-                prices={prices}
-                videoSelected={videoSelected}
-                campaign={isCampaign}
-                availableChannels={availableChannels}
-                onSelect={id => {
-                  setSelectedPackage(id)
-                  if (id !== 'v2_basic') setSelectedExtras(prev => prev.filter(extra => extra === VIDEO_DESIGN.id))
-                }}
-              />}
-              {showPackages && selectedPackageData && (
-                <fieldset key={selectedPackageData.id} className={cn(styles.channelGroup, 'motion-reveal')}>
-                  <legend>القنوات — {selectedPackageData.name}</legend>
-                  <p>{chosenV2?.channels ? 'القنوات المشمولة' : basicNeedsChannel ? 'اختر قناة واحدة' : 'اختر ' + chosenV2?.channelCount + ' من القنوات المختلفة'}</p>
-                  {availableChannels.length === 0 && <p>لا توجد قنوات متاحة لهذا الحساب</p>}
-                  <div className={styles.channelOptions}>
-                    {availableChannels.map(channel => {
-                      const fixed = !!chosenV2?.channels
-                      const checked = fixed ? chosenChannels.includes(channel)
-                        : basicNeedsChannel ? basicChannel === channel : reachChannels.includes(channel)
-                      return <label key={channel}>
-                        <input
-                          type={basicNeedsChannel ? 'radio' : 'checkbox'}
-                          name="request-channel"
-                          value={channel}
-                          checked={checked}
-                          disabled={fixed || (!basicNeedsChannel && !checked && reachChannels.length >= (chosenV2?.channelCount ?? 0))}
-                          onChange={() => {
-                            if (basicNeedsChannel) setBasicChannel(channel)
-                            else setReachChannels(current => checked ? current.filter(item => item !== channel) : [...current, channel])
-                          }}
-                        />
-                        <span>{CHANNEL_LABELS[channel] ?? channel}</span>
-                      </label>
-                    })}
-                  </div>
-                </fieldset>
+              {catalog && !catalogError && (
+                <PackagePicker
+                  packages={offeredPackages}
+                  selected={selectedPackage}
+                  prices={packageOnlyPrices}
+                  videoSelected={videoSelected}
+                  campaign={isCampaign}
+                  availableChannels={availableChannels}
+                  onSelect={id => {
+                    setSelectedPackage(id)
+                    if (id !== 'v2_basic') setSelectedExtras(prev => prev.filter(extra => extra === VIDEO_DESIGN.id))
+                  }}
+                >
+                  {chosenV2 && !chosenV2.channels && (
+                    <fieldset className={`${styles.chips} ${styles.channels} motion-reveal`}>
+                      <legend>{basicNeedsChannel ? 'اختر القناة' : chosenV2.channelCount === 2 ? 'اختر القناتين' : `اختر ${chosenV2.channelCount} قنوات`}</legend>
+                      <div>
+                        {availableChannels.map(channel => {
+                          const checked = chosenChannels.includes(channel)
+                          return (
+                            <label key={channel} data-selected={checked}>
+                              <input
+                                type={basicNeedsChannel ? 'radio' : 'checkbox'}
+                                name="request-channel"
+                                value={channel}
+                                checked={checked}
+                                onChange={() => {
+                                  if (basicNeedsChannel) setBasicChannel(channel)
+                                  // عند اكتمال العدد تحل القناة الجديدة محل الأقدم.
+                                  else setReachChannels(current => checked ? current.filter(item => item !== channel) : [...current, channel].slice(-chosenV2.channelCount))
+                                }}
+                              />
+                              {CHANNEL_NAMES[channel] ?? channel}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
+                </PackagePicker>
               )}
-              {chosenV2 && !validV2Channels && <p role="status" className="mt-3 text-sm">أكمل اختيار القنوات المطلوبة للباقة.</p>}
-            </FormSection>
-          )}
-          {/* ④ تفاصيل المحتوى — بعد الباقة، أو مباشرة للجهات */}
-          <FormSection index={3} title="تفاصيل الخبر" open={currentStep.id === 3}>
+              <label className={styles.video} data-selected={videoIncluded || videoSelected}>
+                <input type="checkbox" checked={videoIncluded || videoSelected} disabled={videoIncluded} onChange={event => {
+                  const checked = event.currentTarget.checked
+                  setSelectedExtras(prev => checked ? [...prev, VIDEO_DESIGN.id] : prev.filter(id => id !== VIDEO_DESIGN.id))
+                }} />
+                <span><strong>أضف فيديو لخبرك</strong><small>{videoIncluded ? 'ضمن باقة النخبة' : 'نصممه من صورك ومقاطعك. فيديو واحد للطلب'}</small></span>
+                <b>{videoIncluded ? 'مشمول' : `+${sar(VIDEO_DESIGN.price)}`}</b>
+              </label>
+            </StepSection>
+          ) : currentStep.id === 3 ? (
+            <StepSection index={3} title={isCampaign ? 'أخبار الحملة' : 'أرسل ما لديك، ونحن نكتب الخبر'}
+              hint={isCampaign ? 'أضف نوع كل خبر وتفاصيله.' : 'سطران بأسلوبك يكفيان. نصوغ النص ونرسله لك لتعتمده قبل النشر.'}>
             {/* شروط قبول الخبر — شرط الفئة (للمنشور المفرد) + أي بنود عامة إن وُجدت — تُدار من لوحة الأدمن */}
             {(() => {
               const singleCondition =
@@ -1409,88 +1377,83 @@ export default function RequestWizard() {
                 </details>
               )
             })()}
-
-            {!requestType ? (
-              <p className="text-sm text-muted text-center py-4">اختر نوع الطلب في القسم السابق أولاً</p>
-            ) : requestType === 'campaign' ? (
-              <RStepCampaignPosts
-                posts={campaignPosts}
-                onChange={setCampaignPosts}
-                clientType={effectiveClientType}
-                categories={categories}
-                categoryConditions={siteContent.category_conditions}
-              />
-            ) : (
-              <>
-                <RStep3Details
-                  data={details}
-                  onChange={setDetails}
-                  contact={!isLoggedIn ? <RStep5Contact data={contact} onChange={setContact} /> : null}
+              {isCampaign ? (
+                <RStepCampaignPosts
+                  posts={campaignPosts}
+                  onChange={setCampaignPosts}
+                  clientType={effectiveClientType}
+                  categories={categories}
+                  categoryConditions={siteContent.category_conditions}
                 />
-                {membershipMode && membershipBenefits.length > 0 && (
-                  <MembershipBenefitPicker
-                    wallets={membershipBenefits}
-                    value={selectedMembershipBenefits}
-                    onChange={setSelectedMembershipBenefits}
+              ) : (
+                <>
+                  <RStep3Details
+                    data={details}
+                    onChange={setDetails}
+                    person={namesPerson}
+                    contact={!isLoggedIn ? <RStep5Contact data={contact} onChange={setContact} /> : null}
                   />
-                )}
-              </>
-            )}
-
+                  {membershipMode && membershipBenefits.length > 0 && (
+                    <MembershipBenefitPicker wallets={membershipBenefits} value={selectedMembershipBenefits} onChange={setSelectedMembershipBenefits} />
+                  )}
+                </>
+              )}
               {showPackages && chosenV2?.id === 'v2_career' && <fieldset className="mt-4 border border-border rounded-xl p-4 space-y-4"><legend className="font-bold">البيانات المهنية المطلوبة</legend>
                 <p className="text-xs leading-6 text-muted">أكمل بياناتك المهنية وفق المزايا المعروضة للباقة. لا تتضمن الخدمة ضمان التوظيف.</p>
                 <label className="block text-sm">لغة السيرة<select value={career.language} onChange={e => setCareer(v => ({ ...v, language: e.target.value }))} className="block w-full border border-border rounded-lg p-3 mt-2"><option value="ar">العربية</option><option value="en">الإنجليزية</option></select></label>
                 {([['goal','الهدف المهني'],['experience','الخبرات أو الأنشطة والمشاريع'],['education','المؤهلات والتعليم']] as const).map(([key,label]) => <label className="block text-sm" key={key}>{label} *<textarea maxLength={6000} value={career[key]} onChange={e => setCareer(v => ({ ...v, [key]: e.target.value }))} className="block w-full border border-border rounded-lg p-3 mt-2" /></label>)}
               </fieldset>}
-            {requestType === 'campaign' && !isLoggedIn && (
-              <section className="mt-6 border-t border-border pt-5"><RStep5Contact data={contact} onChange={setContact} /></section>
-            )}
-
-          </FormSection>
-          <FormSection index={4} title="مراجعة الطلب" open={currentStep.id === 4}>
-            {currentStep.id === 4 && renderReview()}
-          </FormSection>
-          {showAccountOptions && !isLoggedIn && nextStep?.id === 3 && nextStep.ready && (
-            <section id="request-account-options" className={cn(styles.panel, 'motion-sheet')} aria-labelledby="request-account-heading">
-              <h2 id="request-account-heading" tabIndex={-1}>أكمل طلبك بحسابك</h2>
-              <p className="mb-4 text-sm">سجّل الدخول أو أنشئ حسابًا للمتابعة إلى المحتوى والمرفقات. سنحتفظ باختيارك.</p>
-              {selectedPackageData && (
-                <p className="mb-4 text-sm font-bold">
-                  {selectedPackageData.name}
-                  {checkoutSubtotal != null && ` · ${checkoutSubtotal.toLocaleString('ar-SA')} ر.س`}
-                </p>
+              {isCampaign && !isLoggedIn && (
+                <section className="mt-6 border-t border-border pt-5"><RStep5Contact data={contact} onChange={setContact} /></section>
               )}
-              <div className="mb-3 max-w-xs">
-                <GoogleSignIn next={REQUEST_AFTER_LOGIN} beforeSignIn={preserveGuestSelection} />
-              </div>
-              <div className={styles.accountActions}>
-                <Link href={`/auth/register?next=${encodeURIComponent(REQUEST_AFTER_LOGIN)}`} onClick={event => { if (!preserveGuestSelection()) event.preventDefault() }}>إنشاء حساب</Link>
-                <Link href={`/auth/login?next=${encodeURIComponent(REQUEST_AFTER_LOGIN)}`} onClick={event => { if (!preserveGuestSelection()) event.preventDefault() }}>تسجيل الدخول</Link>
-              </div>
-            </section>
+            </StepSection>
+          ) : (
+            <StepSection index={4} title={showPackages ? 'راجع وادفع' : 'راجع طلبك'}>
+              {renderReview()}
+            </StepSection>
           )}
-          <div className={styles.actions}>
-            {previousStep && <Button type="button" variant="outline" disabled={submitting} onClick={() => goToStep(previousStep.id)}>السابق</Button>}
-            {nextStep && <Button type="button" disabled={!nextStep.ready} onClick={() => goToStep(nextStep.id)}
-              aria-expanded={nextStep.id === 3 && !isLoggedIn ? showAccountOptions : undefined}
-              aria-controls={nextStep.id === 3 && !isLoggedIn && showAccountOptions ? 'request-account-options' : undefined}>
-              {currentStep.next}
-            </Button>}
           </div>
-        </div>
+
+          <aside className={styles.aside} aria-label="ملخص الطلب">
+            <div className={styles.sticky}>
+              <div className={styles.summary}>
+                <h2>طلبك</h2>
+                <dl>
+                  {summaryRows.map(row => (
+                    <div key={row.label}>
+                      <dt>{row.label}</dt><dd>{row.value}</dd>
+                      {row.step < currentStep.id && <button type="button" onClick={() => goToStep(row.step)} aria-label={`تعديل ${row.label}`}>تعديل</button>}
+                    </div>
+                  ))}
+                  {membershipAvailable != null && <div><dt>رصيدك</dt><dd>{membershipAvailable}، ويبقى {Math.max(0, membershipAvailable - 1)} بعد الطلب</dd></div>}
+                </dl>
+                <p className={styles.total}><strong>{total.amount}</strong><span>{total.note}</span></p>
+                {!atAccountGate && nextButton}
+                {previousStep && !atAccountGate && <button type="button" className={styles.back} disabled={submitting} onClick={() => goToStep(previousStep.id)}>رجوع</button>}
+              </div>
+              <div className={styles.promise}>
+                <h2>في كل طلب</h2>
+                <ul>
+                  {['نكتب نص الخبر', 'نصمم الخبر', 'تراجع وتوافق قبل النشر', 'ننشره في حساب أول سعودي'].map(item => (
+                    <li key={item}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" /></svg>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <RequestReviewsTrust />
+              </div>
+            </div>
+          </aside>
         </div>
 
-        {membershipMode && !membershipPortalMode && <aside className="hidden lg:block sticky top-28">
-            <div className="overflow-hidden rounded-lg border border-gold/40 bg-dark p-6 text-white shadow-xl">
-              <p className="text-xs font-bold text-gold">طلب ضمن العضوية</p>
-              <h2 className="mt-2 text-2xl font-black">رصيدك يغطي هذا الطلب</h2>
-              <p className="mt-3 text-sm leading-7 text-white/65">لن يظهر دفع أو اختيار باقة. بعد الإرسال يُحجز رصيد واحد حتى تبدأ الإدارة التنفيذ.</p>
-              <div className="my-5 border-y border-white/10 py-4"><strong className="text-3xl text-gold">1</strong><span className="mr-2 text-sm text-white/60">رصيد لهذا المنشور</span></div>
-              <button type="button" onClick={() => router.push('/dashboard/membership')} className="w-full rounded-lg border border-white/20 px-4 py-3 text-sm font-bold hover:bg-white/10">العودة إلى عضويتي</button>
-            </div>
-        </aside>}
-      </div>
-        <div className="mt-5"><RequestReviewsTrust /></div>
+        {!atAccountGate && (
+          <div className={styles.bar}>
+            {previousStep && <button type="button" className={styles.back} disabled={submitting} onClick={() => goToStep(previousStep.id)} aria-label="رجوع إلى الخطوة السابقة">رجوع</button>}
+            <p className={styles.total}><strong>{total.amount}</strong><span>{total.note}</span></p>
+            {nextButton}
+          </div>
+        )}
       </div>
     </div>
   )

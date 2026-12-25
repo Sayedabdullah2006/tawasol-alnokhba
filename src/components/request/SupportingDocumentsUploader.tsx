@@ -55,7 +55,7 @@ export default function SupportingDocumentsUploader({ documents, onChange, maxFi
     </div>)}</div>}
     {documents.length < maxFiles && <button type="button" disabled={uploading} onClick={() => inputRef.current?.click()} className="flex min-h-20 w-full items-center justify-center gap-3 rounded-md border-2 border-dashed border-border text-sm font-bold text-dark transition hover:border-green/50 hover:bg-green/5 disabled:opacity-50"><span aria-hidden className="text-xl">↥</span>{uploading ? 'جارٍ رفع الوثائق...' : 'اختيار الوثائق الداعمة'}</button>}
     <input ref={inputRef} type="file" multiple accept=".pdf,.doc,.docx,image/png,image/jpeg,image/webp" className="hidden" onChange={event => upload(event.target.files)} />
-    <p className="mt-2 text-[11px] leading-5 text-muted">PDF أو Word أو صور إثبات، حتى 15MB للملف. تستخدم للمراجعة فقط ولا تدخل في توليد التصميم.</p>
+    <p className="mt-2 text-[11px] leading-5 text-muted">PDF أو Word أو صور إثبات، حتى 15MB للملف.</p>
     {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
   </div>
 }

@@ -80,3 +80,9 @@
   .public-screen .site-header,.public-screen .site-footer { display: none; }
   .public-screen .glass-panel { background: white; box-shadow: none; color: black; }
 }
+
+/* صفحة الطلب: overflow: hidden على الأب يعطّل تثبيت شريط السعر، وclip يقصّ دون أن يعطّله */
+body:has(.request-screen), main:has(.request-screen) { overflow-x: clip; overflow-y: visible; }
+@media (max-width: 1023px) {
+  body:has(.request-screen) .portal-contrast-toggle { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
