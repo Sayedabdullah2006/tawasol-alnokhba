@@ -936,7 +936,7 @@ export default function RequestWizard() {
   function renderReview() {
     const canSelectExtras = showPackages && requestType === 'single' && selectedPackage === 'v2_basic' && estimatedTotal != null
     const paymentOptions: { id: PaymentMethod; label: string; hint: string; amount: string }[] = checkoutTotalAfterRecovery == null ? [] : [
-      { id: 'online', label: 'مدى أو بطاقة ائتمانية', hint: 'الدفع كاملاً الآن', amount: sar(checkoutTotalAfterRecovery) },
+      { id: 'online', label: 'Apple Pay أو مدى أو بطاقة ائتمانية', hint: 'الدفع كاملاً الآن', amount: sar(checkoutTotalAfterRecovery) },
       { id: 'tamara', label: 'تمارا', hint: '3 دفعات بدون فوائد', amount: `3 × ${sar(Math.ceil(checkoutTotalAfterRecovery / 3))}` },
       { id: 'bank', label: 'تحويل بنكي', hint: 'ترفع الإيصال ونتحقق منه', amount: sar(checkoutTotalAfterRecovery) },
     ]

@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { getPublishableKey, toHalalas, getCallbackUrl, getPaymentMethods } from '@/lib/moyasar';
+import { getPublishableKey, toHalalas, getCallbackUrl, getPaymentMethods, APPLE_PAY_CONFIG } from '@/lib/moyasar';
 import type { MoyasarConfig, MoyasarPayment, MoyasarPaymentFailure, PaymentMetadata } from '@/types/moyasar';
 
 interface UseMoyasarReturn {
@@ -128,12 +128,8 @@ export function useMoyasar(): UseMoyasarReturn {
           description,
           publishable_api_key: publishableKey,
           callback_url: callbackUrl,
-          methods: paymentMethods as ('creditcard' | 'applepay')[],
-          ...(paymentMethods.includes('applepay') && {
-            apple_pay: {
-              label: 'nukhba.media',
-            },
-          }),
+          methods: paymentMethods,
+          ...(paymentMethods.includes('applepay') && { apple_pay: APPLE_PAY_CONFIG }),
           metadata,
           on_completed: (payment: MoyasarPayment) => {
             if (isPartner) { window.location.href = `/checkout/partner/callback?session=${encodeURIComponent(String(metadata?.partner_checkout_id ?? ""))}&id=${encodeURIComponent(payment.id)}`; return; }

@@ -82,14 +82,18 @@ export function getWebhookUrl(): string {
   return `${process.env.NEXT_PUBLIC_SITE_URL}/api/webhooks/moyasar`;
 }
 
-/**
- * Get available payment methods based on environment
- * Disables Apple Pay until properly configured with merchant validation
- */
-export function getPaymentMethods(): string[] {
-  // البطاقة فقط حالياً. Apple Pay مُعطّل مؤقتاً لعدم توفّر حساب Apple Developer
-  // (شهادة معالجة الدفع). النطاق مُفعّل في Moyasar وملف الربط مستضاف، فمتى توفّر
-  // الحساب والشهادة يكفي إرجاع القيمة إلى ['creditcard', 'applepay'] لإعادة تفعيله.
-  return ['creditcard'];
+/** وسائل الدفع في نموذج ميسر. النموذج يُخفي Apple Pay تلقائياً على الأجهزة التي لا تدعمه. */
+export function getPaymentMethods(): ('creditcard' | 'applepay')[] {
+  return ['applepay', 'creditcard'];
 }
+
+/**
+ * إعداد Apple Pay على الويب عبر تسجيل النطاق في ميسر (Settings → Apple Pay Domains)،
+ * ولا يحتاج حساب Apple Developer. الحقول الثلاثة إلزامية في نموذج ميسر.
+ */
+export const APPLE_PAY_CONFIG = {
+  country: 'SA',
+  label: 'nukhba.media',
+  validate_merchant_url: `${MOYASAR_API_URL}/applepay/initiate`,
+};
 
