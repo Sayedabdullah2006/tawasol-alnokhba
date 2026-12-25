@@ -4,6 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getAdminUser } from '@/lib/admin-auth';
 import { createServiceRoleClient } from '@/lib/supabase-server';
 import { sendEmailWithRetry } from '@/lib/email-queue';
 import { generateRequestNumber } from '@/lib/utils';
@@ -12,6 +13,7 @@ import { reminderTemplates, quotedDiscountTemplate } from '@/lib/reminder-templa
 const DISCOUNT_ELIGIBLE_STATUSES = new Set(['quoted', 'approved'])
 
 export async function POST(request: NextRequest) {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   try {
     const { requestId, reminderType, discountPct } = await request.json() as {
       requestId: string

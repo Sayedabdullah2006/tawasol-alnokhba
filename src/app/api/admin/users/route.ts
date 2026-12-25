@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
+import { listAllAuthUsers } from '@/lib/auth-users'
 
 // GET — list all users
 export async function GET() {
@@ -14,8 +15,7 @@ export async function GET() {
     const serviceClient = await createServiceRoleClient()
 
     // Get all auth users
-    const { data: authData } = await serviceClient.auth.admin.listUsers()
-    const authUsers = authData?.users ?? []
+    const authUsers = await listAllAuthUsers(serviceClient)
 
     // Get all profiles
     const { data: profiles } = await serviceClient.from('profiles').select('*')

@@ -39,22 +39,34 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'تجاوزت الحد المسموح — اطلب رمزاً جديداً' }, { status: 400 })
     }
 
+    // Count the attempt before comparing. Matching on the value we read means parallel
+    // guesses cannot share one attempt and slip past MAX_ATTEMPTS.
+    const attemptUpdate = supabase
+      .from('auth_codes')
+      .update({ attempts: (pending.attempts ?? 0) + 1 })
+      .eq('id', pending.id)
+      .eq('used', false)
+    const { data: counted, error: countError } = await (pending.attempts == null
+      ? attemptUpdate.is('attempts', null)
+      : attemptUpdate.eq('attempts', pending.attempts)
+    ).select('id')
+    if (countError) throw countError
+    if (!counted?.length) {
+      return NextResponse.json({ error: 'أعد المحاولة بعد لحظات' }, { status: 409 })
+    }
+
     if (pending.code !== normalizedCode) {
-      await supabase
-        .from('auth_codes')
-        .update({ attempts: (pending.attempts ?? 0) + 1 })
-        .eq('id', pending.id)
       return NextResponse.json({ error: 'الرمز غير صحيح' }, { status: 400 })
     }
 
     // Find the user and update their password
-    const { data: users } = await supabase.auth.admin.listUsers()
-    const target = users?.users?.find(u => u.email?.toLowerCase() === normalizedEmail)
-    if (!target) {
+    const { data: userId, error: lookupError } = await supabase.rpc('auth_user_id_by_email', { p_email: normalizedEmail })
+    if (lookupError) throw lookupError
+    if (!userId) {
       return NextResponse.json({ error: 'المستخدم غير موجود' }, { status: 404 })
     }
 
-    const { error: updErr } = await supabase.auth.admin.updateUserById(target.id, {
+    const { error: updErr } = await supabase.auth.admin.updateUserById(userId, {
       password: newPassword,
     })
     if (updErr) {

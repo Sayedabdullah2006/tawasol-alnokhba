@@ -2,10 +2,8 @@
 // يمكن استدعاؤه من خدمات cron خارجية مثل cron-job.org
 
 import { NextRequest, NextResponse } from 'next/server'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { createServiceRoleClient } from '@/lib/supabase-server'
-
-// API key بسيط للحماية من الاستدعاءات غير المصرحة
-const CRON_API_KEY = process.env.CRON_API_KEY || 'nukhba-daily-reminders-2024'
 
 export async function GET(request: NextRequest) {
   return handleRequest(request)
@@ -19,12 +17,7 @@ async function handleRequest(request: NextRequest) {
   try {
     console.log('[CRON] Daily reminders cron job called at:', new Date().toISOString())
 
-    // التحقق من API key
-    const authKey = request.headers.get('x-api-key') ||
-                    request.nextUrl.searchParams.get('key') ||
-                    request.headers.get('authorization')?.replace('Bearer ', '')
-
-    if (authKey !== CRON_API_KEY) {
+    if (!cronAuthorized(request)) {
       console.warn('[CRON] Unauthorized access attempt from:', request.headers.get('x-forwarded-for') || 'unknown')
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }

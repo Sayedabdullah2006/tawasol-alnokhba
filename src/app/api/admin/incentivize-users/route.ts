@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
+import { listAllAuthUsers } from '@/lib/auth-users'
 import { sendEmailWithRetry } from '@/lib/email-queue'
 import { welcomeIncentiveToClient } from '@/lib/email-templates'
 
@@ -27,8 +28,7 @@ async function verifyAdmin() {
 
 /** Returns { email, full_name } for every non-admin user with zero requests. */
 async function getUsersWithoutOrders(sc: Awaited<ReturnType<typeof createServiceRoleClient>>) {
-  const { data: authData } = await sc.auth.admin.listUsers()
-  const authUsers = authData?.users ?? []
+  const authUsers = await listAllAuthUsers(sc)
 
   const { data: profiles } = await sc.from('profiles').select('id, full_name, role')
   const { data: requests } = await sc.from('publish_requests').select('user_id')

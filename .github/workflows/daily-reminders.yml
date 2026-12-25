@@ -18,10 +18,10 @@ jobs:
         run: |
           echo "🚀 Starting daily reminders job..."
 
-          # استدعاء مباشر للـ Supabase Edge Function
+          # عبر الموقع، وهو من يستدعي دالة التذكيرات بمفتاحه الخاص
           response=$(curl -s -X POST \
-            "${{ secrets.SUPABASE_URL }}/functions/v1/daily-reminders" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            "${{ secrets.APP_BASE_URL }}/api/cron/daily-reminders" \
+            -H "x-api-key: ${{ secrets.CRON_API_KEY }}" \
             -H "Content-Type: application/json" \
             -d '{"source": "github-actions"}')
 

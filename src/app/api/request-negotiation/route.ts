@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
 import { notifyNegotiatedQuoteToClient, notifyNegotiationRequestToClient } from '@/lib/email'
 
 // ── سلّم الخصومات الآلي ──────────────────────────────────────────
@@ -140,7 +140,9 @@ export async function POST(request: Request) {
     const requiresAdminReview = String(req.category ?? '').trim().toLowerCase() === 'others'
 
     // ── تحديث قاعدة البيانات ───────────────────────────────────────
-    const { error: updateError } = await supabase
+    // Customers have no direct write access to requests; ownership was verified above.
+    const service = await createServiceRoleClient()
+    const negotiationUpdate = service
       .from('publish_requests')
       .update({
         status:                     requiresAdminReview ? 'negotiation' : 'quoted',
@@ -166,10 +168,20 @@ export async function POST(request: Request) {
         updated_at:                  now,
       })
       .eq('id', requestId)
+      .eq('user_id', user.id)
+      .eq('status', 'quoted')
+    // Matching the round we read stops two parallel requests from both taking a discount.
+    const { data: updated, error: updateError } = await (req.negotiation_round == null
+      ? negotiationUpdate.is('negotiation_round', null)
+      : negotiationUpdate.eq('negotiation_round', req.negotiation_round)
+    ).select('id')
 
     if (updateError) {
       console.error('Negotiation DB error:', updateError)
       return NextResponse.json({ error: 'فشل معالجة طلب التفاوض' }, { status: 500 })
+    }
+    if (!updated?.length) {
+      return NextResponse.json({ error: 'تغيّرت حالة الطلب، حدّث الصفحة وحاول مجدداً' }, { status: 409 })
     }
 
     if (req.client_email && requiresAdminReview) {

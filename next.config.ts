@@ -11,7 +11,21 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  serverExternalPackages: ['@resvg/resvg-js'],
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+        ],
+      },
+    ];
+  },
+  poweredByHeader: false,
+  serverExternalPackages: ['@resvg/resvg-js', 'exceljs'],
   outputFileTracingIncludes: {
     '/api/*': ['./public/brands/**/*', './public/fonts/almarai-bold.ttf'],
     '/api/workforce/business-card/download': ['./public/logo.png', './public/fonts/NotoSansArabic-Variable.ttf'],

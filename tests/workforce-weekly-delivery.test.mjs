@@ -5,6 +5,7 @@ test('mail worker sends one employee recipient and manager CC using mocked trans
  globalThis.__weeklyMockDB={rpc:async(name,args)=>{
   if(name==='wf_validate_notification_worker')return{data:true};
   if(name==='wf_claim_notification_deliveries')return{data:{token:'mock-token',deliveries:[{id:'mock-delivery',snapshot}]}};
+  if(name==='wf_claim_meeting_guest_deliveries')return{data:[]};
   if(name==='wf_finish_notification_delivery'){finished=args;return{data:true};}
   if(name==='wf_release_notification_worker')return{data:null};
   throw Error('Unexpected RPC: '+name);

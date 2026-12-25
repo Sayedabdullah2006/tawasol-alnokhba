@@ -2,6 +2,7 @@
 // NextJS API route يتحقق من الوقت ويشغل التذكيرات
 
 import { NextRequest, NextResponse } from 'next/server'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 
 // آخر مرة تم تشغيل التذكيرات (in-memory - سيتم reset عند إعادة تشغيل الخادم)
@@ -11,6 +12,7 @@ let lastReminderRun: Date | null = null
 const DAILY_RUN_HOUR_UTC = 6
 
 export async function GET(request: NextRequest) {
+  if (!cronAuthorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   try {
     const now = new Date()
     const currentHour = now.getUTCHours()
@@ -91,6 +93,7 @@ function getNextRunTime(): string {
 
 // للتشغيل اليدوي
 export async function POST(request: NextRequest) {
+  if (!cronAuthorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   try {
     console.log('[SCHEDULER] Manual trigger requested')
 

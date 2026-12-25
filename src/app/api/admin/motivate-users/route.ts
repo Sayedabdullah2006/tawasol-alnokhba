@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
+import { listAllAuthUsers } from '@/lib/auth-users'
 import { notifyMotivateUser } from '@/lib/email'
+
+// Bulk batches can be slow; allow a longer run.
+export const maxDuration = 300
 
 /**
  * تحفيز المستخدمين الذين لم يقدّموا أي طلب لإرسال أول طلب.
@@ -20,8 +24,7 @@ export async function POST(request: Request) {
 
     const service = await createServiceRoleClient()
 
-    const { data: authData } = await service.auth.admin.listUsers()
-    const authUsers = authData?.users ?? []
+    const authUsers = await listAllAuthUsers(service)
     const { data: profiles } = await service.from('profiles').select('id, role, full_name')
     const { data: requests } = await service.from('publish_requests').select('user_id')
 
@@ -48,7 +51,7 @@ export async function POST(request: Request) {
     }
 
     let sent = 0
-    // إرسال تسلسلي بسيط (الأعداد المتوقعة صغيرة)
+    // إرسال تسلسلي: قد يشمل كل العملاء الذين لم يقدّموا طلباً
     for (const c of candidates) {
       try {
         const ok = await notifyMotivateUser({ email: c.email!, clientName: nameById[c.id] })

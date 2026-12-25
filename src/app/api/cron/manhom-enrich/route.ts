@@ -8,13 +8,13 @@
  * يتطلّب FIRECRAWL_API_KEY في بيئة الخادم.
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { cronAuthorized } from '@/lib/cron-auth'
 import { createServiceRoleClient } from '@/lib/supabase-server'
 import { scrapeProfile } from '@/lib/firecrawl'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 800
 
-const CRON_API_KEY = process.env.CRON_API_KEY || 'nukhba-daily-reminders-2024'
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 export async function GET(request: NextRequest) {
@@ -25,11 +25,7 @@ export async function POST(request: NextRequest) {
 }
 
 async function handle(request: NextRequest) {
-  const key =
-    request.headers.get('x-api-key') ||
-    request.nextUrl.searchParams.get('key') ||
-    request.headers.get('authorization')?.replace('Bearer ', '')
-  if (key !== CRON_API_KEY) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!cronAuthorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   if (!process.env.FIRECRAWL_API_KEY) {
     return NextResponse.json({ error: 'FIRECRAWL_API_KEY غير مهيّأ في الخادم' }, { status: 500 })

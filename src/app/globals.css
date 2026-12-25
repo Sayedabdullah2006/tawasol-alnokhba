@@ -60,7 +60,7 @@ html {
   --color-border: var(--border);
   --color-gold: var(--gold);
   --color-muted: var(--muted);
-  --font-cairo: var(--font-cairo);
+  --font-cairo: var(--font-cairo-latin), var(--font-cairo-arabic);
 
   /* Admin SaaS design tokens exposed as Tailwind utilities. */
   --color-surface: var(--surface);

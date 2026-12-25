@@ -1,19 +1,13 @@
 /**
  * Debug endpoint to check environment variables
- * Only works in development or with special header
+ * Admins only
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { getAdminUser } from '@/lib/admin-auth';
 
-export async function GET(request: NextRequest) {
-  // Security check - only allow with special header or in development
-  const debugHeader = request.headers.get('x-debug-key');
-  const isDev = process.env.NODE_ENV === 'development';
-
-  if (!isDev && debugHeader !== 'check-env-vars-2024') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
-
+export async function GET() {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   try {
     // Check environment variables without exposing actual values
     const checks = {

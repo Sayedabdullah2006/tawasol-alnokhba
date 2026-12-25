@@ -10,8 +10,8 @@
 **للتفعيل**:
 1. انسخ ملف `.github/workflows/daily-reminders.yml` 
 2. أضف secrets في GitHub:
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `APP_BASE_URL`
+   - `CRON_API_KEY` (نفس القيمة في Railway)
 3. التشغيل تلقائي يومياً 9 صباحاً بتوقيت السعودية
 
 ### 2. **NextJS Internal Scheduler**:
@@ -22,7 +22,7 @@
 **للتفعيل**:
 ```bash
 # استدعاء كل ساعة للتحقق من الوقت
-curl https://your-railway-app.railway.app/api/internal/scheduler
+curl -H "x-api-key: $CRON_API_KEY" https://your-railway-app.railway.app/api/internal/scheduler
 ```
 
 يمكنك استخدام خدمة بسيطة مثل:
@@ -48,8 +48,8 @@ curl https://your-railway-app.railway.app/api/internal/scheduler
    ```
 
 2. **اذهب لـ GitHub > Settings > Secrets**:
-   - `SUPABASE_URL`: رابط مشروعك في Supabase
-   - `SUPABASE_SERVICE_ROLE_KEY`: المفتاح من Supabase Dashboard
+   - `APP_BASE_URL`: رابط الموقع
+   - `CRON_API_KEY`: نفس القيمة المضبوطة في Railway
 
 3. **تم!** ✅ 
    التذكيرات ستعمل تلقائياً كل يوم 9 صباحاً

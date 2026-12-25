@@ -2,10 +2,12 @@
  * API للتحقق من إعداد المحتوى وإصلاح المشاكل
  */
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import { getAdminUser } from '@/lib/admin-auth'
 import { setupContentColumns } from '@/lib/setup-content-columns'
 
-export async function POST(request: NextRequest) {
+export async function POST() {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   try {
     console.log('[SETUP_API] 🚀 بدء إعداد المحتوى...')
 
@@ -35,6 +37,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET() {
+  if (!(await getAdminUser())) return NextResponse.json({ error: 'غير مصرح' }, { status: 403 })
   return NextResponse.json({
     message: 'استخدم POST لتشغيل إعداد المحتوى',
     endpoints: {

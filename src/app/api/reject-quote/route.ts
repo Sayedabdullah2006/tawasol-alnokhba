@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase-server'
 import { notifyQuoteRejectionToClient } from '@/lib/email'
 import { validateRequestId, validateRejectionReason, ValidationException, formatValidationErrors } from '@/lib/validation'
 
@@ -45,7 +45,9 @@ export async function POST(request: Request) {
     }
 
     // Update request status to client_rejected
-    const { error } = await supabase
+    // Customers have no direct write access to requests; ownership was verified above.
+    const service = await createServiceRoleClient()
+    const { data: updated, error } = await service
       .from('publish_requests')
       .update({
         status: 'client_rejected',
@@ -54,10 +56,16 @@ export async function POST(request: Request) {
         updated_at: new Date().toISOString(),
       })
       .eq('id', requestId)
+      .eq('user_id', user.id)
+      .eq('status', 'quoted')
+      .select('id')
 
     if (error) {
       console.error('Database error:', error)
       return NextResponse.json({ error: 'فشل رفض العرض' }, { status: 500 })
+    }
+    if (!updated?.length) {
+      return NextResponse.json({ error: 'تغيّرت حالة الطلب، حدّث الصفحة وحاول مجدداً' }, { status: 409 })
     }
 
     // Send notifications
