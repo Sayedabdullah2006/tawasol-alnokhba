@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import CountUp from "@/components/motion/CountUp";
 import CombinedPerformance from "./CombinedPerformance";
 import type {PerformanceSummary} from "@/lib/workforce/performance";
 import {api,Dialog} from "./shared";
@@ -13,7 +14,7 @@ export default function PerformanceCard({initial,employeeId,admin=false,embedded
  const grade=score===null?"قيد التكوين":score>=90?"أداء مميز":score>=75?"تقدم جميل":"فرصة للتحسن";
  return <section data-performance-card={employeeId} aria-label={admin?"تقييم أداء الموظفة":"أدائي هذا الشهر"} className={`flex min-w-0 flex-col ${embedded?"rounded-2xl border border-white/70 bg-white/50 p-4":"rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-100/70 p-5 text-indigo-950 sm:p-6 md:col-span-2 xl:col-span-1"}`}>
   <header className="flex items-center justify-between gap-2"><h2 className="font-black">{overall?"التقييم الكلي":admin?"تقييم الأداء":"أدائي هذا الشهر"}</h2><time className="text-xs opacity-70">{new Intl.DateTimeFormat("ar-SA",{month:"long",timeZone:"Asia/Riyadh"}).format(new Date(`${data.month}-01T12:00:00+03:00`))}</time></header>
-  <div className="my-4 flex items-center justify-between gap-3"><div><p className="text-sm font-bold">{grade}</p><p className="mt-1 text-xs opacity-75">{score===null?<><bdi dir="ltr">{Math.min(data.eligible,data.required)} / {data.required}</bdi> مهام موثقة</>:"واصلي تقدمك، كل تسليم يصنع فرقًا"}</p></div><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-current/15 bg-white/50 text-2xl font-black tabular-nums" aria-label={score===null?"لم تصدر درجة نهائية":`التقييم ${score} من 100`}>{score??"—"}</div></div>
+  <div className="my-4 flex items-center justify-between gap-3"><div><p className="text-sm font-bold">{grade}</p><p className="mt-1 text-xs opacity-75">{score===null?<><bdi dir="ltr">{Math.min(data.eligible,data.required)} / {data.required}</bdi> مهام موثقة</>:"واصلي تقدمك، كل تسليم يصنع فرقًا"}</p></div><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-current/15 bg-white/50 text-2xl font-black tabular-nums" aria-label={score===null?"لم تصدر درجة نهائية":`التقييم ${score} من 100`}>{score===null?"—":<CountUp intro value={score} format={String}/>}</div></div>
   {overall&&<><CombinedPerformance value={overall} showTotal={false}/><p className="mb-2 text-xs font-bold">تفصيل درجة المهام</p></>}
   <div className="grid grid-cols-3 gap-2">{axes.map(axis=><div key={axis.label} title={`وزن ${axis.label}: ${axis.weight}%`} className="min-w-0 rounded-xl bg-white/50 p-2.5"><span className="block text-xs font-bold">{axis.label}</span><strong className="my-2 block text-lg tabular-nums">{axis.value===null?"—":`${axis.value}%`}</strong><div className="h-1 overflow-hidden rounded-full bg-slate-400/20"><div className={`h-full rounded-full ${axis.color}`} style={{width:`${axis.value??0}%`}}/></div></div>)}</div>
   <div className="mt-auto pt-4">{error&&<p role="status" className="mb-2 text-xs">تعذر التحديث؛ المعروض آخر تقييم متاح</p>}<button type="button" onClick={()=>setOpen(true)} className="flex w-full items-center justify-between border-t border-current/10 pt-3 text-sm font-bold hover:underline"><span>تفاصيل التقييم</span><span aria-hidden>←</span></button></div>

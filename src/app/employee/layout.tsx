@@ -15,7 +15,7 @@ export default function EmployeeLayout({
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col">
       <EmployeeNavigation />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div data-page-content className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

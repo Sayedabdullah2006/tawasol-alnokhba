@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { employeeModules } from "@/lib/workforce/navigation";
 import PortalIcon from "@/components/layout/PortalIcon";
+import NavGlider from "@/components/motion/NavGlider";
 export default function EmployeeNavigation({ activePath }: { activePath?: string } = {}) {
   const currentPath = usePathname(), pathname = activePath ?? currentPath;
   const [open, setOpen] = useState<string | null>(null);
@@ -33,6 +34,7 @@ export default function EmployeeNavigation({ activePath }: { activePath?: string
         }
       }}
     >
+      <NavGlider />
       <ul className="grid w-full grid-cols-3 gap-2 lg:grid-cols-9">
         {modules.map((module) => {
           const screens = module.screens.filter((s) => s.available);

@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import SignalCheck from '@/components/motion/SignalCheck';
 import Button from '@/components/ui/Button';
 import { formatNumber } from '@/lib/utils';
 import { toSAR } from '@/lib/moyasar';
@@ -134,7 +135,7 @@ export default function PaymentCallbackPage() {
         <div className="bg-card rounded-2xl border border-border overflow-hidden">
           {/* Success header */}
           <div className="bg-green/5 border-b border-green/20 p-6 text-center">
-            <div className="text-6xl mb-4">✅</div>
+            <SignalCheck className="mx-auto mb-2 h-36 w-36" />
             <h1 className="text-2xl font-black text-green mb-2">تم الدفع بنجاح!</h1>
             <p className="text-sm text-muted">تم استلام دفعتك وتأكيدها بنجاح</p>
           </div>

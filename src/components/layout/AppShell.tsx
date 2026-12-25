@@ -7,10 +7,15 @@ import Footer from "./Footer";
 import DiscountPopup from "@/components/ui/DiscountPopup";
 import WorkforceHeader from "@/components/workforce/WorkforceHeader";
 import PortalScreen from "./PortalScreen";
+import MotionLayer from "@/components/motion/MotionLayer";
 import WorkSessionProvider, { WorkSessionBar } from "@/components/workforce/WorkSessionProvider";
 
-/** Internal workspaces never mount customer navigation, marketing or promotions. */
 export default function AppShell({ children }: { children: ReactNode }) {
+  return <><MotionLayer /><AreaShell>{children}</AreaShell></>;
+}
+
+/** Internal workspaces never mount customer navigation, marketing or promotions. */
+function AreaShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   if (pathname === '/') return <PortalScreen area="public">{children}</PortalScreen>;
   if (pathname === '/auth/sso' || pathname === '/oauth/consent') return <>{children}</>;
