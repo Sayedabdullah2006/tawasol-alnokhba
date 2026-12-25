@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import NavGlider from '@/components/motion/NavGlider'
 import MembershipPlanBadge from '@/components/memberships/MembershipPlanBadge'
 
 // ورقة (رابط مباشر) أو قسم رئيسي يحوي روابط فرعية → قائمة شجرية.
@@ -62,13 +63,15 @@ export default function Sidebar({ items, title, membershipPlanId }: SidebarProps
         </button>
       </div>
       {sidebarCollapsed ? (
-        <nav className="flex-1 space-y-2 overflow-y-auto px-2 py-3" aria-label={title}>
+        <nav className="side-glide flex-1 space-y-2 overflow-y-auto px-2 py-3" aria-label={title}>
+          <NavGlider />
           {items.flatMap(entry => isGroup(entry) ? entry.children : [entry]).map(item => (
             <CollapsedLink key={item.href} item={item} active={isActivePath(pathname, item.href)} />
           ))}
         </nav>
       ) : (
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label={title}>
+        <nav className="side-glide flex-1 space-y-1 overflow-y-auto p-3" aria-label={title}>
+          <NavGlider />
           {items.map(entry =>
             isGroup(entry) ? (
               <Group
@@ -117,7 +120,7 @@ function Group({
         </span>
       </button>
       {open && (
-        <div className="mt-1 mr-4 pr-3 border-r-2 border-border/60 space-y-1">
+        <div className="motion-reveal mt-1 mr-4 pr-3 border-r-2 border-border/60 space-y-1">
           {group.children.map(child => (
             <LeafLink key={child.href} item={child} active={isActivePath(pathname, child.href)} sub />
           ))}
@@ -131,6 +134,7 @@ function LeafLink({ item, active, sub }: { item: NavLeaf; active: boolean; sub?:
   return (
     <Link
       href={item.href}
+      aria-current={active ? 'page' : undefined}
       className={cn(
         'flex items-center gap-3 rounded-xl font-medium transition-all',
         sub ? 'px-3 py-2 text-[13px]' : 'px-4 py-3 text-sm',

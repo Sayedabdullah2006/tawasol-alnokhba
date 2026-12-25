@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import PortalIcon from "@/components/layout/PortalIcon";
+import NavGlider from "@/components/motion/NavGlider";
 const links = [
   ["/admin/workforce", "الأداء", "performance"],
   ["/admin/workforce/sales", "المبيعات", "sales"],
@@ -21,6 +22,7 @@ export default function AdminNavigation({ activePath }: { activePath?: string } 
       aria-label="أقسام إدارة الفريق المستقلة"
       className="portal-dock employee-dock grid w-full grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:grid-cols-5 xl:grid-cols-10"
     >
+      <NavGlider />
       {links.map(([href, label, icon]) => (
         <Link
           key={href}

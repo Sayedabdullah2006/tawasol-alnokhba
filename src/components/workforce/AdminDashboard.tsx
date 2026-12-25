@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button";
 import type { AdminWorkDashboard, WorkMetrics } from "@/lib/workforce/dashboard-types";
 import { STATUS_LABELS } from "@/lib/workforce/types";
 import { api, Notice } from "./shared";
+import CountUp from "@/components/motion/CountUp";
 import MonthlyPayroll from "./MonthlyPayroll";
 import DashboardJourneys from "./DashboardJourneys";
 import DashboardLiveStatus from "./DashboardLiveStatus";
@@ -92,7 +93,7 @@ export default function AdminDashboard({ previewData }: { userId: string; previe
     <Notice message={error} error />
     <section aria-label="ملخص أداء الفريق" aria-busy={loading} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {metrics.map(item => <button key={item.key} type="button" disabled={!!previewData || loading || !data} onClick={() => router.push(taskHref(item.key))} className={`rounded-2xl border p-4 text-right transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 motion-reduce:transform-none ${item.color}`}>
-        <span className="text-xs font-bold sm:text-sm">{item.label}</span><span className="mt-4 flex items-end justify-between"><strong className="text-3xl font-black tabular-nums">{data ? count(data.totals[item.key]) : "—"}</strong><span aria-hidden>↗</span></span>
+        <span className="text-xs font-bold sm:text-sm">{item.label}</span><span className="mt-4 flex items-end justify-between"><strong className="text-3xl font-black tabular-nums">{data ? <CountUp intro value={data.totals[item.key]} /> : "—"}</strong><span aria-hidden>↗</span></span>
       </button>)}
     </section>
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--hairline)] bg-white/60 p-4">

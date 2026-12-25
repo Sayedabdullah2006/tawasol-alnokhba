@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { WorkforceActor } from "@/lib/workforce/server";
 import { employeeDashboard } from "@/lib/workforce/employee-dashboard";
 
+import CountUp from "@/components/motion/CountUp";
 import DashboardJourneys from "./DashboardJourneys";
 import PerformanceCard from "./PerformanceCard";
 import EmployeeWorkSummary from "./EmployeeWorkSummary";
@@ -50,7 +51,7 @@ export function EmployeeDashboardView({ data, preview=false }: {preview?:boolean
   return <div className="space-y-5" data-employee-dashboard={data.employee.id}>
     {!preview&&<MeetingUpcoming compact/>}
     <nav className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص مهامي">
-      {statistics.map(s => <Link key={s.label} href={s.href} className={`group rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transform-none sm:p-5 ${s.color}`}><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold sm:text-sm">{s.label}</span><Icon name={s.icon} /></div><div className="mt-4 flex items-end justify-between"><span className="text-3xl font-black tabular-nums">{s.value.toLocaleString("en-US")}</span><span aria-hidden="true" className="opacity-40 transition group-hover:opacity-100">↗</span></div></Link>)}
+      {statistics.map(s => <Link key={s.label} href={s.href} className={`group rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transform-none sm:p-5 ${s.color}`}><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold sm:text-sm">{s.label}</span><Icon name={s.icon} /></div><div className="mt-4 flex items-end justify-between"><span className="text-3xl font-black tabular-nums"><CountUp intro value={s.value} /></span><span aria-hidden="true" className="opacity-40 transition group-hover:opacity-100">↗</span></div></Link>)}
     </nav>
     <nav aria-label="إجراءات سريعة" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
       {([

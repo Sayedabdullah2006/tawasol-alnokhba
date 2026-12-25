@@ -67,7 +67,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col">
       <ClientPortalNavigation items={membershipNav} />
-      <div className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">{children}</div>
+      <div data-page-content className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">{children}</div>
     </div>
   )
 }

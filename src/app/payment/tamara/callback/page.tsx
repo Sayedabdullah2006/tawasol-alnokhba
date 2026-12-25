@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import SignalCheck from '@/components/motion/SignalCheck'
 import Button from '@/components/ui/Button'
 
 type PageState = 'loading' | 'success' | 'processing' | 'failed' | 'cancelled'
@@ -64,7 +65,7 @@ export default function TamaraCallbackPage() {
       <div className="max-w-2xl mx-auto px-4 py-8">
         <div className="bg-card rounded-2xl border border-border overflow-hidden">
           <div className="bg-green/5 border-b border-green/20 p-8 text-center">
-            <div className="text-6xl mb-4">✅</div>
+            <SignalCheck className="mx-auto mb-2 h-36 w-36" />
             <h1 className="text-2xl font-black text-green mb-2">تم الدفع بنجاح!</h1>
             <p className="text-sm text-muted">تم استلام دفعتك عبر تمارا وتأكيدها</p>
           </div>

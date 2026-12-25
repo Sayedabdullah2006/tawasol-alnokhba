@@ -86,7 +86,7 @@ export default function Header() {
               </button>
 
               {dropdownOpen && (
-                <div className="glass-panel absolute left-0 z-50 mt-2 w-56 overflow-hidden rounded-lg">
+                <div className="motion-pop glass-panel absolute left-0 z-50 mt-2 w-56 overflow-hidden rounded-lg">
                   <div className="px-4 py-3 border-b border-border">
                     <ClientNameFixed name={user.fullName} className="font-bold text-dark text-sm" />
                     <p className="text-xs text-muted">
@@ -171,7 +171,7 @@ export default function Header() {
 
       {/* Mobile menu — outside <header> so backdrop-blur doesn't trap fixed positioning */}
       {menuOpen && (
-        <div id="site-mobile-menu" className="md:hidden fixed inset-x-0 top-[5.5rem] bottom-0 z-50 mx-3 flex flex-col overflow-hidden rounded-lg border border-white/70 bg-card/95 shadow-2xl backdrop-blur-xl"
+        <div id="site-mobile-menu" className="motion-pop md:hidden fixed inset-x-0 top-[5.5rem] bottom-0 z-50 mx-3 flex flex-col overflow-hidden rounded-lg border border-white/70 bg-card/95 shadow-2xl backdrop-blur-xl"
           onClick={() => setMenuOpen(false)}>
           <nav className="flex-1 overflow-y-auto px-4 pt-2 pb-6"
             onClick={e => e.stopPropagation()}>
