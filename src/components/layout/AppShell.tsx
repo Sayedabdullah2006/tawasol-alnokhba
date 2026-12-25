@@ -49,8 +49,9 @@ function AreaShell({ children }: { children: ReactNode }) {
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/") || pathname === "/admin" || pathname.startsWith("/admin/")) {
     return <PortalScreen area={pathname.startsWith("/admin") ? "admin" : "client"}><Header /><main className="flex min-w-0 flex-1 flex-col pt-[84px]">{children}</main><footer className="px-5 pb-16 pt-8 text-center text-xs text-muted">تواصل النخبة · اترك أثرًا دائمًا</footer></PortalScreen>;
   }
-  // صفحة الطلب ومسارها: ثيمة فاتحة (مثل بوابة العميل والإدارة) بلا الخلفية الليلية.
-  if (pathname === "/request" || pathname.startsWith("/request/")) {
+  // صفحة الطلب ومسارها حتى الدفع: ثيمة فاتحة (مثل بوابة العميل والإدارة) بلا الخلفية الليلية.
+  const lightFlow = pathname === "/request" || ["/request/", "/payment/", "/memberships/payment/", "/memberships/topup/payment/"].some(prefix => pathname.startsWith(prefix));
+  if (lightFlow) {
     return (
       <PortalScreen area="client">
         <Header />

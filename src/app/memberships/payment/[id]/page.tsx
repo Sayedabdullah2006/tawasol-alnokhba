@@ -100,7 +100,7 @@ export default function MembershipPaymentPage({ params }: { params: Promise<{ id
       <div className="p-5">
         <div className="mb-5 grid grid-cols-2 gap-3 rounded-lg bg-cream p-4 text-sm"><div><p className="text-muted">رصيد النشر طوال المدة</p><p className="font-black text-dark">{membership.membership_plan_prices?.included_credits} رصيد</p></div><div><p className="text-muted">إجمالي العضوية</p><p className="font-black text-gold">{formatNumber(amount)} ر.س</p></div></div>
         <div className="mb-5 grid grid-cols-3 gap-2" role="tablist" aria-label="طريقة الدفع">
-          <button type="button" onClick={() => setMethod('online')} className={`min-h-16 rounded-lg border p-3 text-sm font-bold ${method === 'online' ? 'border-green bg-green/5 text-green' : 'border-border text-dark'}`}>بطاقة ومدى وApple Pay</button>
+          <button type="button" onClick={() => setMethod('online')} className={`min-h-16 rounded-lg border p-3 text-sm font-bold ${method === 'online' ? 'border-green bg-green/5 text-green' : 'border-border text-dark'}`}>بطاقة أو Apple Pay</button>
           <button type="button" onClick={() => setMethod('tamara')} className={`min-h-16 rounded-lg border p-3 text-sm font-bold ${method === 'tamara' ? 'border-[#3D1152] bg-[#3D1152]/5 text-[#3D1152]' : 'border-border text-dark'}`}>تمارا</button>
           <button type="button" onClick={() => setMethod('bank')} className={`min-h-16 rounded-lg border p-3 text-sm font-bold ${method === 'bank' ? 'border-green bg-green/5 text-green' : 'border-border text-dark'}`}>تحويل بنكي</button>
         </div>

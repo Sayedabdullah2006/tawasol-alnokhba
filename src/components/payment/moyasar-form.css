@@ -1,0 +1,28 @@
+/* نموذج ميسر بهوية الموقع. أنماط ميسر عالية الأولوية (ثلاثة معرّفات مع !important)، لذلك نكرّر معرّفه هنا. */
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form],
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] :is(input, label, button, p) { font-family: var(--font-cairo), Arial, sans-serif !important; }
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-label { color: var(--dark) !important; font-weight: 700 !important; }
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-dividerParagraph { color: var(--muted) !important; font-size: 13px !important; }
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-dividerLine { border-color: var(--border) !important; }
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-button:not(.mysr-form-applePayButton) {
+  min-height: 50px;
+  border-radius: var(--radius-md) !important;
+  background-color: var(--green) !important;
+  font-weight: 800 !important;
+}
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-button:not(.mysr-form-applePayButton):hover { background-color: var(--light) !important; }
+.nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-input::placeholder { font-size: 14px !important; }
+/* حتى لا يتداخل مثال رقم البطاقة مع شعارات البطاقات على الجوال. */
+@media (max-width: 480px) {
+  .nukhba-moyasar #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-cardInfo .mysr-form-input::placeholder { font-size: 11px !important; letter-spacing: -.2px; }
+}
+
+/* زر Apple الرسمي كما يرسمه Safari: الشعار وكلمة Pay، بلا أي تعديل على شكله. */
+.moyasar-host #mysr-form-form-el#mysr-form-form-el#mysr-form-form-el.mysr-form-moyasarForm[payment-form] .mysr-form-applePayButton {
+  -webkit-appearance: -apple-pay-button !important;
+  -apple-pay-button-style: black !important;
+  -apple-pay-button-type: plain !important;
+  width: 100% !important;
+  height: 50px !important;
+  border-radius: 12px !important;
+}
