@@ -22,7 +22,7 @@ export default function AdminAreaShell({
   return (
     <div className="admin-shell flex w-full min-w-0 flex-1 overflow-x-clip">
       <Sidebar items={items} title="لوحة الإدارة" />
-      <div className="admin-content w-full min-w-0 flex-1 overflow-x-clip pb-20 md:pb-0">
+      <div data-page-content className="admin-content w-full min-w-0 flex-1 overflow-x-clip pb-20 md:pb-0">
         {children}
       </div>
       <BottomNav items={flatItems} />

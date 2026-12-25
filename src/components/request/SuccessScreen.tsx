@@ -1,6 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
+import SignalCheck from '@/components/motion/SignalCheck'
 import Button from '@/components/ui/Button'
 import { formatNumber } from '@/lib/utils'
 import { membershipBenefitLabel, type MembershipBenefitType } from '@/lib/memberships'
@@ -13,10 +15,13 @@ interface Props {
 }
 
 export default function SuccessScreen({ requestNumber, quotedTotal, membershipBalance, benefitBalances = [] }: Props) {
+  // زر الإرسال في أسفل النموذج؛ من دون هذا تظهر رسالة النجاح خارج الشاشة.
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-cream px-4">
       <div className="text-center max-w-md w-full">
-        <div className="text-7xl mb-6 price-pop">✅</div>
+        <SignalCheck className="mx-auto mb-3 h-44 w-44" />
         <h1 className="text-2xl font-black text-dark mb-2">تم إرسال طلبك بنجاح!</h1>
         <p className="text-lg font-bold text-green mb-1">رقم طلبك: {requestNumber}</p>
 

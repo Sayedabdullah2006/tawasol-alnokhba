@@ -8,6 +8,7 @@ interface Toast {
   id: number
   message: string
   type: ToastType
+  leaving?: boolean
 }
 
 interface ToastContextType {
@@ -29,6 +30,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const id = ++toastId
     setToasts(prev => [...prev, { id, message, type }])
     setTimeout(() => {
+      setToasts(prev => prev.map(t => (t.id === id ? { ...t, leaving: true } : t)))
+    }, 3780)
+    setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id))
     }, 4000)
   }, [])
@@ -40,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map(toast => (
           <div
             key={toast.id}
-            className={`toast-enter px-6 py-3 rounded-xl shadow-lg text-sm font-medium min-w-[280px] text-center ${
+            className={`${toast.leaving ? 'toast-leave' : 'toast-enter'} px-6 py-3 rounded-xl shadow-lg text-sm font-medium min-w-[280px] text-center ${
               toast.type === 'success' ? 'bg-green text-white' :
               toast.type === 'error' ? 'bg-red-600 text-white' :
               'bg-dark text-cream'

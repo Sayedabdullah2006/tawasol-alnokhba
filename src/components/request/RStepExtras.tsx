@@ -1,6 +1,7 @@
 'use client'
 
 import { AQ_EXTRAS_PRICES, AQ_EXTRAS_NAMES, AQ_EXTRAS_ICONS, AQ_EXTRAS_LIST } from '@/lib/auto-quote'
+import CountUp from '@/components/motion/CountUp'
 import { formatNumber } from '@/lib/utils'
 
 interface Props {
@@ -62,7 +63,7 @@ export default function RStepExtras({ selected, onChange, basePrice, baseLabel, 
               `}
             >
               {isSelected && (
-                <span className="absolute top-2 left-2 w-5 h-5 bg-green rounded-full flex items-center justify-center text-white text-xs font-bold leading-none">
+                <span className="motion-stamp absolute top-2 left-2 w-5 h-5 bg-green rounded-full flex items-center justify-center text-white text-xs font-bold leading-none">
                   ✓
                 </span>
               )}
@@ -92,7 +93,7 @@ export default function RStepExtras({ selected, onChange, basePrice, baseLabel, 
         )}
         <div role="status" className="flex justify-between font-black text-dark text-base border-t border-border pt-2 mt-1">
           <span>الإجمالي</span>
-          <span className="text-green">{formatNumber(total)} ر.س</span>
+          <span className="text-green"><CountUp value={total} format={formatNumber} /> ر.س</span>
         </div>
       </div>
     </div>

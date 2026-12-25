@@ -20,8 +20,8 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
-      <div className="absolute inset-0 bg-dark/50" onClick={onClose} />
-      <div className="relative bg-card rounded-t-2xl md:rounded-2xl shadow-2xl w-full md:max-w-lg max-h-[90dvh] overflow-y-auto">
+      <div className="motion-fade absolute inset-0 bg-dark/50" onClick={onClose} />
+      <div className="motion-sheet relative bg-card rounded-t-2xl md:rounded-2xl shadow-2xl w-full md:max-w-lg max-h-[90dvh] overflow-y-auto">
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <h2 className="text-lg font-bold text-dark">{title}</h2>

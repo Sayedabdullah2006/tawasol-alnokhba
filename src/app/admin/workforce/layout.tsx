@@ -22,7 +22,7 @@ export default async function WorkforceLayout({
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col">
       <AdminNavigation />
-      <div className="min-w-0 flex-1">
+      <div data-page-content className="min-w-0 flex-1">
         <WorkforceBreadcrumb />
         {children}
       </div>

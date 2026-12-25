@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { CATEGORIES } from "@/lib/constants";
 import { formatNumber } from "@/lib/utils";
+import CountUp from "@/components/motion/CountUp";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { PageHeader } from "@/components/admin/ui";
 
@@ -99,10 +100,11 @@ function MonthlyBarChart({
             title={`اليوم ${point.day}: ${valueLabel(point.value)}`}
           >
             <div
-              className="w-full min-h-[3px] rounded-t-sm transition-[height] duration-300 group-hover:opacity-75"
+              className="motion-bar w-full min-h-[3px] rounded-t-sm transition-[height] duration-300 group-hover:opacity-75"
               style={{
                 height: `${Math.max((point.value / max) * 100, point.value > 0 ? 4 : 1)}%`,
                 backgroundColor: color,
+                animationDelay: `${point.day * 14}ms`,
               }}
             />
           </div>
@@ -459,7 +461,7 @@ export default function AdminStatsPage() {
     );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
+    <div className="motion-stagger mx-auto max-w-7xl space-y-5 p-4 md:p-6">
       <PageHeader
         title="لوحة القيادة"
         description="نظرة شاملة على الطلبات والإيرادات وقِمع التحويل."
@@ -620,7 +622,7 @@ export default function AdminStatsPage() {
             </p>
             <div className="text-2xl">📅</div>
           </div>
-          <p className="text-4xl font-black text-[var(--dark)]">{monthStats.count}</p>
+          <p className="text-4xl font-black text-[var(--dark)]"><CountUp intro value={monthStats.count} format={String} /></p>
           <p className="text-xs text-[var(--muted)] mt-2">
             طلب مدفوع في {selectedMonthName} {selYear}
           </p>
@@ -752,7 +754,7 @@ export default function AdminStatsPage() {
           {/* الإيراد الحالي مع مؤشر النمو */}
           <div className="flex items-end gap-2 mb-0.5">
             <p className="text-2xl font-black text-[var(--dark)] leading-none">
-              {formatNumber(selectedRevenue)}
+              <CountUp intro value={selectedRevenue} format={formatNumber} />
             </p>
             <span className="text-sm text-[var(--muted)] mb-0.5">ر.س</span>
             {(prevRevenue > 0 || selectedRevenue > 0) && (

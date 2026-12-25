@@ -213,3 +213,44 @@
 .channelOptions label { display: inline-flex; min-height: 3rem; align-items: center; gap: .5rem; padding-inline: .25rem; }
 .channelOptions input { width: 1.125rem; height: 1.125rem; }
 .channelOptions label:has(input:enabled) { cursor: pointer; }
+
+/* الحركة: شريط الخطوات يتقدم والخطوة الحالية تنزلق إلى مكانها */
+.progress { position: relative; isolation: isolate; }
+.progress > :global(.nav-glider) { border-radius: 10px; background: var(--request-blue); }
+.progress[data-glider="on"] button[data-state="current"] { background: transparent; border-color: transparent; }
+.track { display: block; height: .25rem; margin-block-end: .875rem; overflow: hidden; border-radius: 4px; background: #e6edf7; }
+.track::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--request-gold);
+  transform: scaleX(var(--progress));
+  transform-origin: right;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track::after { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+  .stepNumber { animation: step-number .4s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+
+  /* في العربية: التالي يأتي من اليسار، والسابق من اليمين */
+  .stages { --from-x: 0; --from-y: 16px; }
+  .stages[data-direction="forward"] { --from-x: -36px; --from-y: 0; }
+  .stages[data-direction="back"] { --from-x: 36px; --from-y: 0; }
+  .stages > .panel { animation: stage-enter .42s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .stages > .panel:nth-child(2) { animation-delay: 70ms; }
+  .stages > .panel:nth-child(3) { animation-delay: 140ms; }
+
+  .roleOptions label, .videoDesign, .videoFee { transition: background-color .25s, border-color .25s, color .25s, box-shadow .25s, transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .roleOptions label:hover, .videoDesign:hover { transform: translateY(-2px); }
+  .roleOptions label:active, .videoDesign:active { transform: scale(.985); }
+  .roleOptions label[data-selected="true"] { animation: choose .5s ease-out; }
+  .videoDesign[data-selected="true"] .videoFee { animation: step-number .4s cubic-bezier(.3, 1.5, .5, 1); }
+
+  /* زر المتابعة ينبض مرة واحدة حين يصبح متاحًا */
+  .actions button:last-child:enabled { animation: ready .9s .1s ease-out; }
+}
+@keyframes stage-enter { from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); } }
+@keyframes step-number { from { transform: scale(.5); } }
+@keyframes choose { from { box-shadow: inset 0 0 0 1px var(--request-gold), 0 0 0 0 rgba(201, 169, 97, .55); } to { box-shadow: inset 0 0 0 1px var(--request-gold), 0 0 0 12px rgba(201, 169, 97, 0); } }
+@keyframes ready { from { box-shadow: 0 0 0 0 rgba(201, 169, 97, .6); } to { box-shadow: 0 0 0 14px rgba(201, 169, 97, 0); } }

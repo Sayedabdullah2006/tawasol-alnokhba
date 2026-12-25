@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from 'react'
 import { includesVideoDesign, type IndividualPackage } from '@/lib/individual-packages'
+import CountUp from '@/components/motion/CountUp'
 import styles from './PackageComparison.module.css'
 
 type Props = {
@@ -67,7 +68,7 @@ export default function PackageComparison({ packages, selected, prices, videoSel
       : pkg.benefits.find(benefit => benefit.id === 'channels')?.value
     return <div className={styles.priceBlock}>
       <strong className={styles.price}>
-        {price == null ? (campaign ? 'يُحسب بعد تحديد أنواع المنشورات' : 'يُحسب بعد اختيار نوع الخبر') : `${price.toLocaleString('ar-SA')} ر.س`}
+        {price == null ? (campaign ? 'يُحسب بعد تحديد أنواع المنشورات' : 'يُحسب بعد اختيار نوع الخبر') : <><CountUp value={price} format={amount => amount.toLocaleString('ar-SA')} /> ر.س</>}
       </strong>
       <span>{channels}</span>
       {includesVideoDesign(pkg.id) && <strong>تصميم الفيديو مشمول</strong>}
@@ -150,7 +151,7 @@ export default function PackageComparison({ packages, selected, prices, videoSel
           }}
         >{pkg.name}</button>)}
       </div>
-      <section id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${current.id}`} className={styles.card} data-selected={selected === current.id}>
+      <section key={current.id} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${current.id}`} className={styles.card} data-selected={selected === current.id}>
         <div className={styles.plan} data-tone={packages.indexOf(current)} data-selected={selected === current.id}>
           <h3 className={styles.name}>{current.name}</h3>
           <p>{purpose(current)}</p>

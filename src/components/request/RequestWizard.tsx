@@ -4,7 +4,7 @@ import {activePackages, newsPrice, PACKAGE_IDS} from '@/lib/catalog/model'
 import {campaignPackagePrice, campaignPackages} from '@/lib/catalog/campaign'
 
 import { getIndividualPackage, includesVideoDesign, packagePrice, resolvePackageChannels, VIDEO_DESIGN } from '@/lib/individual-packages'
-import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import GoogleSignIn from '@/components/auth/GoogleSignIn'
@@ -27,6 +27,7 @@ import RStepCampaignPosts, { type CampaignPostData, makeEmptyPost, isPostComplet
 import SuccessScreen from './SuccessScreen'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import Button from '@/components/ui/Button'
+import NavGlider from '@/components/motion/NavGlider'
 import RequestManageActions from '@/components/dashboard/RequestManageActions'
 import { getStatusLabel } from '@/lib/status-labels'
 import { COMPETITION_SUBCATEGORIES, getCompetitionPositions, CATEGORY_CONDITIONS, type RequestStatus } from '@/lib/constants'
@@ -182,6 +183,7 @@ export default function RequestWizard() {
   }, [membershipId])
 
   // القسم المفتوح حالياً (أكورديون أحادي الفتح)
+  const [direction, setDirection] = useState<'forward' | 'back'>()
   const [openSection, setOpenSection] = useState(0)
 
   // ── بيانات الطلب ───────────────────────────────────────────────
@@ -815,6 +817,7 @@ export default function RequestWizard() {
     if (index >= 3) setGuestSubtotal(null)
     setShowAccountOptions(false)
     setTermsAccepted(false)
+    setDirection(index < currentStep.id ? 'back' : 'forward')
     setOpenSection(index)
     requestAnimationFrame(() => document.getElementById(`request-heading-${index}`)?.focus())
   }
@@ -1067,8 +1070,10 @@ export default function RequestWizard() {
           <p>{membershipMode ? 'قدّم الخبر من رصيد عضويتك دون المرور بالدفع' : 'اختر نوع الخبر، وحدد الباقة والقنوات، ثم أضف تفاصيلك وراجع الطلب قبل إرساله.'}</p>
         </div>
 
-        <nav className={styles.progress} aria-label="خطوات الطلب">
+        <nav className={styles.progress} aria-label="خطوات الطلب" style={{ '--progress': (currentIndex + 1) / steps.length } as CSSProperties}>
           <p><strong>{currentStep.label}</strong><span>{position}</span></p>
+          <span aria-hidden="true" className={styles.track} />
+          <NavGlider active='[aria-current="step"]' />
           <ol>
             {steps.map((step, index) => (
               <li key={step.id}>
@@ -1080,7 +1085,7 @@ export default function RequestWizard() {
                   disabled={!step.ready || index === currentIndex || submitting}
                   onClick={() => goToStep(step.id)}
                 >
-                  <span aria-hidden="true" className={styles.stepNumber}>{index < currentIndex ? '✓' : index + 1}</span>
+                  <span key={index < currentIndex ? 'done' : 'number'} aria-hidden="true" className={styles.stepNumber}>{index < currentIndex ? '✓' : index + 1}</span>
                   <span className={styles.stepLabel}>{step.label}</span>
                 </button>
               </li>
@@ -1090,7 +1095,7 @@ export default function RequestWizard() {
 
         <div className={cn(membershipMode && !membershipPortalMode && 'lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6 xl:gap-8')}>
         <div className={cn('min-w-0 mx-auto w-full', !membershipMode ? 'max-w-none' : membershipPortalMode ? 'max-w-3xl' : 'max-w-2xl lg:max-w-none lg:mx-0')}>
-        <div className="space-y-3">
+        <div className={cn('space-y-3', styles.stages)} data-direction={direction}>
 
           <FormSection index={0} title="صفة مقدم الطلب" open={currentStep.id === 0}>
             <div className="space-y-4">
@@ -1109,7 +1114,7 @@ export default function RequestWizard() {
 
               {/* بيانات الجهة — لغير الأفراد (شركة / حكومة / جمعية / وكالة) */}
               {effectiveClientType && effectiveClientType !== 'individual' && (
-                <div className="space-y-3 bg-muted/5 rounded-xl p-3 border border-border">
+                <div className="motion-reveal space-y-3 bg-muted/5 rounded-xl p-3 border border-border">
                   <div>
                     <label className={fieldLabel}>اسم الجهة *</label>
                     <input
@@ -1180,7 +1185,7 @@ export default function RequestWizard() {
               {/* منشور واحد: الفئة + الخيار الفرعي */}
               {requestType === 'single' && (
                 <>
-                  <div>
+                  <div className="motion-reveal">
                     <label htmlFor="request-news-category" className={fieldLabel}>نوع الخبر *</label>
                     <select
                       id="request-news-category"
@@ -1203,7 +1208,7 @@ export default function RequestWizard() {
 
                   {/* المسابقات: نوع المسابقة + المركز */}
                   {isCompetitionCategory && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-muted/5 rounded-xl p-3">
+                    <div className="motion-reveal grid grid-cols-1 sm:grid-cols-2 gap-3 bg-muted/5 rounded-xl p-3">
                       <div>
                         <label className={fieldLabel}>نوع المسابقة *</label>
                         <select
@@ -1218,7 +1223,7 @@ export default function RequestWizard() {
                         </select>
                       </div>
                       {competitionSelection?.subcategory && (
-                        <div>
+                        <div className="motion-reveal">
                           <label className={fieldLabel}>المركز / الإنجاز *</label>
                           <select
                             value={competitionSelection?.position ?? ''}
@@ -1240,7 +1245,7 @@ export default function RequestWizard() {
 
                   {/* فئات أخرى لها خيار فرعي (مثل الاختراعات) */}
                   {!isCompetitionCategory && needsSubOption && selectedCat?.sub_options && (
-                    <div>
+                    <div className="motion-reveal">
                       <label className={fieldLabel}>{selectedCat.sub_option_title ?? 'الخيار الفرعي'} *</label>
                       <select
                         value={subOption ?? ''}
@@ -1259,7 +1264,7 @@ export default function RequestWizard() {
 
               {/* حملة: عدد المنشورات + المدة */}
               {requestType === 'campaign' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="motion-reveal grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className={fieldLabel}>عدد المنشورات *</label>
                     <select
@@ -1346,7 +1351,7 @@ export default function RequestWizard() {
                 }}
               />}
               {showPackages && selectedPackageData && (
-                <fieldset className={styles.channelGroup}>
+                <fieldset key={selectedPackageData.id} className={cn(styles.channelGroup, 'motion-reveal')}>
                   <legend>القنوات — {selectedPackageData.name}</legend>
                   <p>{chosenV2?.channels ? 'القنوات المشمولة' : basicNeedsChannel ? 'اختر قناة واحدة' : 'اختر ' + chosenV2?.channelCount + ' من القنوات المختلفة'}</p>
                   {availableChannels.length === 0 && <p>لا توجد قنوات متاحة لهذا الحساب</p>}
@@ -1446,7 +1451,7 @@ export default function RequestWizard() {
             {currentStep.id === 4 && renderReview()}
           </FormSection>
           {showAccountOptions && !isLoggedIn && nextStep?.id === 3 && nextStep.ready && (
-            <section id="request-account-options" className={styles.panel} aria-labelledby="request-account-heading">
+            <section id="request-account-options" className={cn(styles.panel, 'motion-sheet')} aria-labelledby="request-account-heading">
               <h2 id="request-account-heading" tabIndex={-1}>أكمل طلبك بحسابك</h2>
               <p className="mb-4 text-sm">سجّل الدخول أو أنشئ حسابًا للمتابعة إلى المحتوى والمرفقات. سنحتفظ باختيارك.</p>
               {selectedPackageData && (
