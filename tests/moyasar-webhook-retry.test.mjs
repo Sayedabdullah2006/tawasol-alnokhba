@@ -11,6 +11,7 @@ const stubs = {
   '@/lib/moyasar-server': settle('verifyAndUpdatePayment'),
   '@/lib/membership-payment': settle('verifyAndActivateMembership'),
   '@/lib/membership-topup-payment': settle('verifyAndApplyMembershipTopup'),
+  '@/lib/company-quote/server': stub("export const settleQuotePayment = async (...args) => { const result = await globalThis.settle('settleQuotePayment', args); if (!result.success) throw new Error(result.reason) }"),
 }
 registerHooks({ resolve: (name, context, next) => stubs[name] ? { url: stubs[name], shortCircuit: true } : next(name, context) })
 
@@ -37,6 +38,14 @@ for (const [name, metadata] of Object.entries(kinds)) {
     assert.equal((await send(metadata)).status, 503)
   })
 }
+
+test('company quote payments are retried until recorded', async () => {
+  const metadata = { resource_type: 'company_quote', quote_id: 'q1' }
+  globalThis.settle = (fn, args) => { assert.deepEqual([fn, ...args], ['settleQuotePayment', 'pay_1']); return { success: true } }
+  assert.equal((await send(metadata)).status, 200)
+  globalThis.settle = () => ({ success: false, reason: 'db down' })
+  assert.equal((await send(metadata)).status, 503)
+})
 
 test('a wrong secret is rejected and other events are acknowledged', async () => {
   globalThis.settle = () => assert.fail('must not settle')

@@ -23,6 +23,7 @@ function AreaShell({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
   if (pathname.startsWith("/card/")) return <>{children}</>;
+  if (pathname.startsWith("/quote/")) return <>{children}</>;
   const employee =
     pathname === "/employee" || pathname.startsWith("/employee/");
   const attendanceOverview = pathname === "/employee/attendance" || pathname === "/employee/attendance/overview";

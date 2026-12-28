@@ -78,6 +78,18 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (metadata?.resource_type === 'company_quote') {
+        try {
+          const { settleQuotePayment } = await import('@/lib/company-quote/server');
+          const result = await settleQuotePayment(paymentId);
+          console.log('[WEBHOOK] Company quote result:', result);
+        } catch (processError) {
+          console.error('[WEBHOOK] Error processing company quote payment:', processError);
+          return NextResponse.json({ error: 'retry_required' }, { status: 503 });
+        }
+        return NextResponse.json({ received: true });
+      }
+
       if (metadata?.resource_type === 'membership_topup' && metadata?.topup_id) {
         try {
           const { verifyAndApplyMembershipTopup } = await import('@/lib/membership-topup-payment');
