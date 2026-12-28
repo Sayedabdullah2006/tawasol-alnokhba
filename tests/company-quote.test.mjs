@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
-import { QUOTE_TRANSITIONS, QUOTE_STATUS, isExpired, isPayable, parseQuoteInput, quoteTotal } from '../src/lib/company-quote/model.ts'
+import { QUOTE_TRANSITIONS, QUOTE_STATUS, isExpired, isOverdue, isPayable, nextStatuses, parseQuoteInput, quoteRecipients, quoteTotal } from '../src/lib/company-quote/model.ts'
 import { renderQuoteEmail } from '../src/lib/company-quote/email.ts'
 
 const today = '2026-12-28'
@@ -40,17 +40,41 @@ test('by hand, payment is only reachable from an approved quote', () => {
 })
 
 test('a quote stays open through its last day', () => {
-  assert.equal(isExpired({ status: 'sent', valid_until: today }, today), false)
-  assert.equal(isExpired({ status: 'sent', valid_until: '2026-12-27' }, today), true)
-  assert.equal(isExpired({ status: 'accepted', valid_until: '2026-12-27' }, today), false)
+  assert.equal(isExpired({ kind: 'quote', status: 'sent', valid_until: today }, today), false)
+  assert.equal(isExpired({ kind: 'quote', status: 'sent', valid_until: '2026-12-27' }, today), true)
+  assert.equal(isExpired({ kind: 'quote', status: 'accepted', valid_until: '2026-12-27' }, today), false)
 })
 
 test('only a live or approved quote without an online payment can be paid', () => {
-  const payable = (status, valid_until = today, moyasar_payment_id = null) => isPayable({ status, valid_until, moyasar_payment_id }, today)
+  const payable = (status, valid_until = today, moyasar_payment_id = null) => isPayable({ kind: 'quote', status, valid_until, moyasar_payment_id }, today)
   assert.deepEqual(Object.keys(QUOTE_STATUS).filter(status => payable(status)), ['sent', 'negotiating', 'accepted'])
   assert.equal(payable('sent', '2026-12-27'), false)
   assert.equal(payable('accepted', '2026-12-27'), true)
   assert.equal(payable('accepted', today, 'pay_1'), false)
+})
+
+test('every address is kept once, and each one is checked', () => {
+  const withExtra = (...extraEmails) => parseQuoteInput(input({ buyer: { company: 'س', email: 'a@example.com', extraEmails } }), today).buyer
+  assert.deepEqual(quoteRecipients(withExtra('B@example.com ', 'a@example.com', '', 'b@example.com')), ['a@example.com', 'b@example.com'])
+  assert.deepEqual(quoteRecipients({ email: 'a@example.com' }), ['a@example.com'])
+  assert.throws(() => withExtra('b@example.com,c@example.com'))
+  assert.throws(() => withExtra('nope'))
+  assert.throws(() => withExtra(...Array.from({ length: 10 }, (_, n) => `x${n}@example.com`)))
+})
+
+test('an invoice waits for payment only, and is still due after its date', () => {
+  const invoice = { kind: 'invoice', status: 'sent', valid_until: '2026-12-27', moyasar_payment_id: null }
+  assert.deepEqual(nextStatuses(invoice), ['paid', 'cancelled'])
+  assert.equal(isExpired(invoice, today), false)
+  assert.equal(isOverdue(invoice, today), true)
+  assert.equal(isPayable(invoice, today), true)
+  assert.equal(isPayable({ ...invoice, status: 'cancelled' }, today), false)
+  assert.equal(parseQuoteInput(input(), today).kind, 'quote')
+  const parsed = parseQuoteInput(input({ kind: 'invoice' }), today)
+  const { subject, html } = renderQuoteEmail({ ...parsed, number: 'INV-2026-000126', token: 'a'.repeat(32), valid_until: parsed.validUntil, total: 300.07 })
+  assert.match(subject, /^فاتورة/)
+  assert.match(html, /آخر موعد للسداد/)
+  assert.doesNotMatch(html, /عرض سعر|اعتماد/)
 })
 
 test('the email escapes what was typed and links to the quote', () => {
@@ -73,9 +97,10 @@ const REQUESTS = `create sequence publish_requests_number; create table publish_
 
 async function database() {
   const db = new PGlite()
-  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create table profiles(id uuid primary key); ${REQUESTS}
+  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create table profiles(id uuid primary key); create schema auth; create table auth.users(id uuid primary key); create schema storage;
+    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); ${REQUESTS}
     grant select, insert, update on publish_requests to service_role; grant usage on sequence publish_requests_number to service_role;`)
-  await db.exec(readFileSync('supabase/migrations/20261228123000_company_quotes.sql', 'utf8'))
+  for (const file of ['20260814175753_add_service_invoices', '20261228123000_company_quotes', '20261228133000_company_invoices']) await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'))
   await db.exec('set role service_role')
   return db
 }
@@ -121,5 +146,24 @@ test('a quote becomes a request when it is paid, never before', async () => {
   assert.deepEqual((await requests()).map(row => [row.status, row.payment_status]), [['in_progress', 'paid']])
   await db.exec("update publish_requests set status='completed'")
   await assert.rejects(move('accepted'), /company_quote_request_started/)
+  await db.close()
+})
+
+test('a paid invoice becomes a completed request, and shares the invoice series of the site', async () => {
+  const db = await database()
+  const add = (id, kind) => db.query(`insert into company_quotes(id,kind,token,buyer,title,items,total,valid_until,status) values ($1,$2,$3,$4,'حملة','[{"description":"نشر","quantity":1}]',100,'2027-01-01','sent') returning number`,
+    [id, kind, id.replaceAll('-', ''), { company: 'شركة', email: 'a@example.com' }]).then(result => result.rows[0].number)
+  const id = '22222222-2222-4222-8222-222222222222'
+  const service = () => db.query("insert into service_invoices(request_number, amount, snapshot) values (1, 5, '{}') returning invoice_number").then(result => result.rows[0].invoice_number)
+  assert.match(await service(), /^INV-\d{4}-000001$/)
+  assert.match(await add(id, 'invoice'), /^INV-\d{4}-000002$/)
+  assert.match(await service(), /^INV-\d{4}-000003$/)
+  assert.equal(await add('33333333-3333-4333-8333-333333333333', 'quote'), 'NKB-QT-000001')
+  assert.equal((await db.query('select * from publish_requests')).rows.length, 0)
+  const request = async () => (await db.query('select status, payment_status, category from publish_requests')).rows
+  await db.query("update company_quotes set status='paid', paid_at=now() where id=$1", [id])
+  assert.deepEqual(await request(), [{ status: 'completed', payment_status: 'paid', category: 'فاتورة شركة' }])
+  await db.query("update company_quotes set status='sent', paid_at=null where id=$1", [id])
+  assert.equal((await request())[0].status, 'cancelled')
   await db.close()
 })

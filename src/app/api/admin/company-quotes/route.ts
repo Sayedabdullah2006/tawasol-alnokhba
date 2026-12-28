@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getAdminUser } from '@/lib/admin-auth'
 import { renderQuoteEmail } from '@/lib/company-quote/email'
 import { QUOTE_STATUS, QuoteInputError, parseQuoteInput, type QuoteStatus } from '@/lib/company-quote/model'
-import { renderQuotePdf } from '@/lib/company-quote/pdf'
+import { renderQuoteDocument } from '@/lib/company-quote/pdf'
 import { createQuote, deliverQuote, listQuotes, quoteById, quoteFromInput, reviseQuote, setQuoteStatus } from '@/lib/company-quote/server'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -29,9 +29,12 @@ export async function POST(request: Request) {
 
     if (body.action === 'preview') {
       const quote = quoteFromInput(parseQuoteInput(body.quote), id && revision ? await quoteById(id) : undefined)
-      return NextResponse.json({ ...renderQuoteEmail(quote), pdf: (await renderQuotePdf(quote)).toString('base64') })
+      const { subject, html } = renderQuoteEmail(quote)
+      const { pdf, images } = await renderQuoteDocument(quote)
+      // The document has no page yet, so a link in the preview would only replace it with an error.
+      return NextResponse.json({ subject, html: html.replace(/ href="[^"]*"/g, ''), pdf: pdf.toString('base64'), images: images.map(image => image.toString('base64')) })
     }
-    if (!id) throw new QuoteInputError('عرض السعر غير محدد')
+    if (!id) throw new QuoteInputError('المستند غير محدد')
     if (body.action === 'send') {
       const input = parseQuoteInput(body.quote)
       const quote = revision ? await reviseQuote(id, revision, input) : await createQuote(id, input, user.id)

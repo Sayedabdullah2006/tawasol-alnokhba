@@ -8,7 +8,7 @@ import type { MoyasarPayment } from '../../types/moyasar'
 import { quoteFilename, renderQuoteAnswerEmail, renderQuoteEmail, renderQuotePaymentEmail, renderQuoteReceiptEmail } from './email'
 import { renderQuotePdf } from './pdf'
 import {
-  EDITABLE_STATUSES, OPEN_STATUSES, QUOTE_TRANSITIONS, QuoteInputError, halalas, isExpired, quoteTotal, riyadhToday,
+  EDITABLE_STATUSES, OPEN_STATUSES, QuoteInputError, halalas, PREVIEW_TOKEN, isExpired, nextStatuses, quoteRecipients, quoteTotal, riyadhToday,
   type CompanyQuote, type QuoteEvent, type QuoteInput, type QuoteStatus,
 } from './model'
 
@@ -24,7 +24,7 @@ const columns = (input: QuoteInput) => ({
 
 /** Not saved: what the company would receive if the form were sent now. */
 export const quoteFromInput = (input: QuoteInput, current?: CompanyQuote): CompanyQuote => ({
-  id: '', number: 'NKB-QT-000000', token: '0'.repeat(32), status: 'draft', status_changed_at: '', events: [], revision: 1,
+  id: '', kind: input.kind, number: input.kind === 'invoice' ? `INV-${riyadhToday().slice(0, 4)}-000000` : 'NKB-QT-000000', token: PREVIEW_TOKEN, status: 'draft', status_changed_at: '', events: [], revision: 1,
   send_count: 0, sent_at: null, accepted_at: null, paid_at: null, moyasar_payment_id: null, payment_method: null, ...current, issued_at: new Date().toISOString(), ...columns(input),
 })
 
@@ -41,6 +41,13 @@ export async function quoteById(id: string) {
   return row(data)
 }
 
+/** The invoice behind a request that was created by paying it. */
+export async function paidCompanyInvoice(requestId: string) {
+  const { data, error } = await (await table()).select('*').eq('id', requestId).eq('kind', 'invoice').eq('status', 'paid').maybeSingle()
+  if (error) throw error
+  return data ? { pdf: await renderQuotePdf(row(data)), filename: quoteFilename(row(data)) } : null
+}
+
 /** What a company may open: never a quote whose email has not gone out. */
 export async function quoteByToken(token: string) {
   if (!/^[0-9a-f]{32}$/.test(token)) return null
@@ -52,7 +59,7 @@ export async function quoteByToken(token: string) {
 /** The browser chooses the id, so pressing send twice cannot create two quotes. */
 export async function createQuote(id: string, input: QuoteInput, userId: string) {
   const { data, error } = await (await table())
-    .insert({ id, token: randomBytes(16).toString('hex'), created_by: userId, ...columns(input) }).select('*').single()
+    .insert({ id, kind: input.kind, token: randomBytes(16).toString('hex'), created_by: userId, ...columns(input) }).select('*').single()
   if (error?.code === '23505') return quoteById(id)
   if (error) throw error
   return row(data)
@@ -69,11 +76,11 @@ export async function reviseQuote(id: string, revision: number, input: QuoteInpu
 
 /** Returns the quote as stored afterwards, and whether the email was handed to the provider. */
 export async function deliverQuote(quote: CompanyQuote): Promise<{ quote: CompanyQuote; sent: boolean }> {
-  if (quote.valid_until < riyadhToday()) throw new QuoteInputError('انتهت صلاحية العرض. عدّل تاريخ الصلاحية ثم أرسله.')
-  if (!['draft', ...OPEN_STATUSES].includes(quote.status)) throw new QuoteInputError('لا يمكن إرسال العرض في حالته الحالية')
+  if (quote.kind === 'quote' && quote.valid_until < riyadhToday()) throw new QuoteInputError('انتهت صلاحية العرض. عدّل تاريخ الصلاحية ثم أرسله.')
+  if (!['draft', ...OPEN_STATUSES].includes(quote.status)) throw new QuoteInputError('لا يمكن إرسال المستند في حالته الحالية')
   const { subject, html } = renderQuoteEmail(quote)
   const pdf = await renderQuotePdf(quote)
-  const sent = await sendEmail(quote.buyer.email, subject, html,
+  const sent = await sendEmail(quoteRecipients(quote.buyer), subject, html,
     [{ filename: quoteFilename(quote), content: pdf.toString('base64'), contentType: 'application/pdf' }],
     'nukhba', `company-quote:${quote.id}:${quote.revision}:${quote.send_count}`)
   if (!sent) return { quote, sent: false }
@@ -83,7 +90,7 @@ export async function deliverQuote(quote: CompanyQuote): Promise<{ quote: Compan
   const { data, error } = await (await table()).update({
     send_count: quote.send_count + 1, sent_at: now,
     ...(first && { status: 'sent', status_changed_at: now }),
-    events: [...quote.events, event(first ? 'sent' : quote.status, 'admin', quote.send_count ? 'أُعيد إرسال العرض بالبريد' : 'أُرسل العرض بالبريد')],
+    events: [...quote.events, event(first ? 'sent' : quote.status, 'admin', quote.send_count ? 'أُعيد الإرسال بالبريد' : 'أُرسل بالبريد')],
   }).eq('id', quote.id).eq('revision', quote.revision).eq('send_count', quote.send_count).eq('status', quote.status).select('*').maybeSingle()
   if (error) throw error
   // The company may have answered in the same moment; its answer stays.
@@ -96,7 +103,7 @@ async function moveQuote(quote: CompanyQuote, status: QuoteStatus, entry: QuoteE
     ...(status === 'accepted' && quote.status !== 'paid' && { accepted_at: entry.at }),
     paid_at: status === 'paid' ? entry.at : null, payment_method: status === 'paid' ? 'تحويل بنكي' : null,
   }).eq('id', quote.id).eq('status', quote.status).eq('revision', quote.revision).select('*').maybeSingle()
-  if (error?.message === 'company_quote_request_started') throw new QuoteInputError('بدأ العمل على الطلب المرتبط بهذا العرض، فلا يمكن إلغاء تسجيل السداد. عالجه من صفحة الطلب.')
+  if (error?.message === 'company_quote_request_started') throw new QuoteInputError('تغيّرت حالة الطلب المرتبط، فلا يمكن إلغاء تسجيل السداد. عالجه من صفحة الطلب.')
   if (error) throw error
   if (!data) throw new QuoteInputError(STALE)
   return row(data)
@@ -106,14 +113,14 @@ async function moveQuote(quote: CompanyQuote, status: QuoteStatus, entry: QuoteE
 export async function setQuoteStatus(id: string, from: string, status: QuoteStatus, note: string) {
   const quote = await quoteById(id)
   if (quote.status !== from) throw new QuoteInputError(STALE)
-  if (!QUOTE_TRANSITIONS[quote.status].includes(status)) throw new QuoteInputError('لا يمكن نقل العرض إلى هذه الحالة')
-  if (quote.moyasar_payment_id) throw new QuoteInputError('هذا العرض مدفوع إلكترونيًا. لإرجاع المبلغ استخدم الاسترجاع من صفحة الطلب.')
+  if (!nextStatuses(quote).includes(status)) throw new QuoteInputError('لا يمكن النقل إلى هذه الحالة')
+  if (quote.moyasar_payment_id) throw new QuoteInputError('هذا المستند مدفوع إلكترونيًا. لإرجاع المبلغ استخدم الاسترجاع من صفحة الطلب.')
   return moveQuote(quote, status, event(status, 'admin', note))
 }
 
 export async function answerQuote(token: string, revision: number, accepted: boolean, name: string, note: string) {
   const quote = await quoteByToken(token)
-  if (!quote) throw new QuoteInputError('العرض غير متاح')
+  if (!quote || quote.kind !== 'quote') throw new QuoteInputError('العرض غير متاح')
   if (quote.revision !== revision) throw new QuoteInputError('تم تحديث العرض. حدّث الصفحة وراجع النسخة الجديدة.')
   if (!OPEN_STATUSES.includes(quote.status)) throw new QuoteInputError('سُجّل الرد على هذا العرض من قبل')
   if (isExpired(quote)) throw new QuoteInputError('انتهت صلاحية العرض. تواصل معنا لتجديده.')
@@ -150,7 +157,7 @@ export async function settleQuotePayment(paymentId: string, expectedQuoteId?: st
       && payment.currency === 'SAR' && payment.amount === halalas(quote.total)
     const entry: QuoteEvent = {
       at, by: 'company', payment: payment.id, status: expected ? 'paid' : quote.status,
-      note: expected ? `دُفع إلكترونيًا (${method})` : `وصلت دفعة إلكترونية بمبلغ ${payment.amount / 100} ${payment.currency} لا تطابق حالة العرض أو مبلغه، وتحتاج مراجعة. رقمها في ميسر: ${payment.id}`,
+      note: expected ? `دُفع إلكترونيًا (${method})` : `وصلت دفعة إلكترونية بمبلغ ${payment.amount / 100} ${payment.currency} لا تطابق الحالة أو المبلغ، وتحتاج مراجعة. رقمها في ميسر: ${payment.id}`,
     }
     const { data, error } = await (await table()).update({
       events: [...quote.events, entry],
@@ -163,8 +170,11 @@ export async function settleQuotePayment(paymentId: string, expectedQuoteId?: st
     const notice = renderQuotePaymentEmail(row(data), entry.note!, expected)
     await sendEmail(adminEmail(), notice.subject, notice.html, undefined, 'nukhba', `company-quote-payment:${payment.id}`)
     if (expected) {
-      const receipt = renderQuoteReceiptEmail(row(data))
-      await sendEmail(quote.buyer.email, receipt.subject, receipt.html, undefined, 'nukhba', `company-quote-receipt:${payment.id}`)
+      const paid = row(data)
+      const receipt = renderQuoteReceiptEmail(paid)
+      // The payment is already recorded; a drawing failure must not turn it into a retry.
+      const pdf = await renderQuotePdf(paid).catch(error => { console.error('[COMPANY_QUOTE_RECEIPT]', error); return null })
+      await sendEmail(quoteRecipients(quote.buyer), receipt.subject, receipt.html, pdf ? [{ filename: quoteFilename(paid), content: pdf.toString('base64'), contentType: 'application/pdf' }] : undefined, 'nukhba', `company-quote-receipt:${payment.id}`)
     }
     return expected ? 'paid' : 'needs_review'
   }
