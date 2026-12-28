@@ -16,6 +16,7 @@ import NameDisplayTest from '@/components/debug/NameDisplayTest'
 import { INVENTOR_STORE_PRODUCTS } from '@/lib/inventor-store'
 import Link from 'next/link'
 import { PageHeader } from '@/components/admin/ui'
+import CompanyQuotes from '@/components/admin/CompanyQuotes'
 
 const REQUESTS_PER_PAGE = 10
 const REFUND_QUICK_ACTION = '__refund__'
@@ -1120,6 +1121,7 @@ export function AdminRequestsPage({ scope = 'direct' }: { scope?: RequestScope }
             ⚙️ فلاتر إضافية
             {(userFilter || duplicatesOnly) && <span className="mr-2 rounded-full bg-green px-1.5 py-0.5 text-[10px] text-white">مفعلة</span>}
           </button>
+          {directOnly && <CompanyQuotes />}
           {directOnly && <Button onClick={() => setShowExternalForm(true)} className="bg-green-600 hover:bg-green-700">
             ➕ تسجيل طلب خارجي
           </Button>}
