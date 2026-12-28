@@ -26,8 +26,8 @@ export default function QuoteAnswer({ token, revision, contact }: { token: strin
 
   return (
     <section className="rounded-xl bg-white p-5 sm:p-6">
-      <h2 className="text-lg font-bold">الرد على العرض</h2>
-      <p className="mb-4 mt-1 text-sm text-[#4f5b70]">راجع البنود أدناه ثم سجّل ردك. الاعتماد لا يخصم أي مبلغ.</p>
+      <h2 className="text-lg font-bold">الاعتماد دون دفع الآن</h2>
+      <p className="mb-4 mt-1 text-sm text-[#4f5b70]">راجع البنود ثم سجّل ردك. الاعتماد لا يخصم أي مبلغ، ويمكنكم السداد لاحقًا.</p>
       <label className="block text-sm font-semibold">الاسم<input value={name} maxLength={80} autoComplete="name" onChange={event => setName(event.target.value)} className={input} /></label>
       <label className="mt-3 block text-sm font-semibold">ملاحظة (اختياري)<textarea value={note} maxLength={400} rows={2} onChange={event => setNote(event.target.value)} className={input} /></label>
       {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-[#a32020]">{error}</p>}

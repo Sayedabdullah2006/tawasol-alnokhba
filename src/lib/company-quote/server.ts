@@ -3,13 +3,16 @@ import 'server-only'
 import { randomBytes } from 'node:crypto'
 import { createServiceRoleClient } from '../supabase-server'
 import { sendEmail } from '../email'
-import { quoteFilename, renderQuoteAnswerEmail, renderQuoteEmail } from './email'
+import { buildAuthHeader, MOYASAR_API_URL } from '../moyasar'
+import type { MoyasarPayment } from '../../types/moyasar'
+import { quoteFilename, renderQuoteAnswerEmail, renderQuoteEmail, renderQuotePaymentEmail, renderQuoteReceiptEmail } from './email'
 import { renderQuotePdf } from './pdf'
 import {
-  EDITABLE_STATUSES, OPEN_STATUSES, QUOTE_TRANSITIONS, QuoteInputError, isExpired, quoteTotal, riyadhToday,
+  EDITABLE_STATUSES, OPEN_STATUSES, QUOTE_TRANSITIONS, QuoteInputError, halalas, isExpired, quoteTotal, riyadhToday,
   type CompanyQuote, type QuoteEvent, type QuoteInput, type QuoteStatus,
 } from './model'
 
+const adminEmail = () => process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'first1saudi@gmail.com'
 const STALE = 'تغيّر العرض منذ فتحه. حدّث الصفحة ثم أعد المحاولة.'
 const table = async () => (await createServiceRoleClient()).from('company_quotes')
 const row = (data: unknown) => { const quote = data as CompanyQuote; return { ...quote, total: Number(quote.total) } }
@@ -22,7 +25,7 @@ const columns = (input: QuoteInput) => ({
 /** Not saved: what the company would receive if the form were sent now. */
 export const quoteFromInput = (input: QuoteInput, current?: CompanyQuote): CompanyQuote => ({
   id: '', number: 'NKB-QT-000000', token: '0'.repeat(32), status: 'draft', status_changed_at: '', events: [], revision: 1,
-  send_count: 0, sent_at: null, accepted_at: null, paid_at: null, ...current, issued_at: new Date().toISOString(), ...columns(input),
+  send_count: 0, sent_at: null, accepted_at: null, paid_at: null, moyasar_payment_id: null, payment_method: null, ...current, issued_at: new Date().toISOString(), ...columns(input),
 })
 
 export async function listQuotes() {
@@ -91,18 +94,20 @@ async function moveQuote(quote: CompanyQuote, status: QuoteStatus, entry: QuoteE
   const { data, error } = await (await table()).update({
     status, status_changed_at: entry.at, events: [...quote.events, entry],
     ...(status === 'accepted' && quote.status !== 'paid' && { accepted_at: entry.at }),
-    paid_at: status === 'paid' ? entry.at : null,
+    paid_at: status === 'paid' ? entry.at : null, payment_method: status === 'paid' ? 'تحويل بنكي' : null,
   }).eq('id', quote.id).eq('status', quote.status).eq('revision', quote.revision).select('*').maybeSingle()
+  if (error?.message === 'company_quote_request_started') throw new QuoteInputError('بدأ العمل على الطلب المرتبط بهذا العرض، فلا يمكن إلغاء تسجيل السداد. عالجه من صفحة الطلب.')
   if (error) throw error
   if (!data) throw new QuoteInputError(STALE)
   return row(data)
 }
 
-/** The only way a quote becomes paid. `from` is the status the administrator was looking at. */
+/** Payment by transfer is recorded here. `from` is the status the administrator was looking at. */
 export async function setQuoteStatus(id: string, from: string, status: QuoteStatus, note: string) {
   const quote = await quoteById(id)
   if (quote.status !== from) throw new QuoteInputError(STALE)
   if (!QUOTE_TRANSITIONS[quote.status].includes(status)) throw new QuoteInputError('لا يمكن نقل العرض إلى هذه الحالة')
+  if (quote.moyasar_payment_id) throw new QuoteInputError('هذا العرض مدفوع إلكترونيًا. لإرجاع المبلغ استخدم الاسترجاع من صفحة الطلب.')
   return moveQuote(quote, status, event(status, 'admin', note))
 }
 
@@ -115,6 +120,53 @@ export async function answerQuote(token: string, revision: number, accepted: boo
   const status = accepted ? 'accepted' : 'rejected'
   const updated = await moveQuote(quote, status, event(status, 'company', note ? `${name}: ${note}` : name))
   const mail = renderQuoteAnswerEmail(updated, accepted, name, note)
-  await sendEmail(process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'first1saudi@gmail.com', mail.subject, mail.html, undefined, 'nukhba', `company-quote-answer:${quote.id}:${quote.revision}:${status}:${quote.events.length}`)
+  await sendEmail(adminEmail(), mail.subject, mail.html, undefined, 'nukhba', `company-quote-answer:${quote.id}:${quote.revision}:${status}:${quote.events.length}`)
   return updated
+}
+
+export type QuotePaymentResult = 'paid' | 'not_paid' | 'needs_review'
+
+/**
+ * Records an online payment after asking Moyasar about it. Called by the webhook and by the company's
+ * return to the site, in any order and any number of times. Throws when it could not be recorded, so it is retried.
+ */
+export async function settleQuotePayment(paymentId: string, expectedQuoteId?: string): Promise<QuotePaymentResult> {
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(paymentId)) throw new QuoteInputError('معرّف الدفعة غير صحيح')
+  const response = await fetch(`${MOYASAR_API_URL}/payments/${paymentId}`, { headers: { Authorization: buildAuthHeader() }, cache: 'no-store', signal: AbortSignal.timeout(15000) })
+  if (!response.ok) throw new Error(`Moyasar answered ${response.status} for a quote payment`)
+  const payment = await response.json() as MoyasarPayment
+  const quoteId = payment.metadata?.resource_type === 'company_quote' ? String(payment.metadata.quote_id ?? '') : ''
+  if (!quoteId || (expectedQuoteId && quoteId !== expectedQuoteId)) throw new QuoteInputError('الدفعة لا تخص هذا العرض')
+  if (payment.status !== 'paid') return 'not_paid'
+
+  // The quote may change while the payment is being recorded; look again rather than lose it.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const quote = await quoteById(quoteId)
+    if (quote.moyasar_payment_id === payment.id) return 'paid'
+    if (quote.events.some(entry => entry.payment === payment.id)) return 'needs_review'
+    const at = new Date().toISOString()
+    const method = payment.source?.type === 'applepay' ? 'Apple Pay' : `${payment.source?.company?.toUpperCase() ?? 'CARD'} ***${payment.source?.number?.slice(-4) ?? '****'}`
+    const expected = ['accepted', ...OPEN_STATUSES].includes(quote.status) && !quote.moyasar_payment_id
+      && payment.currency === 'SAR' && payment.amount === halalas(quote.total)
+    const entry: QuoteEvent = {
+      at, by: 'company', payment: payment.id, status: expected ? 'paid' : quote.status,
+      note: expected ? `دُفع إلكترونيًا (${method})` : `وصلت دفعة إلكترونية بمبلغ ${payment.amount / 100} ${payment.currency} لا تطابق حالة العرض أو مبلغه، وتحتاج مراجعة. رقمها في ميسر: ${payment.id}`,
+    }
+    const { data, error } = await (await table()).update({
+      events: [...quote.events, entry],
+      ...(expected && { status: 'paid', status_changed_at: at, accepted_at: quote.accepted_at ?? at, paid_at: at, moyasar_payment_id: payment.id, payment_method: method }),
+    }).eq('id', quote.id).eq('status', quote.status).eq('revision', quote.revision).eq('total', quote.total)
+      .not('events', 'cs', JSON.stringify([{ payment: payment.id }])).select('*').maybeSingle()
+    if (error) throw error
+    if (!data) continue
+
+    const notice = renderQuotePaymentEmail(row(data), entry.note!, expected)
+    await sendEmail(adminEmail(), notice.subject, notice.html, undefined, 'nukhba', `company-quote-payment:${payment.id}`)
+    if (expected) {
+      const receipt = renderQuoteReceiptEmail(row(data))
+      await sendEmail(quote.buyer.email, receipt.subject, receipt.html, undefined, 'nukhba', `company-quote-receipt:${payment.id}`)
+    }
+    return expected ? 'paid' : 'needs_review'
+  }
+  throw new Error('The quote kept changing while its payment was being recorded')
 }

@@ -179,10 +179,11 @@ export default function CompanyQuotes() {
                 <StatusPill label={QUOTE_STATUS[quote.status]} tone={TONES[quote.status]} />
                 {isExpired(quote) && <StatusPill label="انتهت الصلاحية" tone="danger" />}
                 <span>{quote.sent_at ? `أُرسل ${quoteDay(quote.sent_at)}` : `أُنشئ ${quoteDay(quote.issued_at)}`}، صالح حتى {quoteDay(quote.valid_until)}</span>
-                {quote.paid_at && <span>سُجّل السداد {quoteDay(quote.paid_at)}</span>}
+                {quote.paid_at && <span>سُجّل السداد {quoteDay(quote.paid_at)}{quote.payment_method && `، ${quote.payment_method}`}</span>}
               </div>
               {last?.note && <p className="mt-2 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">{last.by === 'company' ? 'رد الشركة' : 'آخر تحديث'}: {last.note}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-[var(--hairline)] pt-2">
+                {quote.status === 'paid' && <a className={linkClass} href={`/admin/requests/${quote.id}`}>فتح الطلب</a>}
                 <button type="button" disabled={waiting} className={linkClass} aria-expanded={moving?.id === quote.id} onClick={() => setMoving(moving?.id === quote.id ? null : { id: quote.id, status: QUOTE_TRANSITIONS[quote.status][0], note: '' })}>تغيير الحالة</button>
                 {(quote.status === 'draft' || OPEN_STATUSES.includes(quote.status)) && !isExpired(quote) && <button type="button" disabled={waiting} className={linkClass} onClick={() => void resend(quote)}>{waiting ? 'جارٍ التنفيذ…' : quote.status === 'draft' ? 'إرسال الآن' : 'إعادة الإرسال'}</button>}
                 {EDITABLE_STATUSES.includes(quote.status) && <button type="button" disabled={waiting} className={linkClass} onClick={() => start(formFrom(quote), quote)}>تعديل وإرسال</button>}

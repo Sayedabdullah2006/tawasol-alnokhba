@@ -6,7 +6,8 @@ import { PDFDocument, PDFName, PDFString } from 'pdf-lib'
 import { Resvg } from '@resvg/resvg-js'
 import QRCode from 'qrcode'
 import { BANK_INFO } from '../bank-info'
-import { QUOTE_SELLER as seller, lineTotal, quoteAmount, quoteDay, quoteNumberText, quotePagePath, type CompanyQuote } from './model'
+import { createServiceRoleClient } from '../supabase-server'
+import { QUOTE_SELLER as seller, lineTotal, quoteAmount, quoteDay, quoteNumberText, quotePagePath, quotePayPath, type CompanyQuote } from './model'
 
 // Drawn on the same 794 × 1123 sheet as متابع's quote, then scaled to A4.
 const WIDTH = 794, HEIGHT = 1123, LEFT = 56, RIGHT = WIDTH - LEFT, BOTTOM = 1000
@@ -14,7 +15,7 @@ const INK = '#0E2855', BLUE = '#2C5099', GOLD = '#C9A961', GOLD_TEXT = '#80601F'
 const A4: [number, number] = [595.28, 841.89]
 
 type Style = { size?: number; weight?: 400 | 600 | 700; color?: string; align?: 'left' | 'right' | 'center' }
-type Link = { page: number; x: number; y: number; w: number; h: number }
+type Link = { page: number; x: number; y: number; w: number; h: number; url: string }
 
 const esc = (value: string) => value.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]!))
 const asset = (...parts: string[]) => path.join(process.cwd(), 'public', ...parts)
@@ -42,9 +43,18 @@ export function wrapQuoteText(value: string, width: number, size: number) {
   })
 }
 
+/** The stamp lives in the database because this repository is public. */
+async function companyStamp() {
+  const { data, error } = await (await createServiceRoleClient()).from('private_document_assets').select('png_base64').eq('name', 'company-stamp').maybeSingle()
+  // Sending without it would make a retried email differ from its first attempt.
+  if (error || !data) throw new Error('The company stamp could not be read', { cause: error })
+  return data.png_base64 as string
+}
+
 async function drawPages(quote: CompanyQuote) {
   const logo = (await readFile(asset('logo.png'))).toString('base64')
-  const url = seller.site + quotePagePath(quote.token)
+  const stamp = await companyStamp()
+  const payUrl = seller.site + quotePayPath(quote.token), pageUrl = seller.site + quotePagePath(quote.token)
   const pages: string[][] = [[]]
   const links: Link[] = []
   let y = 0
@@ -110,6 +120,10 @@ async function drawPages(quote: CompanyQuote) {
 
   // Totals
   fit(130)
+  // As on متابع's quote the stamp sits under the payment box; when that would push it to another page it moves beside the totals.
+  const stampBelow = y + 428 <= BOTTOM
+  const drawStamp = (x: number, top: number) => put(`<image href="data:image/png;base64,${stamp}" x="${x}" y="${top}" width="118" height="114" preserveAspectRatio="xMinYMin meet"/>`)
+  if (!stampBelow) drawStamp(536, y + 14)
   y += 28
   put(text('المجموع الفرعي', 432, y), text(quoteAmount(quote.total), LEFT + 14, y, { align: 'left' }))
   put(text('ضريبة القيمة المضافة', 432, y + 26, { color: MUTED }), text('غير مطبقة', LEFT + 14, y + 26, { align: 'left', color: MUTED }))
@@ -117,40 +131,44 @@ async function drawPages(quote: CompanyQuote) {
     text('الإجمالي المستحق', 432, y + 72, { size: 18, weight: 700 }), text(quoteAmount(quote.total), LEFT + 14, y + 72, { size: 18, weight: 700, align: 'left' }))
   y += 122
 
-  // Approval and bank transfer
+  // Online payment and bank transfer
   fit(150)
-  const qr = QRCode.create(url, { errorCorrectionLevel: 'M' }).modules
+  const qr = QRCode.create(payUrl, { errorCorrectionLevel: 'M' }).modules
   const cell = 100 / qr.size
   let modules = ''
   for (let row = 0; row < qr.size; row++) for (let column = 0; column < qr.size; column++) {
     if (qr.get(row, column)) modules += `M${(609 + column * cell).toFixed(2)} ${(y + 23 + row * cell).toFixed(2)}h${(cell + 0.1).toFixed(2)}v${(cell + 0.1).toFixed(2)}h-${(cell + 0.1).toFixed(2)}z`
   }
   put(`<rect x="${LEFT}" y="${y}" width="${RIGHT - LEFT}" height="146" rx="8" fill="none" stroke="${LINE}"/><rect x="396" y="${y}" width="1" height="146" fill="${LINE}"/><path d="${modules}" fill="${INK}"/>`,
-    text('اعتماد العرض', 589, y + 45, { size: 16, weight: 600 }),
+    text('السداد أون لاين', 589, y + 45, { size: 16, weight: 600 }),
     `<rect x="418" y="${y + 66}" width="171" height="43" rx="6" fill="${BLUE}"/>`,
-    text('راجع واعتمد', 503.5, y + 87, { weight: 600, color: '#FFFFFF', align: 'center' }),
-    text('السداد بالتحويل البنكي', 376, y + 30, { size: 16, weight: 600 }),
-    text(BANK_INFO.bankName, 376, y + 57), text(BANK_INFO.accountName, 376, y + 81),
-    text(BANK_INFO.iban.replace(/(.{4})(?=.)/g, '$1 '), 376, y + 107, { weight: 600 }))
-  links.push({ page: pages.length - 1, x: 418, y: y + 66, w: 171, h: 43 }, { page: pages.length - 1, x: 609, y: y + 23, w: 100, h: 100 })
-  y += 180
+    text(`ادفع ${quoteAmount(quote.total)}`, 503.5, y + 87, { weight: 600, color: '#FFFFFF', align: 'center' }),
+    text('أو بالتحويل البنكي', 376, y + 26, { size: 16, weight: 600 }),
+    text(BANK_INFO.bankName, 376, y + 51), text(BANK_INFO.accountName, 376, y + 73),
+    text(BANK_INFO.iban.replace(/(.{4})(?=.)/g, '$1 '), 376, y + 95, { weight: 600 }),
+    text('اعتمد العرض دون دفع من هنا', 376, y + 120, { size: 13, weight: 600, color: BLUE }), `<rect x="184" y="${y + 129}" width="192" height="0.7" fill="${BLUE}"/>`)
+  const page = pages.length - 1
+  links.push({ page, x: 418, y: y + 66, w: 171, h: 43, url: payUrl }, { page, x: 609, y: y + 23, w: 100, h: 100, url: payUrl }, { page, x: 184, y: y + 110, w: 192, h: 20, url: pageUrl })
+  y += 164
 
-  if (quote.notes) {
+  if (stampBelow) drawStamp(LEFT, y)
+  y += 28
+  if (quote.notes || stampBelow) {
     fit(60)
-    put(text('الشروط والملاحظات', RIGHT, y, { weight: 700 }))
-    y += 26
-    for (const row of wrapQuoteText(quote.notes, RIGHT - LEFT, 13)) { fit(22); put(text(row, RIGHT, y, { size: 13, color: MUTED })); y += 22 }
+    put(text('ملاحظات', RIGHT, y, { weight: 700 }), text('امسح الباركود لفتح صفحة الدفع مباشرة.', RIGHT, y + 26, { size: 13, color: MUTED }))
+    y += 52
+    for (const row of wrapQuoteText(quote.notes, RIGHT - LEFT - 140, 13)) { fit(22); put(text(row, RIGHT, y, { size: 13, color: MUTED })); y += 22 }
   }
 
   const svgs = pages.map((parts, index) => `<svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg"><rect width="${WIDTH}" height="${HEIGHT}" fill="#fff"/>${parts.join('')}
 <path d="M0 1022C200 1094 520 1072 ${WIDTH} 1037V${HEIGHT}H0Z" fill="${GOLD}"/><path d="M0 1032C200 1100 520 1080 ${WIDTH} 1047V${HEIGHT}H0Z" fill="${INK}"/>
 ${text(seller.name, RIGHT, 1100, { size: 12, color: '#fff' })}${text(seller.email, 390, 1100, { size: 12, color: '#fff', align: 'center' })}${text(seller.phone, 225, 1100, { size: 12, color: '#fff', align: 'center' })}${text(`صفحة ${index + 1} من ${pages.length}`, LEFT, 1100, { size: 12, color: '#fff', align: 'left' })}</svg>`)
-  return { svgs, links, url }
+  return { svgs, links }
 }
 
 /** Same quote, same bytes: a retried email must match its first attempt. */
 export async function renderQuotePdf(quote: CompanyQuote) {
-  const { svgs, links, url } = await drawPages(quote)
+  const { svgs, links } = await drawPages(quote)
   const pdf = await PDFDocument.create({ updateMetadata: false })
   for (const svg of svgs) {
     const png = new Resvg(svg, {
@@ -165,7 +183,7 @@ export async function renderQuotePdf(quote: CompanyQuote) {
     pdf.getPage(link.page).node.addAnnot(pdf.context.register(pdf.context.obj({
       Type: 'Annot', Subtype: 'Link', Border: [0, 0, 0],
       Rect: [link.x * scale, A4[1] - (link.y + link.h) * scaleY, (link.x + link.w) * scale, A4[1] - link.y * scaleY],
-      A: { Type: 'Action', S: 'URI', URI: PDFString.of(url) },
+      A: { Type: 'Action', S: 'URI', URI: PDFString.of(link.url) },
     })))
   }
   pdf.catalog.set(PDFName.of('Lang'), PDFString.of('ar'))

@@ -19,7 +19,7 @@ export interface QuoteInput {
   notes: string
   validUntil: string
 }
-export interface QuoteEvent { at: string; status: QuoteStatus; by: 'admin' | 'company'; note?: string }
+export interface QuoteEvent { at: string; status: QuoteStatus; by: 'admin' | 'company'; note?: string; payment?: string }
 
 /** A row of public.company_quotes. */
 export interface CompanyQuote {
@@ -42,13 +42,16 @@ export interface CompanyQuote {
   sent_at: string | null
   accepted_at: string | null
   paid_at: string | null
+  /** Set only by a card or Apple Pay payment that Moyasar confirmed. */
+  moyasar_payment_id: string | null
+  payment_method: string | null
 }
 
 export const QUOTE_SELLER = {
   name: 'شركة تواصل النخبة للدعاية والإعلان',
   brand: 'تواصل النخبة',
   tagline: 'للدعاية والإعلان',
-  address: 'المملكة العربية السعودية',
+  address: 'طريق الملك عبدالله بن عبدالعزيز، حي الملك سلمان، الرياض',
   unifiedNumber: '7042572656',
   email: 'support@nukhba.media',
   phone: '+966 54 327 8747',
@@ -66,7 +69,7 @@ export const QUOTE_STATUS: Record<QuoteStatus, string> = {
   cancelled: 'ملغي',
 }
 
-/** What the administrator may set by hand. Payment is a separate step after approval. */
+/** What the administrator may set by hand. Approval never means payment: that is recorded here by hand, or by a confirmed online payment. */
 export const QUOTE_TRANSITIONS: Record<QuoteStatus, QuoteStatus[]> = {
   draft: ['cancelled'],
   sent: ['negotiating', 'accepted', 'rejected', 'cancelled'],
@@ -88,18 +91,23 @@ export const addDays = (day: string, days: number) => new Date(Date.parse(day) +
 export const isExpired = (quote: Pick<CompanyQuote, 'status' | 'valid_until'>, today = riyadhToday()) =>
   OPEN_STATUSES.includes(quote.status) && quote.valid_until < today
 
+/** A company may pay an open quote directly, or one it approved earlier even after its last day. */
+export const isPayable = (quote: Pick<CompanyQuote, 'status' | 'valid_until' | 'moyasar_payment_id'>, today = riyadhToday()) =>
+  !quote.moyasar_payment_id && (quote.status === 'accepted' || (OPEN_STATUSES.includes(quote.status) && !isExpired(quote, today)))
+
 const riyadh = { calendar: 'gregory', numberingSystem: 'latn', timeZone: 'Asia/Riyadh' } as const
 export const quoteDay = (value: string) => new Intl.DateTimeFormat('ar-SA', { ...riyadh, day: 'numeric', month: 'long', year: 'numeric' })
   .format(new Date(value.length === 10 ? `${value}T12:00:00+03:00` : value))
 export const quoteNumberText = (value: number) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const quoteAmount = (value: number) => `${quoteNumberText(value)} ر.س`
 
-const halalas = (value: number) => Math.round(value * 100)
+export const halalas = (value: number) => Math.round(value * 100)
 export const lineTotal = (item: Pick<QuoteItem, 'quantity' | 'unitPrice'>) => item.quantity * halalas(item.unitPrice) / 100
 export const quoteTotal = (items: Pick<QuoteItem, 'quantity' | 'unitPrice'>[]) =>
   items.reduce((sum, item) => sum + item.quantity * halalas(item.unitPrice), 0) / 100
 
 export const quotePagePath = (token: string) => `/quote/${token}`
+export const quotePayPath = (token: string) => `${quotePagePath(token)}#pay`
 export const quotePdfPath = (token: string) => `/api/quote/${token}/pdf`
 
 function field(value: unknown, label: string, max: number, required = false) {

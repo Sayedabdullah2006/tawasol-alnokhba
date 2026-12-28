@@ -113,7 +113,9 @@ export function useMoyasar(): UseMoyasarReturn {
         const isMembershipTopup = metadata?.resource_type === 'membership_topup' && metadata?.topup_id;
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
         const isPartner = metadata?.resource_type === 'partner_order';
-        const callbackUrl = isPartner ? `${siteUrl}/checkout/partner/callback?session=${encodeURIComponent(String(metadata?.partner_checkout_id ?? ""))}` : isMembershipTopup
+        const isQuote = metadata?.resource_type === 'company_quote';
+        // The quote's own page is the company's only access, so its link is reused instead of being sent as metadata.
+        const callbackUrl = isQuote ? `${window.location.origin}${window.location.pathname}/paid` : isPartner ? `${siteUrl}/checkout/partner/callback?session=${encodeURIComponent(String(metadata?.partner_checkout_id ?? ""))}` : isMembershipTopup
           ? `${siteUrl}/memberships/topup/payment/callback`
           : isMembership
             ? `${siteUrl}/memberships/payment/callback`
@@ -184,6 +186,8 @@ export function useMoyasar(): UseMoyasarReturn {
           },
         };
 
+        // Without handlers the form itself continues to the bank's check and then to callback_url, where the server verifies the payment.
+        if (isQuote) { delete paymentConfig.on_completed; delete paymentConfig.on_failed; }
         window.Moyasar.init(paymentConfig);
       } catch (err) {
         console.error('Error initializing Moyasar:', err);
