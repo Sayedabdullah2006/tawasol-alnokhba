@@ -85,17 +85,17 @@ async function drawPages(quote: CompanyQuote) {
   // Parties
   y = Math.max(308, y + 14)
   const top = y
-  const party = (x: number, width: number, label: string, title: string, lines: string[]) => {
+  const party = (x: number, width: number, label: string, title: string, lines: (string | undefined)[]) => {
     let at = top
     put(text(label, x, at, { size: 13, weight: 600, color: GOLD_TEXT }))
     at += 25
     for (const row of wrapQuoteText(title, width, 16)) { put(text(row, x, at, { size: 16, weight: 700 })); at += 25 }
-    for (const value of lines.filter(Boolean)) for (const row of wrapQuoteText(value, width, 14)) { put(text(row, x, at)); at += 22 }
+    for (const value of lines) if (value) for (const row of wrapQuoteText(value, width, 14)) { put(text(row, x, at)); at += 22 }
     return at
   }
   const { buyer } = quote
   y = Math.max(
-    party(RIGHT, 330, words.buyer, buyer.company, [buyer.unifiedNumber && `الرقم الموحد / السجل ${buyer.unifiedNumber}`, buyer.address]),
+    party(RIGHT, 330, words.buyer, buyer.company, [buyer.unifiedNumber && `الرقم الموحد / السجل ${buyer.unifiedNumber}`, buyer.vatNumber && `الرقم الضريبي ${buyer.vatNumber}`, buyer.address]),
     party(381, 325, 'عناية', buyer.contact || 'المسؤول المختص', [buyer.email, buyer.phone]),
   ) + 14
 

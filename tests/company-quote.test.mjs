@@ -62,6 +62,13 @@ test('every address is kept once, and each one is checked', () => {
   assert.throws(() => withExtra(...Array.from({ length: 10 }, (_, n) => `x${n}@example.com`)))
 })
 
+test('a VAT number is optional, but a mistyped one is refused', () => {
+  const vat = vatNumber => parseQuoteInput(input({ buyer: { company: 'س', email: 'a@example.com', vatNumber } }), today).buyer.vatNumber
+  assert.equal(vat(undefined), '')
+  assert.equal(vat('٣٠٠ 0000000 00003'), '300000000000003')
+  for (const wrong of ['30000000000003', '100000000000003', '30000000000000x']) assert.throws(() => vat(wrong), /الرقم الضريبي/)
+})
+
 test('an invoice waits for payment only, and is still due after its date', () => {
   const invoice = { kind: 'invoice', status: 'sent', valid_until: '2026-12-27', moyasar_payment_id: null }
   assert.deepEqual(nextStatuses(invoice), ['paid', 'cancelled'])
