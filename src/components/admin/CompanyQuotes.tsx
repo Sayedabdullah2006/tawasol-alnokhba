@@ -21,7 +21,7 @@ const ENDPOINT = '/api/admin/company-quotes'
 const emptyItem = (): FormItem => ({ description: '', detail: '', quantity: '1', unitPrice: '' })
 const emptyForm = (): Form => ({
   kind: 'quote',
-  buyer: { company: '', contact: '', email: '', extraEmails: [], phone: '', unifiedNumber: '', address: '' },
+  buyer: { company: '', contact: '', email: '', extraEmails: [], phone: '', unifiedNumber: '', vatNumber: '', address: '' },
   title: '', message: '', items: [emptyItem()], notes: '', validUntil: addDays(riyadhToday(), 14),
 })
 const formFrom = (quote: CompanyQuote): Form => ({
@@ -252,7 +252,8 @@ export default function CompanyQuotes() {
               <label className={labelClass}>اسم المسؤول<input maxLength={80} value={form.buyer.contact} onChange={event => setBuyer('contact', event.target.value)} className={inputClass} /></label>
               <label className={labelClass}>الجوال<input type="tel" dir="ltr" maxLength={25} value={form.buyer.phone} onChange={event => setBuyer('phone', event.target.value)} className={`${inputClass} text-right`} /></label>
               <label className={labelClass}>الرقم الموحد أو السجل التجاري<input inputMode="numeric" dir="ltr" maxLength={20} value={form.buyer.unifiedNumber} onChange={event => setBuyer('unifiedNumber', event.target.value)} className={`${inputClass} text-right`} /></label>
-              <label className={labelClass}>العنوان<input maxLength={160} value={form.buyer.address} onChange={event => setBuyer('address', event.target.value)} className={inputClass} /></label>
+              <label className={labelClass}>الرقم الضريبي<input inputMode="numeric" dir="ltr" maxLength={40} value={form.buyer.vatNumber ?? ''} onChange={event => setBuyer('vatNumber', event.target.value)} className={`${inputClass} text-right`} /></label>
+              <label className={`${labelClass} sm:col-span-2`}>العنوان<input maxLength={160} value={form.buyer.address} onChange={event => setBuyer('address', event.target.value)} className={inputClass} /></label>
             </div>
           </fieldset>
 

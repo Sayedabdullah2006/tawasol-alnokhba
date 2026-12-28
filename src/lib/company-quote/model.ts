@@ -10,6 +10,7 @@ export interface QuoteBuyer {
   extraEmails?: string[]
   phone: string
   unifiedNumber: string
+  vatNumber?: string
   address: string
 }
 export interface QuoteItem { description: string; detail: string; quantity: number; unitPrice: number }
@@ -155,8 +156,10 @@ export function parseQuoteInput(raw: unknown, today = riyadhToday()): QuoteInput
     email: line(source.email, 'البريد الإلكتروني', 160, true).toLowerCase(),
     phone: line(source.phone, 'رقم الجوال', 25),
     unifiedNumber: line(source.unifiedNumber, 'الرقم الموحد أو السجل التجاري', 20),
+    vatNumber: line(source.vatNumber, 'الرقم الضريبي', 40).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).replace(/[\s-]/g, ''),
     address: line(source.address, 'العنوان', 160),
   }
+  if (buyer.vatNumber && !/^3\d{13}3$/.test(buyer.vatNumber)) throw new QuoteInputError('الرقم الضريبي 15 رقمًا، يبدأ بالرقم 3 وينتهي به')
   const extra = (Array.isArray(source.extraEmails) ? source.extraEmails : []).map(value => line(value, 'البريد الإلكتروني', 160).toLowerCase()).filter(Boolean)
   buyer.extraEmails = [...new Set(extra)].filter(value => value !== buyer.email)
   if (buyer.extraEmails.length > MAX_EXTRA_EMAILS) throw new QuoteInputError(`الحد الأقصى ${MAX_EXTRA_EMAILS + 1} إيميلات`)
