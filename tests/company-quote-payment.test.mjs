@@ -36,7 +36,7 @@ globalThis.fetch = async () => Response.json(payment)
 const reset = (patch = {}, paid = {}) => {
   globalThis.mails = []
   globalThis.beforeWrite = undefined
-  quote = { id: 'q1', number: 'NKB-QT-000001', token: 'a'.repeat(32), title: 'حملة', buyer: { company: 'شركة', email: 'a@example.com' }, items: [], total: 300.07, valid_until: '2027-01-01', status: 'sent', revision: 1, events: [], accepted_at: null, paid_at: null, moyasar_payment_id: null, payment_method: null, ...patch }
+  quote = { id: 'q1', kind: 'quote', number: 'NKB-QT-000001', token: 'a'.repeat(32), title: 'حملة', buyer: { company: 'شركة', email: 'a@example.com' }, items: [], total: 300.07, valid_until: '2027-01-01', status: 'sent', revision: 1, events: [], accepted_at: null, paid_at: null, moyasar_payment_id: null, payment_method: null, ...patch }
   payment = { id: 'pay_1', status: 'paid', amount: 30007, currency: 'SAR', metadata: { resource_type: 'company_quote', quote_id: 'q1' }, source: { type: 'creditcard', company: 'mada', number: 'XXXX-1234' }, ...paid }
 }
 
@@ -89,4 +89,11 @@ test('an online payment cannot be undone by hand, and a transfer is labelled', a
   await assert.rejects(setQuoteStatus('q1', 'paid', 'accepted', ''), /مدفوع إلكترونيًا/)
   reset({ status: 'accepted' })
   assert.equal((await setQuoteStatus('q1', 'accepted', 'paid', '')).payment_method, 'تحويل بنكي')
+})
+
+test('a transfer for an invoice is recorded without an approval step', async () => {
+  reset({ kind: 'invoice', valid_until: '2020-01-01' })
+  assert.equal((await setQuoteStatus('q1', 'sent', 'paid', '')).payment_method, 'تحويل بنكي')
+  reset({ kind: 'quote' })
+  await assert.rejects(setQuoteStatus('q1', 'sent', 'paid', ''))
 })

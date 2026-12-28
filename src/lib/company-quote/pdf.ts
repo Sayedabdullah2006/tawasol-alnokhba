@@ -7,7 +7,7 @@ import { Resvg } from '@resvg/resvg-js'
 import QRCode from 'qrcode'
 import { BANK_INFO } from '../bank-info'
 import { createServiceRoleClient } from '../supabase-server'
-import { QUOTE_SELLER as seller, lineTotal, quoteAmount, quoteDay, quoteNumberText, quotePagePath, quotePayPath, type CompanyQuote } from './model'
+import { DOCUMENT_TEXT, QUOTE_SELLER as seller, lineTotal, quoteAmount, quoteDay, quoteNumberText, quotePagePath, quotePayPath, type CompanyQuote } from './model'
 
 // Drawn on the same 794 × 1123 sheet as متابع's quote, then scaled to A4.
 const WIDTH = 794, HEIGHT = 1123, LEFT = 56, RIGHT = WIDTH - LEFT, BOTTOM = 1000
@@ -53,6 +53,7 @@ async function companyStamp() {
 
 async function drawPages(quote: CompanyQuote) {
   const logo = (await readFile(asset('logo.png'))).toString('base64')
+  const words = DOCUMENT_TEXT[quote.kind], invoice = quote.kind === 'invoice', paid = quote.status === 'paid' && quote.paid_at
   const stamp = await companyStamp()
   const payUrl = seller.site + quotePayPath(quote.token), pageUrl = seller.site + quotePagePath(quote.token)
   const pages: string[][] = [[]]
@@ -62,7 +63,7 @@ async function drawPages(quote: CompanyQuote) {
   const fit = (height: number) => {
     if (y + height <= BOTTOM) return false
     pages.push([])
-    put(text(`${seller.brand} | عرض سعر`, RIGHT, 50, { size: 13, weight: 600 }), text(quote.number, LEFT, 50, { size: 13, weight: 600, align: 'left' }), `<rect x="${LEFT}" y="70" width="${RIGHT - LEFT}" height="2" fill="${GOLD}"/>`)
+    put(text(`${seller.brand} | ${words.name}`, RIGHT, 50, { size: 13, weight: 600 }), text(quote.number, LEFT, 50, { size: 13, weight: 600, align: 'left' }), `<rect x="${LEFT}" y="70" width="${RIGHT - LEFT}" height="2" fill="${GOLD}"/>`)
     y = 96
     return true
   }
@@ -73,9 +74,9 @@ async function drawPages(quote: CompanyQuote) {
     text(seller.name, RIGHT - 158, 83, { size: 18, weight: 700 }),
     text(seller.address, RIGHT - 158, 109, { size: 13, color: MUTED }),
     text(`الرقم الوطني الموحد ${seller.unifiedNumber}`, RIGHT - 158, 130, { size: 13, color: MUTED }),
-    text('عرض سعر', RIGHT, 222, { size: 42, weight: 700 }),
+    text(words.name, RIGHT, 222, { size: 42, weight: 700 }),
   )
-  const facts = [['رقم العرض', quote.number], ['تاريخ العرض', quoteDay(quote.issued_at)], ['صالح حتى', quoteDay(quote.valid_until)]]
+  const facts = [[words.number, quote.number], [words.issued, quoteDay(quote.issued_at)], paid ? ['تاريخ السداد', quoteDay(paid)] : [words.until, quoteDay(quote.valid_until)]]
   facts.forEach(([label, value], index) => put(
     text(label, 356, 206 + index * 28, { color: MUTED }), text(value, LEFT, 206 + index * 28, { weight: 600, align: 'left' })))
   y = 268
@@ -94,7 +95,7 @@ async function drawPages(quote: CompanyQuote) {
   }
   const { buyer } = quote
   y = Math.max(
-    party(RIGHT, 330, 'مقدّم إلى', buyer.company, [buyer.unifiedNumber && `الرقم الموحد / السجل ${buyer.unifiedNumber}`, buyer.address]),
+    party(RIGHT, 330, words.buyer, buyer.company, [buyer.unifiedNumber && `الرقم الموحد / السجل ${buyer.unifiedNumber}`, buyer.address]),
     party(381, 325, 'عناية', buyer.contact || 'المسؤول المختص', [buyer.email, buyer.phone]),
   ) + 14
 
@@ -128,11 +129,16 @@ async function drawPages(quote: CompanyQuote) {
   put(text('المجموع الفرعي', 432, y), text(quoteAmount(quote.total), LEFT + 14, y, { align: 'left' }))
   put(text('ضريبة القيمة المضافة', 432, y + 26, { color: MUTED }), text('غير مطبقة', LEFT + 14, y + 26, { align: 'left', color: MUTED }))
   put(`<rect x="${LEFT}" y="${y + 46}" width="390" height="52" rx="6" fill="${SOFT}"/>`,
-    text('الإجمالي المستحق', 432, y + 72, { size: 18, weight: 700 }), text(quoteAmount(quote.total), LEFT + 14, y + 72, { size: 18, weight: 700, align: 'left' }))
+    text(paid ? 'الإجمالي المدفوع' : 'الإجمالي المستحق', 432, y + 72, { size: 18, weight: 700 }), text(quoteAmount(quote.total), LEFT + 14, y + 72, { size: 18, weight: 700, align: 'left' }))
   y += 122
 
-  // Online payment and bank transfer
+  // Online payment and bank transfer, or proof of payment once it is settled
   fit(150)
+  if (paid) {
+    put(`<rect x="${LEFT}" y="${y}" width="${RIGHT - LEFT}" height="146" rx="8" fill="none" stroke="${LINE}"/>`,
+      text('مسددة بالكامل', RIGHT - 24, y + 42, { size: 20, weight: 700 }),
+      text(`وسيلة السداد: ${quote.payment_method ?? ''}`, RIGHT - 24, y + 78), text(`تاريخ السداد: ${quoteDay(paid)}`, RIGHT - 24, y + 104))
+  } else {
   const qr = QRCode.create(payUrl, { errorCorrectionLevel: 'M' }).modules
   const cell = 100 / qr.size
   let modules = ''
@@ -146,17 +152,19 @@ async function drawPages(quote: CompanyQuote) {
     text('أو بالتحويل البنكي', 376, y + 26, { size: 16, weight: 600 }),
     text(BANK_INFO.bankName, 376, y + 51), text(BANK_INFO.accountName, 376, y + 73),
     text(BANK_INFO.iban.replace(/(.{4})(?=.)/g, '$1 '), 376, y + 95, { weight: 600 }),
-    text('اعتمد العرض دون دفع من هنا', 376, y + 120, { size: 13, weight: 600, color: BLUE }), `<rect x="184" y="${y + 129}" width="192" height="0.7" fill="${BLUE}"/>`)
+    ...(invoice ? [] : [text('اعتمد العرض دون دفع من هنا', 376, y + 120, { size: 13, weight: 600, color: BLUE }), `<rect x="184" y="${y + 129}" width="192" height="0.7" fill="${BLUE}"/>`]))
   const page = pages.length - 1
-  links.push({ page, x: 418, y: y + 66, w: 171, h: 43, url: payUrl }, { page, x: 609, y: y + 23, w: 100, h: 100, url: payUrl }, { page, x: 184, y: y + 110, w: 192, h: 20, url: pageUrl })
+  links.push({ page, x: 418, y: y + 66, w: 171, h: 43, url: payUrl }, { page, x: 609, y: y + 23, w: 100, h: 100, url: payUrl }, ...(invoice ? [] : [{ page, x: 184, y: y + 110, w: 192, h: 20, url: pageUrl }]))
+  }
   y += 164
 
   if (stampBelow) drawStamp(LEFT, y)
   y += 28
-  if (quote.notes || stampBelow) {
+  if (quote.notes || (stampBelow && !paid)) {
     fit(60)
-    put(text('ملاحظات', RIGHT, y, { weight: 700 }), text('امسح الباركود لفتح صفحة الدفع مباشرة.', RIGHT, y + 26, { size: 13, color: MUTED }))
-    y += 52
+    put(text('ملاحظات', RIGHT, y, { weight: 700 }))
+    y += 26
+    if (!paid) { put(text('امسح الباركود لفتح صفحة الدفع مباشرة.', RIGHT, y, { size: 13, color: MUTED })); y += 26 }
     for (const row of wrapQuoteText(quote.notes, RIGHT - LEFT - 140, 13)) { fit(22); put(text(row, RIGHT, y, { size: 13, color: MUTED })); y += 22 }
   }
 
@@ -166,16 +174,20 @@ ${text(seller.name, RIGHT, 1100, { size: 12, color: '#fff' })}${text(seller.emai
   return { svgs, links }
 }
 
-/** Same quote, same bytes: a retried email must match its first attempt. */
-export async function renderQuotePdf(quote: CompanyQuote) {
+const toPng = (svg: string) => new Resvg(svg, {
+  fitTo: { mode: 'width', value: WIDTH * 2 },
+  textRendering: 2,
+  font: { fontFiles: ['Regular', 'SemiBold', 'Bold'].map(weight => asset('fonts', `Alexandria-${weight}.ttf`)), loadSystemFonts: false, defaultFontFamily: 'Alexandria' },
+}).render().asPng()
+
+export const renderQuotePdf = async (quote: CompanyQuote) => (await renderQuoteDocument(quote)).pdf
+
+/** Same quote, same bytes: a retried email must match its first attempt. The page images are the ones inside the PDF. */
+export async function renderQuoteDocument(quote: CompanyQuote) {
   const { svgs, links } = await drawPages(quote)
+  const images = svgs.map(toPng)
   const pdf = await PDFDocument.create({ updateMetadata: false })
-  for (const svg of svgs) {
-    const png = new Resvg(svg, {
-      fitTo: { mode: 'width', value: WIDTH * 2 },
-      textRendering: 2,
-      font: { fontFiles: ['Regular', 'SemiBold', 'Bold'].map(weight => asset('fonts', `Alexandria-${weight}.ttf`)), loadSystemFonts: false, defaultFontFamily: 'Alexandria' },
-    }).render().asPng()
+  for (const png of images) {
     pdf.addPage(A4).drawImage(await pdf.embedPng(png), { x: 0, y: 0, width: A4[0], height: A4[1] })
   }
   const scale = A4[0] / WIDTH, scaleY = A4[1] / HEIGHT
@@ -187,9 +199,9 @@ export async function renderQuotePdf(quote: CompanyQuote) {
     })))
   }
   pdf.catalog.set(PDFName.of('Lang'), PDFString.of('ar'))
-  pdf.setTitle(`Quotation ${quote.number}`)
+  pdf.setTitle(`${quote.kind === 'invoice' ? 'Invoice' : 'Quotation'} ${quote.number}`)
   pdf.setAuthor('Tawasol Alnokhba Advertising Company')
   pdf.setCreationDate(new Date(quote.issued_at))
   pdf.setModificationDate(new Date(quote.issued_at))
-  return Buffer.from(await pdf.save())
+  return { pdf: Buffer.from(await pdf.save()), images }
 }

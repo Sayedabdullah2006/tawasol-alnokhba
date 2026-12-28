@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { ensureServiceInvoice } from '@/lib/service-invoice'
+import { paidCompanyInvoice } from '@/lib/company-quote/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 
 export const runtime = 'nodejs'
@@ -24,7 +25,9 @@ export async function GET(_request: Request, context: { params: Promise<{ reques
   }
 
   try {
-    const invoice = await ensureServiceInvoice(requestId)
+    // A request that came from a company invoice already has its number; issuing another would bill it twice.
+    const companyInvoice = await paidCompanyInvoice(requestId)
+    const invoice = companyInvoice ?? await ensureServiceInvoice(requestId)
     return new NextResponse(new Uint8Array(invoice.pdf), {
       headers: {
         'Content-Type': 'application/pdf',
